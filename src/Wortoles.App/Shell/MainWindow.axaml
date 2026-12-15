@@ -1,0 +1,131 @@
+<win:FAAppWindow xmlns="https://github.com/avaloniaui"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:win="using:FluentAvalonia.UI.Windowing"
+                 xmlns:ui="using:FluentAvalonia.UI.Controls"
+                 xmlns:compendium="using:Wortoles.App.Pages.Compendium"
+                 xmlns:inventory="using:Wortoles.App.Pages.Inventory"
+                 xmlns:pages="using:Wortoles.App.Pages"
+                 xmlns:party="using:Wortoles.App.Pages.Party"
+                 xmlns:saves="using:Wortoles.App.Pages.Saves"
+                 xmlns:shell="using:Wortoles.App.Shell"
+                 xmlns:ways="using:Wortoles.App.Pages.Ways"
+                 x:Class="Wortoles.App.Shell.MainWindow" x:DataType="shell:MainViewModel"
+                 Title="{Binding WindowTitle}" Width="1100" Height="700" MinWidth="940" MinHeight="520"
+                 CanMaximize="False" MaxWidth="1432" MaxHeight="1000">
+  <!-- Not maximisable and capped: 1432 = the pages' MaxWidth of 1400 plus their 16 margin each side; past it a window would only add empty space.
+       At least 940: the chest's grid is as wide as its columns, and the item beside it needs the rest to keep Remove next to its name. -->
+  <win:FAAppWindow.DataTemplates>
+    <DataTemplate DataType="party:PartyViewModel"><party:PartyView /></DataTemplate>
+    <DataTemplate DataType="inventory:InventoryViewModel"><inventory:InventoryView /></DataTemplate>
+    <DataTemplate DataType="ways:WaysViewModel"><ways:WaysView /></DataTemplate>
+    <DataTemplate DataType="compendium:CompendiumViewModel"><compendium:CompendiumView /></DataTemplate>
+  </win:FAAppWindow.DataTemplates>
+  <win:FAAppWindow.KeyBindings>
+    <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
+  </win:FAAppWindow.KeyBindings>
+  <Grid RowDefinitions="Auto,*,Auto,Auto">
+    <!-- Top bar: lives in the title bar, so the window has no dead strip -->
+    <Grid Grid.Row="0" Height="48" Margin="16,0,162,0">
+      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
+        <Image Source="/Assets/wortoles.ico" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality" />
+        <TextBlock Text="{Binding WindowTitle}" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CurrentSummary.FileName}" />
+      </StackPanel>
+    </Grid>
+
+    <!-- Launcher: shown until a save is loaded -->
+    <!-- On the same layer as the editor's pages, under the title bar -->
+    <Border Grid.Row="1" IsVisible="{Binding IsLauncher}" Background="{DynamicResource LayerFillColorDefaultBrush}">
+      <saves:SavesView />
+    </Border>
+
+    <!-- Editor: one navigation item per page, only while a save is loaded; the view model decides the view (see DataTemplates above) -->
+    <ui:FANavigationView Grid.Row="1" PaneDisplayMode="Top" IsSettingsVisible="False" IsBackButtonVisible="True" IsBackEnabled="True"
+                         BackRequested="Navigation_BackRequested" IsVisible="{Binding IsLoaded}" IsEnabled="{Binding !IsBusy}"
+                         MenuItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage, Mode=TwoWay}">
+      <ui:FANavigationView.MenuItemTemplate>
+        <DataTemplate x:DataType="pages:IPage">
+          <ui:FANavigationViewItem Content="{Binding Title}" />
+        </DataTemplate>
+      </ui:FANavigationView.MenuItemTemplate>
+      <!-- Every page stays alive and only the current one shows, so each keeps its scroll position and selection -->
+      <ItemsControl ItemsSource="{Binding Pages}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <Panel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="pages:IPage">
+            <ContentControl Content="{Binding}">
+              <ContentControl.IsVisible>
+                <MultiBinding Converter="{x:Static shell:MainWindow.Same}">
+                  <Binding />
+                  <Binding Path="$parent[Window].((shell:MainViewModel)DataContext).CurrentPage" />
+                </MultiBinding>
+              </ContentControl.IsVisible>
+            </ContentControl>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ui:FANavigationView>
+
+    <!-- Toast: result of an action; fades unless it is a warning or error -->
+    <ui:FAInfoBar Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" MaxWidth="520"
+                  IsOpen="{Binding Notifications.HasToast}" Severity="{Binding Notifications.ToastSeverity}" Message="{Binding Notifications.Toast}"
+                  CloseButtonCommand="{Binding Notifications.DismissToastCommand}">
+      <ui:FAInfoBar.ActionButton>
+        <Button Content="Open backups" Command="{Binding OpenBackupsCommand}" IsVisible="{Binding Notifications.HasToastFolder}" />
+      </ui:FAInfoBar.ActionButton>
+    </ui:FAInfoBar>
+
+    <!-- Wartales rewrites its save on exit, so the editor cannot write while it runs; checked every few seconds -->
+    <ui:FAInfoBar Grid.Row="2" IsOpen="True" IsClosable="False" Severity="Warning" Margin="16,0" IsVisible="{Binding ShowGameWarning}"
+                  Title="Wartales is running" Message="Close it to save or restore a backup: the game rewrites its save on exit.">
+      <!-- Only the icon and text carry the warning; a tinted card would stand out from the window -->
+      <ui:FAInfoBar.Resources>
+        <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="InfoBarBorderBrush" Color="Transparent" />
+      </ui:FAInfoBar.Resources>
+    </ui:FAInfoBar>
+
+    <!-- Footer: what the app is doing; in the editor, the fighter count on the left and the unsaved cue with the Save action on the right -->
+    <Border Grid.Row="3" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Height="44" Padding="16,0">
+      <Grid ColumnDefinitions="*,Auto">
+        <DockPanel IsVisible="{Binding IsLauncher}">
+          <!-- A file picked with Browse has no card to show the ring on -->
+          <ui:FAProgressRing DockPanel.Dock="Left" IsIndeterminate="True" Width="16" Height="16" Margin="0,0,8,0" IsVisible="{Binding IsBusy}" />
+          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Notifications.Status}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsLoaded}" VerticalAlignment="Center">
+          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Party.FighterCount, StringFormat='{}{0} fighters'}" />
+          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding About}" ToolTip.Tip="The game's version is not in the save: this is the installed build" />
+        </StackPanel>
+        <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding About}" IsVisible="{Binding IsLauncher}" VerticalAlignment="Center" />
+        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsLoaded}" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsDirty}" VerticalAlignment="Center">
+            <ui:FAInfoBadge VerticalAlignment="Center" />
+            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="unsaved changes" />
+          </StackPanel>
+          <Button Command="{Binding RestoreBackupCommand}" ToolTip.Tip="Restore a backup" AutomationProperties.Name="Restore a backup">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Panel Width="16" Height="16">
+                <ui:FASymbolIcon Symbol="RotateCounterClockwise" />
+              </Panel>
+              <TextBlock Text="Restore" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+          <Button Classes.accent="{Binding IsDirty}" Command="{Binding SaveCommand}" ToolTip.Tip="Save (Ctrl+S)" AutomationProperties.Name="Save">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <!-- Fixed size, so the button keeps its width while the ring replaces the icon -->
+              <Panel Width="16" Height="16">
+                <ui:FASymbolIcon Symbol="Save" IsVisible="{Binding !IsBusy}" />
+                <ui:FAProgressRing IsIndeterminate="True" Width="16" Height="16" IsVisible="{Binding IsBusy}" />
+              </Panel>
+              <TextBlock Text="Save" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</win:FAAppWindow>

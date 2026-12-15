@@ -1,0 +1,71 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:shell="using:Wortoles.App.Shell"
+             xmlns:saves="using:Wortoles.App.Pages.Saves"
+             xmlns:common="using:Wortoles.App.Common"
+             xmlns:cv="using:Wortoles.App.Converters"
+             x:Class="Wortoles.App.Pages.Saves.SavesView" x:DataType="shell:MainViewModel">
+  <UserControl.Resources>
+    <cv:PlayTimeConverter x:Key="PlayTime" />
+  </UserControl.Resources>
+  <DockPanel Margin="16">
+    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+      <ui:FACommandBar DockPanel.Dock="Right" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed" IsEnabled="{Binding !IsBusy}">
+        <ui:FACommandBar.PrimaryCommands>
+          <ui:FACommandBarButton IconSource="OpenFolder" Label="Saves folder" Command="{Binding OpenSavesFolderCommand}" />
+          <ui:FACommandBarButton IconSource="OpenFile" Label="Browse..." Command="{Binding BrowseCommand}" />
+          <ui:FACommandBarButton IconSource="Refresh" Label="Refresh" Command="{Binding RefreshCommand}" />
+          <ui:FACommandBarButton IconSource="Copy" Label="Copy versions" Command="{Binding CopyDiagnosticsCommand}" ToolTip.Tip="Copies the app and game versions, to paste in a bug report" />
+        </ui:FACommandBar.PrimaryCommands>
+      </ui:FACommandBar>
+      <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="Saves" VerticalAlignment="Center" />
+    </DockPanel>
+    <Panel DockPanel.Dock="Top" IsEnabled="{Binding !IsBusy}">
+      <common:EmptyNoticeView DataContext="{Binding LauncherNotice}" />
+    </Panel>
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+      <!-- One card per save; a click opens it -->
+      <ItemsControl ItemsSource="{Binding Saves}" IsEnabled="{Binding !IsBusy}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <VirtualizingStackPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="saves:SaveRow">
+            <!-- One bold line each side: the name, and the play time; the rest in quieter text -->
+            <ui:FASettingsExpander Classes="itemless" Margin="0,0,0,4" IsClickEnabled="True" ActionIconSource="ChevronRight" CommandParameter="{Binding Path}"
+                                   Command="{Binding $parent[UserControl].((shell:MainViewModel)DataContext).OpenCommand}">
+              <ui:FASettingsExpander.Header>
+                <StackPanel Spacing="2">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Summary.GameName}" />
+                    <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="6,1"
+                            VerticalAlignment="Center" IsVisible="{Binding Summary.Coop}">
+                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Text="Coop" />
+                    </Border>
+                  </StackPanel>
+                  <TextBlock Classes="secondary" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Text="{Binding FileDetails}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </ui:FASettingsExpander.Header>
+              <ui:FASettingsExpander.Footer>
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                  <!-- On the save being opened -->
+                  <Panel VerticalAlignment="Center" IsVisible="{Binding $parent[UserControl].((shell:MainViewModel)DataContext).IsBusy}">
+                    <ui:FAProgressRing IsIndeterminate="True" Width="32" Height="32" IsVisible="{Binding IsOpening}" />
+                  </Panel>
+                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Summary.PlayTime, Converter={StaticResource PlayTime}}" HorizontalAlignment="Right" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Summary.SavedAt, StringFormat='{}{0:dd-MM-yyyy HH:mm}'}" HorizontalAlignment="Right" />
+                  </StackPanel>
+                </StackPanel>
+              </ui:FASettingsExpander.Footer>
+            </ui:FASettingsExpander>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

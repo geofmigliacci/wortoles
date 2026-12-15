@@ -1,0 +1,20 @@
+name: PR title
+
+# Its own workflow so that editing a title re-runs the check without re-running the tests.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited]
+
+permissions: {}
+
+jobs:
+  # Squash-merge makes the PR title the commit message that Versionize reads.
+  pr-title:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|perf|refactor|docs|test|build|ci|chore)(\([a-z0-9-]+\))?!?: .+'
+          [[ "$TITLE" =~ $re ]] || { echo "PR title must be 'type(scope)?: subject', got: $TITLE"; exit 1; }

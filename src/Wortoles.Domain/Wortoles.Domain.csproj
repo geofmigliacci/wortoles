@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Wortoles.Domain.Tests" />
+    <InternalsVisibleTo Include="Wortoles.Infrastructure" />
+    <InternalsVisibleTo Include="Wortoles.Infrastructure.Tests" />
+  </ItemGroup>
+
+</Project>

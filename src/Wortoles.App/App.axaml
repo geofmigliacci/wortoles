@@ -1,0 +1,17 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:sty="using:FluentAvalonia.Styling"
+             x:Class="Wortoles.App.App"
+             RequestedThemeVariant="Dark">
+    <Application.Resources>
+        <!-- Below this width an expander drops its footer (number box, buttons) under the label. The default, 460, is wider than a card in two columns. -->
+        <x:Double x:Key="SettingsExpanderItemAdaptiveWidthTrigger">280</x:Double>
+    </Application.Resources>
+
+    <!-- The stock FluentAvalonia theme, dark (the game's icons are drawn for it), with a gold accent. Dark controls paint a lighter
+         shade of it: this one paints the app icon's gold, #E6AE40. -->
+    <Application.Styles>
+        <sty:FluentAvaloniaTheme CustomAccentColor="#C88D1A" />
+        <StyleInclude Source="avares://Wortoles.App/Styles/AppStyles.axaml" />
+    </Application.Styles>
+</Application>

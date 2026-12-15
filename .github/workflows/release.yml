@@ -1,0 +1,37 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet tool restore
+      - run: dotnet restore --locked-mode
+      - run: dotnet test --no-restore -c Release
+      - name: Publish
+        shell: bash
+        run: dotnet publish src/Wortoles.App -c Release -o out -p:Version=${GITHUB_REF_NAME#v}
+      - name: Package
+        shell: bash
+        run: |
+          7z a Wortoles-${GITHUB_REF_NAME}-win-x64.zip ./out/Wortoles.App.exe ./LICENSE ./THIRD-PARTY-NOTICES.md
+          sha256sum Wortoles-${GITHUB_REF_NAME}-win-x64.zip > SHA256SUMS.txt
+      - name: Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
+          dotnet versionize changelog --version "${GITHUB_REF_NAME#v}" > notes.md
+          # fall back to GitHub's generated notes when the changelog section is empty
+          if [ -s notes.md ]; then notes="--notes-file notes.md"; else notes="--generate-notes"; fi
+          gh release create "$GITHUB_REF_NAME" $notes $pre Wortoles-*.zip SHA256SUMS.txt

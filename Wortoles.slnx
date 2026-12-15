@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Wortoles.App/Wortoles.App.csproj" />
+    <Project Path="src/Wortoles.Domain/Wortoles.Domain.csproj" />
+    <Project Path="src/Wortoles.Infrastructure/Wortoles.Infrastructure.csproj" />
+    <Project Path="src/Wortoles.Format/Wortoles.Format.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Wortoles.App.Tests/Wortoles.App.Tests.csproj" />
+    <Project Path="tests/Wortoles.Domain.Tests/Wortoles.Domain.Tests.csproj" />
+    <Project Path="tests/Wortoles.Format.Tests/Wortoles.Format.Tests.csproj" />
+    <Project Path="tests/Wortoles.Infrastructure.Tests/Wortoles.Infrastructure.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Wortoles.Tools/Wortoles.Tools.csproj" />
+  </Folder>
+</Solution>

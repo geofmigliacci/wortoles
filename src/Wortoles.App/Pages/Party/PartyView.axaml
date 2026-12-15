@@ -1,0 +1,219 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:party="using:Wortoles.App.Pages.Party"
+             xmlns:ctl="using:Wortoles.App.Controls"
+             x:Class="Wortoles.App.Pages.Party.PartyView" x:DataType="party:PartyViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="SkillGroupTemplate" x:DataType="party:SkillGroup">
+      <StackPanel Spacing="8" Margin="0,8,0,0">
+        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Title}" />
+        <ItemsControl ItemsSource="{Binding Tiles}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="party:SkillTile">
+              <Button Classes="tile" Classes.locked="{Binding IsLocked}" Width="220"
+                      HorizontalContentAlignment="Stretch" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Description}">
+                <Grid ColumnDefinitions="*,Auto">
+                  <ctl:IconTile Icon="{Binding Icon}" Title="{Binding Name}" />
+                  <ui:FASymbolIcon Grid.Column="1" Classes="learned" Symbol="Checkmark" VerticalAlignment="Top" IsVisible="{Binding IsSelected}" />
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+  <Grid Margin="16" MaxWidth="1400" ColumnDefinitions="Auto,*">
+    <Border Classes="card" Width="300" Margin="0,0,16,0">
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Fighters" Margin="0,0,0,12" />
+        <!-- Reaches into the card's padding, so the names line up with the title and the scroll bar clears the levels -->
+        <ListBox ItemsSource="{Binding VisibleUnits}" SelectedItem="{Binding SelectedUnit}" Margin="-12,0">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+              <Setter Property="Padding" Value="6,0,8,0" />
+            </Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="party:UnitRow">
+              <ctl:ListRow Icon="{Binding Emblem}" KeepIconSpace="True" Title="{Binding Display}" Subtitle="{Binding ClassName}" Trailing="{Binding Level, StringFormat='Level {0}'}" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </Border>
+
+    <!-- The selected fighter's sheet, on one page. The scroll bar sits in the page's margin, beside the cards (as on every page). -->
+    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding HasSelection}" Container.Name="sheet" Container.Sizing="Width">
+      <ScrollViewer.Styles>
+        <Style Selector="ui|FASettingsExpander.traits">
+          <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <Style Selector="ui|FASettingsExpander.traits.alone">
+          <Setter Property="Grid.Column" Value="0" />
+          <Setter Property="Grid.ColumnSpan" Value="2" />
+        </Style>
+        <ContainerQuery Name="sheet" Query="max-width:800">
+          <Style Selector="ui|FASettingsExpander.attributes">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+          </Style>
+          <Style Selector="ui|FASettingsExpander.traits">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Grid.Row" Value="1" />
+          </Style>
+        </ContainerQuery>
+      </ScrollViewer.Styles>
+
+      <StackPanel Spacing="8" DataContext="{Binding SelectedUnit}" x:DataType="party:UnitRow">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <StackPanel Spacing="12" Orientation="Horizontal">
+              <Image Source="{Binding Emblem}" Width="48" Height="48"
+                     IsVisible="{Binding Emblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Display}" />
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ClassName}" />
+                  <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSalary}">
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="·" />
+                    <Image Width="16" Height="16" Source="{Binding GoldIcon}" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding PaidSalaryText}" />
+                  </StackPanel>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+            <WrapPanel ItemSpacing="12" LineSpacing="12">
+              <ui:FANumberBox Header="{Binding MaxLevel, StringFormat='Level (1-{0})'}" Minimum="1" Maximum="{Binding MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
+              <ui:FANumberBox Header="XP in this level" Minimum="0" Maximum="1000000" Value="{Binding Xp, Mode=TwoWay}" />
+              <ui:FANumberBox Header="Attribute points" Minimum="0" Maximum="999" Value="{Binding Points, Mode=TwoWay}" />
+              <ui:FANumberBox Maximum="9999" Minimum="0" Value="{Binding Salary, Mode=TwoWay}" IsVisible="{Binding HasSalary}">
+                <ui:FANumberBox.Header>
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Image Width="16" Height="16" Source="{Binding GoldIcon}" />
+                    <TextBlock Text="Base wage" />
+                  </StackPanel>
+                </ui:FANumberBox.Header>
+              </ui:FANumberBox>
+            </WrapPanel>
+            <StackPanel Spacing="8">
+              <ProgressBar Maximum="100" Value="{Binding XpPercent}" />
+              <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding XpText}" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <ui:FAInfoBar IsOpen="True" IsClosable="False" Severity="Warning" Message="{Binding TraitMessage}"
+                      IsVisible="{Binding TraitMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+          <ui:FASettingsExpander Classes="attributes" Header="Attributes" Description="Estimate: traits and equipment are not counted." IsExpanded="True"
+                                 VerticalAlignment="Top" ItemsSource="{Binding Attributes}" IsVisible="{Binding HasAttributes}">
+            <ui:FASettingsExpander.ItemTemplate>
+              <DataTemplate x:DataType="party:AttributeRow">
+                <ui:FASettingsExpanderItem Content="{Binding Name}" Description="{Binding BaseText}">
+                  <ui:FASettingsExpanderItem.Footer>
+                    <ui:FANumberBox Minimum="-99" Maximum="999" Value="{Binding Total, Mode=TwoWay}" />
+                  </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+              </DataTemplate>
+            </ui:FASettingsExpander.ItemTemplate>
+          </ui:FASettingsExpander>
+
+          <ui:FASettingsExpander Classes="traits" Classes.alone="{Binding !HasAttributes}" Header="Traits" IsExpanded="True" VerticalAlignment="Top"
+                                 ItemsSource="{Binding Traits}">
+            <ui:FASettingsExpander.Footer>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="No trait." Classes="secondary" IsVisible="{Binding !Traits.Count}" VerticalAlignment="Center" />
+                <Button Content="Add trait" Command="{Binding AddTraitCommand}" IsEnabled="{Binding HasTraitChoices}" />
+              </StackPanel>
+            </ui:FASettingsExpander.Footer>
+            <ui:FASettingsExpander.ItemTemplate>
+              <DataTemplate x:DataType="party:TraitRow">
+                <ui:FASettingsExpanderItem>
+                  <StackPanel Spacing="8">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
+                    <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+                    <WrapPanel ItemSpacing="12" LineSpacing="12" IsVisible="{Binding HasLevel}">
+                      <ui:FANumberBox Header="Level" Minimum="0" Maximum="{Binding MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
+                      <ui:FANumberBox Header="XP" Minimum="0" Maximum="100000" Value="{Binding Xp, Mode=TwoWay}" />
+                    </WrapPanel>
+                  </StackPanel>
+                  <ui:FASettingsExpanderItem.Footer>
+                    <Button Content="Remove" Command="{Binding RemoveCommand}" />
+                  </ui:FASettingsExpanderItem.Footer>
+                </ui:FASettingsExpanderItem>
+              </DataTemplate>
+            </ui:FASettingsExpander.ItemTemplate>
+          </ui:FASettingsExpander>
+        </Grid>
+
+        <!-- The current profession first; the game keeps the others' levels for when the unit takes them up again -->
+        <ui:FASettingsExpander Header="Professions" Description="{Binding JobText}" IsExpanded="True" IsVisible="{Binding HasJobs}" ItemsSource="{Binding Jobs}">
+          <ui:FASettingsExpander.Footer>
+            <Button Content="{Binding JobButton}" Command="{Binding ChangeJobCommand}" IsEnabled="{Binding HasJobChoices}" />
+          </ui:FASettingsExpander.Footer>
+          <ui:FASettingsExpander.ItemTemplate>
+            <DataTemplate x:DataType="party:JobRow">
+              <ui:FASettingsExpanderItem>
+                <StackPanel Spacing="8">
+                  <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Current" IsVisible="{Binding IsCurrent}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <WrapPanel ItemSpacing="12" LineSpacing="12">
+                    <ui:FANumberBox Header="{Binding LevelHeader}" Minimum="1" Maximum="{Binding MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
+                    <ui:FANumberBox Header="XP" Minimum="0" Maximum="1000000" Value="{Binding Xp, Mode=TwoWay}" IsVisible="{Binding IsCurrent}" />
+                  </WrapPanel>
+                </StackPanel>
+              </ui:FASettingsExpanderItem>
+            </DataTemplate>
+          </ui:FASettingsExpander.ItemTemplate>
+        </ui:FASettingsExpander>
+
+        <ui:FASettingsExpander Header="{Binding Skills.ClassName, StringFormat='Skills · {0}'}" IsExpanded="True"
+                               Description="Free edit: no points are spent. One skill per level; a new specialization changes the class." IsVisible="{Binding HasSkills}">
+          <ui:FASettingsExpander.Footer>
+            <ui:FAComboBox ItemsSource="{Binding Skills.Specs}" SelectedItem="{Binding Skills.CurrentSpec, Mode=TwoWay}" PlaceholderText="Specialization"
+                           IsVisible="{Binding Skills.HasSpecs}" MinWidth="220">
+              <ui:FAComboBox.ItemTemplate>
+                <DataTemplate x:DataType="party:SpecTile">
+                  <StackPanel Spacing="8" Orientation="Horizontal" ToolTip.Tip="{Binding Description}">
+                    <Image Source="{Binding Icon}" Width="24" Height="24" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="advanced" IsVisible="{Binding Class.IsAdvanced}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </ui:FAComboBox.ItemTemplate>
+            </ui:FAComboBox>
+          </ui:FASettingsExpander.Footer>
+          <ui:FASettingsExpanderItem>
+            <StackPanel Spacing="8">
+              <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="Class Specialisation: pick a second skill on one earlier level." IsVisible="{Binding Skills.HasExtraPick}" />
+              <ItemsControl ItemsSource="{Binding Skills.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+              <ItemsControl ItemsSource="{Binding Skills.Improvements.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+            </StackPanel>
+          </ui:FASettingsExpanderItem>
+        </ui:FASettingsExpander>
+
+        <ui:FASettingsExpander Header="Cavalier" IsExpanded="True" IsVisible="{Binding HasCavalier}">
+          <ui:FASettingsExpanderItem>
+            <StackPanel Spacing="8">
+              <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                         Text="Unlock a skill here to complete its objective: the game then moves on to the skill's upgrade objective. Unlocked skills stay as they are. An improved Cavalier skill is written as a level of the skill; the game's own storage for it is not confirmed, so check it on a copy." />
+              <ItemsControl ItemsSource="{Binding Cavalier.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+              <ItemsControl ItemsSource="{Binding Cavalier.Improvements.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+            </StackPanel>
+          </ui:FASettingsExpanderItem>
+        </ui:FASettingsExpander>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

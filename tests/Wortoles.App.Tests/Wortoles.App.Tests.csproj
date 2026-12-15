@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="AwesomeAssertions" />
+    <PackageReference Include="NSubstitute" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+    <Using Include="AwesomeAssertions" />
+    <Using Include="NSubstitute" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Wortoles.App\Wortoles.App.csproj" />
+    <ProjectReference Include="..\..\src\Wortoles.Infrastructure\Wortoles.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\Fixtures\*.dat" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\Fixtures\game\*.*" Link="Fixtures\game\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Wortoles.Infrastructure.Tests\Fixtures.cs" Link="Fixtures.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\Fixtures.Service.cs" Link="Fixtures.Service.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\TempSave.cs" Link="TempSave.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\TempSave.Service.cs" Link="TempSave.Service.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\TestGame.cs" Link="TestGame.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\TestPak.cs" Link="TestPak.cs" />
+  </ItemGroup>
+
+</Project>

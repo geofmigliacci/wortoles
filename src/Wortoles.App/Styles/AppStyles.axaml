@@ -1,0 +1,119 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:controls="using:Wortoles.App.Controls"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Only what FluentAvalonia has nothing for. Text, colours and corners come from the theme; spacing is written in the views. -->
+    <Styles.Resources>
+        <!-- A skill tile: picture and name. -->
+        <ControlTheme x:Key="{x:Type controls:IconTile}" TargetType="controls:IconTile">
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <Image Source="{TemplateBinding Icon}" Width="48" Height="48" VerticalAlignment="Top" />
+                        <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{TemplateBinding Title}" />
+                            <ContentPresenter Content="{TemplateBinding Content}" />
+                        </StackPanel>
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <!-- The theme's text styles set no colour: this is the hint grey. -->
+    <Style Selector=":is(TextBlock).secondary">
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <!-- Why a button is greyed: it has to stand out from the hint grey. -->
+    <Style Selector="TextBlock.blocked">
+        <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+    </Style>
+
+    <!-- A card's title is bold, like the titles of the cards FluentAvalonia does not draw. An itemless card brings its own header. -->
+    <Style Selector="ui|FASettingsExpander:not(.itemless)">
+        <Setter Property="HeaderTemplate">
+            <DataTemplate x:DataType="x:String">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding}" />
+            </DataTemplate>
+        </Setter>
+    </Style>
+
+    <!-- A card with no items has nothing to expand. FluentAvalonia hides its chevron only after the first layout, so a new card would show it for a frame. -->
+    <Style Selector="ui|FASettingsExpander.itemless /template/ Expander /template/ ToggleButton /template/ ui|FASymbolIcon#ExpandCollapseChevron">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- FluentAvalonia has no card. -->
+    <Style Selector="Border.card">
+        <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+        <Setter Property="Padding" Value="16" />
+    </Style>
+    <Style Selector="controls|PlayerSwitcher">
+        <Setter Property="MinWidth" Value="200" />
+    </Style>
+    <Style Selector=":is(Control).locked">
+        <Setter Property="Opacity" Value="0.6" />
+    </Style>
+
+    <!-- Numbers: one width, inline spin buttons, no clear button (one click would zero a value), an emptied box gets its number back. -->
+    <Style Selector="ui|FANumberBox">
+        <Setter Property="controls:NumberBoxGuard.KeepLastValue" Value="True" />
+        <Setter Property="Width" Value="140" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="SpinButtonPlacementMode" Value="Inline" />
+    </Style>
+    <Style Selector="ui|FANumberBox /template/ TextBox#InputBox /template/ ContentPresenter#InnerRightContent Button">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <!-- A long menu scrolls instead of covering the window. -->
+    <Style Selector="ui|FAMenuFlyoutPresenter">
+        <Setter Property="MaxHeight" Value="320" />
+    </Style>
+
+    <!-- Chest grid: a cell, the drop outline, a tile's name and count. -->
+    <Style Selector="Border.slot">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorTertiaryBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ControlStrokeColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="Border.slot:pointerover">
+        <Setter Property="Background" Value="{DynamicResource SolidBackgroundFillColorQuarternaryBrush}" />
+    </Style>
+    <Style Selector="Border.drop">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+        <Setter Property="BorderThickness" Value="3" />
+        <Setter Property="Margin" Value="2" />
+    </Style>
+    <Style Selector="Border.drop.invalid">
+        <Setter Property="BorderBrush" Value="{DynamicResource SystemFillColorCriticalBrush}" />
+    </Style>
+    <Style Selector="TextBlock.tileName">
+        <Setter Property="TextAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.tileCount">
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="VerticalAlignment" Value="Bottom" />
+        <Setter Property="Margin" Value="0,0,2,0" />
+    </Style>
+
+    <!-- Picture tiles (skills, Way banners), and the mark of what is learned. -->
+    <Style Selector="Button.tile">
+        <Setter Property="Padding" Value="12" />
+        <Setter Property="Margin" Value="0,0,8,8" />
+    </Style>
+    <Style Selector="Button.tile.selected /template/ ContentPresenter#PART_ContentPresenter">
+        <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+    </Style>
+    <Style Selector="ui|FASymbolIcon.learned">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    </Style>
+</Styles>

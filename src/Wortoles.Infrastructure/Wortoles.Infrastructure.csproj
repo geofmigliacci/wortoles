@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Wortoles.Domain\Wortoles.Domain.csproj" />
+    <ProjectReference Include="..\Wortoles.Format\Wortoles.Format.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Wortoles.Infrastructure.Tests" />
+  </ItemGroup>
+
+</Project>

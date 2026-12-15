@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work, or a save fails to open or save
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Wortoles version
+      description: The release you downloaded, for example v0.1.0. The launcher's **Copy versions** button copies it with the game build, to paste here.
+    validations:
+      required: true
+  - type: input
+    id: game
+    attributes:
+      label: Wartales version
+      description: The Steam build id shown at the bottom of the app (also `buildid` in `steamapps/appmanifest_1527950.acf`), or the game version.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do?
+      description: The page, and the edit you made.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+      description: Include the message shown by the app, if any. A screenshot helps.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: If the app showed an error or closed, attach the file of that day from `%LOCALAPPDATA%\Wortoles\logs` (paste that path in the Explorer address bar). It may contain your Windows user name and the path of your saves, so read it first.
+  - type: markdown
+    attributes:
+      value: |
+        **About saves:** a save contains your Steam account id and player names. Attach one only if you are fine with that. If you do, it may be anonymised with `tools/Wortoles.Tools add-fixture` and added to the test fixtures, which makes the bug easy to reproduce and keep fixed.

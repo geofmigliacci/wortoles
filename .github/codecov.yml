@@ -1,0 +1,16 @@
+# Fails a pull request that drops total coverage by more than 1%, or covers less than 80% of its changed lines.
+coverage:
+  status:
+    project:
+      default:
+        target: auto
+        threshold: 1%
+
+    patch:
+      default:
+        target: 80%
+        threshold: 0%
+
+comment:
+  layout: diff, flags, files
+  require_changes: true

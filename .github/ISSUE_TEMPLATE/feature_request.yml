@@ -1,0 +1,16 @@
+name: Feature request
+description: Suggest something Wortoles could edit or do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to be able to do?
+      description: What you want to change in the save, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Where it shows in the game, or what you do today instead.

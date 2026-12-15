@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:players="using:Wortoles.Domain.Players"
+             xmlns:c="using:Wortoles.App.Controls"
+             x:Class="Wortoles.App.Controls.PlayerSwitcher" x:DataType="c:PlayerSwitcher" x:Name="Root">
+  <!-- Picks the player a page shows; hidden by its owner when the save has one player -->
+  <ComboBox ItemsSource="{Binding Players, ElementName=Root}" SelectedItem="{Binding SelectedPlayer, ElementName=Root, Mode=TwoWay}"
+            MinWidth="{Binding MinWidth, ElementName=Root}" VerticalAlignment="Center">
+    <ComboBox.ItemTemplate>
+      <DataTemplate x:DataType="players:IPlayerScoped">
+        <TextBlock Text="{Binding Name}" />
+      </DataTemplate>
+    </ComboBox.ItemTemplate>
+  </ComboBox>
+</UserControl>

@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:compendium="using:Wortoles.App.Pages.Compendium"
+             xmlns:ctl="using:Wortoles.App.Controls"
+             xmlns:common="using:Wortoles.App.Common"
+             x:Class="Wortoles.App.Pages.Compendium.CompendiumView" x:DataType="compendium:CompendiumViewModel">
+  <Grid Margin="16" MaxWidth="1400">
+    <ui:FAInfoBar IsOpen="True" IsClosable="False" VerticalAlignment="Top" Message="{Binding Message}" IsVisible="{Binding !HasCompendium}" />
+    <!-- One item per tool, under whose Compendium it is (the Knowledge points are in the wallet: learning here is free) -->
+    <ui:FANavigationView IsVisible="{Binding HasCompendium}" PaneDisplayMode="Left" IsSettingsVisible="False" IsBackButtonVisible="False"
+                         IsPaneToggleButtonVisible="False" OpenPaneLength="268"
+                         MenuItemsSource="{Binding SelectedPlayer.Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}">
+      <!-- As in Party: the list on a card, the recipe cards straight on the page's layer (not on a second layer) -->
+      <ui:FANavigationView.Resources>
+        <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+        <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="{DynamicResource CardBackgroundFillColorDefault}" />
+        <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="{DynamicResource CardBackgroundFillColorDefault}" />
+      </ui:FANavigationView.Resources>
+      <ui:FANavigationView.PaneCustomContent>
+        <StackPanel Spacing="8" Margin="12,0,12,8">
+          <ctl:PlayerSwitcher Players="{Binding Players}" SelectedPlayer="{Binding SelectedPlayer, Mode=TwoWay}" IsVisible="{Binding HasPlayers}" />
+        </StackPanel>
+      </ui:FANavigationView.PaneCustomContent>
+      <ui:FANavigationView.PaneFooter>
+        <Button Content="Discover all tabs" Command="{Binding DiscoverAllCommand}" IsVisible="{Binding SelectedPlayer.HasTools}" Margin="12,0,12,8"
+                ToolTip.Tip="Opens every tab in the game, so none shows as a ?" />
+      </ui:FANavigationView.PaneFooter>
+      <ui:FANavigationView.MenuItemTemplate>
+        <DataTemplate x:DataType="compendium:CompendiumTab">
+          <ui:FANavigationViewItem Classes.locked="{Binding IsHidden}">
+            <!-- The picture is in the content: as the item's icon it would be 16px, too small for these dark drawings -->
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+              <Image Source="{Binding Icon}" Width="32" Height="32" />
+              <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+              <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" VerticalAlignment="Center">
+                <TextBlock.Text>
+                  <MultiBinding StringFormat="{}{0}/{1}">
+                    <Binding Path="LearnedCount" />
+                    <Binding Path="Total" />
+                  </MultiBinding>
+                </TextBlock.Text>
+              </TextBlock>
+            </Grid>
+          </ui:FANavigationViewItem>
+        </DataTemplate>
+      </ui:FANavigationView.MenuItemTemplate>
+
+      <!-- The selected tab: bulk actions and filters, then its sections of recipes -->
+      <DockPanel Margin="16" DataContext="{Binding SelectedTab}" x:DataType="compendium:CompendiumTab">
+        <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+          <DockPanel>
+            <ui:FACommandBar DockPanel.Dock="Right" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed">
+              <ui:FACommandBar.PrimaryCommands>
+                <ui:FACommandBarButton IconSource="Accept" Label="Learn all" Command="{Binding LearnAllCommand}" ToolTip.Tip="Learns every recipe of this tab, the ones that need another first, in order" />
+                <ui:FACommandBarButton IconSource="Permissions" Label="Unlock all" Command="{Binding UnlockAllCommand}" ToolTip.Tip="Unlocks the unknown recipes of this tab (they can then be learned in the game)" />
+                <ui:FACommandBarButton IconSource="Undo" Label="Reset tab" Command="{Binding ResetAllCommand}" ToolTip.Tip="Makes every recipe of this tab unknown" />
+              </ui:FACommandBar.PrimaryCommands>
+            </ui:FACommandBar>
+            <WrapPanel ItemSpacing="12" LineSpacing="8" VerticalAlignment="Center">
+              <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Name}" VerticalAlignment="Center" />
+              <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ProgressText}" VerticalAlignment="Center" />
+            </WrapPanel>
+          </DockPanel>
+          <WrapPanel ItemSpacing="12" LineSpacing="8">
+            <TextBox Width="240" PlaceholderText="Search..." VerticalAlignment="Center"
+                     Text="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).Search, Mode=TwoWay}" />
+            <CheckBox Content="Discovered in the game" VerticalAlignment="Center" IsVisible="{Binding CanDiscover}" IsChecked="{Binding IsDiscovered, Mode=TwoWay}"
+                      ToolTip.Tip="The game shows a tab as a ? until its tool is discovered, whatever its recipes' state" />
+            <CheckBox Content="Hide unknown" VerticalAlignment="Center" IsChecked="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).HideUnknown, Mode=TwoWay}" />
+          </WrapPanel>
+          <ProgressBar Maximum="100" Value="{Binding Percent}" />
+          <common:EmptyNoticeView DataContext="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).Notice}" />
+        </StackPanel>
+        <!-- A tab can hold 200 recipes: one flat list of headings and cards, built only where it is on screen -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <VirtualizingStackPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.DataTemplates>
+              <DataTemplate x:DataType="compendium:RecipeSection">
+                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" Margin="0,8" />
+              </DataTemplate>
+              <DataTemplate x:DataType="compendium:RecipeRow">
+                <ui:FASettingsExpander Classes="itemless" Margin="0,0,0,4" ToolTip.Tip="{Binding Description}">
+                  <ui:FASettingsExpander.Header>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Classes.locked="{Binding IsDimmed}">
+                      <Image Source="{Binding Icon}" Width="48" Height="48" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Classes.blocked="{Binding IsBlocked}" Text="{Binding Note}" IsVisible="{Binding ShowNote}" />
+                        <ItemsControl ItemsSource="{Binding Ingredients}" IsVisible="{Binding HasIngredients}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <WrapPanel />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="compendium:IngredientRow">
+                              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,4" ToolTip.Tip="{Binding Name}">
+                                <Image Source="{Binding Icon}" Width="24" Height="24" />
+                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Qty}" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CostText}" IsVisible="{Binding CostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Grid>
+                  </ui:FASettingsExpander.Header>
+                  <ui:FASettingsExpander.Footer>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" IsVisible="{Binding IsLearned}" />
+                      <Button Content="{Binding LockText}" Command="{Binding LockCommand}" IsVisible="{Binding CanLock}" />
+                      <Button Content="{Binding LearnText}" Command="{Binding LearnCommand}" ToolTip.Tip="{Binding Why}" ToolTip.ShowOnDisabled="True" />
+                    </StackPanel>
+                  </ui:FASettingsExpander.Footer>
+                </ui:FASettingsExpander>
+              </DataTemplate>
+            </ItemsControl.DataTemplates>
+          </ItemsControl>
+        </ScrollViewer>
+      </DockPanel>
+    </ui:FANavigationView>
+  </Grid>
+</UserControl>

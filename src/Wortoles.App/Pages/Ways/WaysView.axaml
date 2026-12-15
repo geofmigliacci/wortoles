@@ -1,0 +1,136 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:ways="using:Wortoles.App.Pages.Ways"
+             xmlns:ctl="using:Wortoles.App.Controls"
+             x:Class="Wortoles.App.Pages.Ways.WaysView" x:DataType="ways:WaysViewModel">
+  <Grid Margin="16" MaxWidth="1400">
+    <ui:FAInfoBar IsOpen="True" IsClosable="False" VerticalAlignment="Top" Message="{Binding Message}" IsVisible="{Binding !HasWays}" />
+    <ScrollViewer IsVisible="{Binding HasWays}" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" Container.Name="way" Container.Sizing="Width">
+      <ScrollViewer.Styles>
+        <Style Selector="ui|FASettingsExpander.knowledge">
+          <Setter Property="Grid.Column" Value="1" />
+        </Style>
+        <ContainerQuery Name="way" Query="max-width:800">
+          <Style Selector="ui|FASettingsExpander.challenges">
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+          </Style>
+          <Style Selector="ui|FASettingsExpander.knowledge">
+            <Setter Property="Grid.Column" Value="0" />
+            <Setter Property="Grid.ColumnSpan" Value="2" />
+            <Setter Property="Grid.Row" Value="1" />
+          </Style>
+        </ContainerQuery>
+      </ScrollViewer.Styles>
+
+      <StackPanel Spacing="8">
+        <Border Classes="card">
+          <StackPanel Spacing="12">
+            <WrapPanel ItemSpacing="12" LineSpacing="8">
+              <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding SelectedWay.Name}" VerticalAlignment="Center" />
+              <ctl:PlayerSwitcher Players="{Binding Players}" SelectedPlayer="{Binding SelectedPlayer, Mode=TwoWay}" IsVisible="{Binding HasPlayers}" />
+            </WrapPanel>
+            <!-- The banners and the fields share a line when the window allows, to leave room for the challenges -->
+            <WrapPanel ItemSpacing="16" LineSpacing="12">
+              <ItemsControl ItemsSource="{Binding SelectedPlayer.Ways}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="ways:WayRow">
+                    <Button Classes="tile" Classes.selected="{Binding IsSelected}" Command="{Binding SelectCommand}" ToolTip.Tip="{Binding Name}">
+                      <StackPanel Spacing="8" HorizontalAlignment="Center">
+                        <Image Source="{Binding Icon}" Height="64" HorizontalAlignment="Center" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding LevelText}" HorizontalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <WrapPanel ItemSpacing="12" LineSpacing="12" VerticalAlignment="Center" DataContext="{Binding SelectedWay}" x:DataType="ways:WayRow">
+                <ui:FANumberBox Header="Level (1-12)" Minimum="1" Maximum="12" Value="{Binding Level, Mode=TwoWay}" />
+                <ui:FANumberBox Header="XP in this level" Minimum="0" Maximum="100000" Value="{Binding Xp, Mode=TwoWay}" />
+                <CheckBox Content="Completed (+1 Way point)" IsChecked="{Binding Completed}" IsEnabled="{Binding CanToggleCompleted}"
+                          VerticalAlignment="Bottom" ToolTip.Tip="{Binding CompletedTip}" ToolTip.ShowOnDisabled="True" />
+              </WrapPanel>
+            </WrapPanel>
+            <StackPanel Spacing="8" DataContext="{Binding SelectedWay}" x:DataType="ways:WayRow">
+              <ProgressBar Maximum="100" Value="{Binding XpPercent}" />
+              <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding XpText}" />
+                <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding PointsText}" />
+              </Grid>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="8" DataContext="{Binding SelectedWay}" x:DataType="ways:WayRow">
+          <ui:FASettingsExpander Header="About this Way and its level rewards">
+            <ui:FASettingsExpanderItem>
+              <StackPanel Spacing="8">
+                <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" />
+                <ItemsControl ItemsSource="{Binding Rewards}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ways:RewardRow">
+                      <TextBlock Text="{Binding Display}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </ui:FASettingsExpanderItem>
+          </ui:FASettingsExpander>
+
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+            <ui:FASettingsExpander Classes="challenges" Header="Challenges" IsExpanded="True" VerticalAlignment="Top" ItemsSource="{Binding Challenges}">
+              <ui:FASettingsExpander.ItemTemplate>
+                <DataTemplate x:DataType="ways:ChallengeRow">
+                  <ui:FASettingsExpanderItem ToolTip.Tip="{Binding Description}">
+                    <StackPanel Spacing="8">
+                      <WrapPanel ItemSpacing="12" LineSpacing="8">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" VerticalAlignment="Center" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding TierText}" VerticalAlignment="Center" />
+                      </WrapPanel>
+                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Not started in this save" IsVisible="{Binding !HasCounter}" />
+                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasGoal}">
+                        <ProgressBar Maximum="100" Value="{Binding Percent}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Text}" />
+                      </Grid>
+                    </StackPanel>
+                    <ui:FASettingsExpanderItem.Footer>
+                      <ui:FANumberBox Minimum="0" Maximum="1000000" IsEnabled="{Binding HasCounter}" Value="{Binding Current, Mode=TwoWay}" />
+                    </ui:FASettingsExpanderItem.Footer>
+                  </ui:FASettingsExpanderItem>
+                </DataTemplate>
+              </ui:FASettingsExpander.ItemTemplate>
+            </ui:FASettingsExpander>
+
+            <ui:FASettingsExpander Classes="knowledge" Header="Knowledge" Description="{Binding KnowledgeProgress}" IsExpanded="True" VerticalAlignment="Top" ItemsSource="{Binding Knowledge}">
+              <ui:FASettingsExpander.ItemTemplate>
+                <DataTemplate x:DataType="ways:KnowledgeRow">
+                  <ui:FASettingsExpanderItem ToolTip.Tip="{Binding Description}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Classes.locked="{Binding IsLocked}">
+                      <Image Source="{Binding Icon}" Width="48" Height="48" />
+                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="blocked" Text="{Binding Why}" IsVisible="{Binding IsBlocked}" />
+                      </StackPanel>
+                    </Grid>
+                    <ui:FASettingsExpanderItem.Footer>
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" IsVisible="{Binding IsLearned}" />
+                        <Button Content="{Binding ActionText}" Command="{Binding ToggleCommand}" IsEnabled="{Binding !IsBlocked}" ToolTip.Tip="{Binding Why}" ToolTip.ShowOnDisabled="True" />
+                      </StackPanel>
+                    </ui:FASettingsExpanderItem.Footer>
+                  </ui:FASettingsExpanderItem>
+                </DataTemplate>
+              </ui:FASettingsExpander.ItemTemplate>
+            </ui:FASettingsExpander>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

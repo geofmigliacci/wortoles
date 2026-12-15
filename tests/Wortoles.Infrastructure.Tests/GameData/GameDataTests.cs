@@ -1,0 +1,197 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+using Wortoles.Domain;
+using Wortoles.Domain.GameData;
+using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.Persistence.Storage;
+
+namespace Wortoles.Infrastructure.Tests.GameData;
+
+public sealed class GameDataTests : IDisposable
+{
+    private const string Cdb = """
+        {"sheets":[{"name":"item","lines":[
+          {"id":"Bread","name":"Pain","type":"Food","icon":{"file":"ui/atlas.png","size":64,"x":2,"y":1}},
+          {"id":"Plate","name":"Plastron","type":"ArmorHeavy","icon":{"file":"ui/atlas.png","size":64,"x":0,"y":0,"height":2}},
+          {"id":"NoIcon","type":"Other"}]},
+          {"name":"other","lines":[{"id":"Ignored"}]}]}
+        """;
+
+    private const string StatsCdb = """
+        {"sheets":[
+          {"name":"itemType","lines":[
+            {"id":"Sword","parentType":"Weapon","props":{"baseBonusDefault":"SwordBase"}},
+            {"id":"Sword2H","parentType":"Sword"},
+            {"id":"Food"}]},
+          {"name":"item","lines":[
+            {"id":"SwordBase","type":"Sword","baseBonus":[{"attribute":"Strength","value":3,"upValue":57}]},
+            {"id":"Longsword","type":"Sword2H","name":"Epee","desc":"<b>Longue</b> lame"},
+            {"id":"Dagger","type":"Sword","baseBonus":[{"attribute":"Dexterity","value":2.5,"upValue":0}]},
+            {"id":"Bread","type":"Food"}]}]}
+        """;
+
+    private static readonly byte[] Png = [0x89, (byte)'P', (byte)'N', (byte)'G', 1, 2, 3];
+
+    private readonly string dir = Directory.CreateTempSubdirectory().FullName;
+
+    public GameDataTests() => TestPak.Write(
+        Path.Combine(dir, "res.pak"),
+        ("data.cdb", Encoding.UTF8.GetBytes(Cdb)),
+        ("ui/atlas.png", Png));
+
+    public void Dispose() => Directory.Delete(dir, true);
+
+    [Fact]
+    public async Task Load_ReadsItemsWithNamesIconsAndSizes()
+    {
+        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+
+        data.Items.Count.Should().Be(3);
+
+        Item plate = data.Find("Plate")!;
+        (plate.Name, plate.Type, plate.Cols, plate.Rows).Should().Be(("Plastron", "ArmorHeavy", 1, 2));
+        plate.Icon.Should().Be(new IconRef("ui/atlas.png", 0, 0, 64, 128));
+
+        Item bread = data.Find("Bread")!;
+        bread.Name.Should().Be("Pain");
+        bread.Icon.Should().Be(new IconRef("ui/atlas.png", 128, 64, 64, 64));
+        (bread.Cols, bread.Rows).Should().Be((1, 1));
+
+        (data.Find("NoIcon")!.Name, data.Find("NoIcon")!.Icon).Should().Be(("NoIcon", null));
+    }
+
+    [Fact]
+    public async Task Load_StatsComeFromTheItemOrTheTypeDefault()
+    {
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)));
+        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+
+        data.Find("Longsword")!.Stats.Should().Equal(new ItemStat("Strength", 3, 57)); // inherited through Sword2H -> Sword
+        data.Find("Dagger")!.Stats.Should().Equal(new ItemStat("Dexterity", 2.5, 0)); // its own list wins
+        data.Find("Bread")!.Stats!.Should().BeEmpty();
+        data.Find("Longsword")!.Description.Should().Be("Longue lame"); // markup stripped
+    }
+
+    [Fact]
+    public async Task Load_EnglishExportReplacesNamesAndDescriptions()
+    {
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)));
+        Directory.CreateDirectory(Path.Combine(dir, "base"));
+        File.WriteAllText(Path.Combine(dir, "base", "export_en.xml"), """
+            <cdb><sheet name="item">
+              <Longsword><name>Longsword</name><desc>A &lt;i&gt;long&lt;/i&gt; blade.</desc></Longsword>
+              <Unknown><name>Ghost</name></Unknown>
+            </sheet></cdb>
+            """);
+        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+
+        Item sword = data.Find("Longsword")!;
+        (sword.Name, sword.Description).Should().Be(("Longsword", "A long blade."));
+        data.Find("Unknown").Should().BeNull();
+        data.Items.Count.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task ReadAtlas_ReturnsPngFromResPak()
+    {
+        GameDataService data = new(new FakeGame(dir));
+        await data.LoadAsync();
+        data.ReadAtlas("ui/atlas.png").Should().Equal(Png);
+        data.ReadAtlas("ui/missing.png").Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Snapshot_LoadsTheWholeCatalog()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+
+        data.Items.Count.Should().BeGreaterThan(1000);
+        data.Find("MediumArmorCommonInquisition")!.Rows.Should().Be(2);
+        (data.Find("DaggerCommonOutlaws")!.Rarity, data.Find("HeavyArmorLegendaryG3Champion")!.Rarity).Should().Be((0, 3));
+        data.Classes.Should().Contain(c => c.Id == "Pony");
+        data.Ways.Should().NotBeEmpty();
+        data.Recipes.Should().NotBeEmpty();
+        data.Tools.Should().NotBeEmpty();
+        data.GroupName("NoSuchGroup").Should().Be("NoSuchGroup"); // unknown groups show their id
+        data.FindClass("Brute")!.BaseAttributes.Should().ContainKey("Strength");
+    }
+
+    [Fact]
+    public async Task Snapshot_RecipeItemsAreNamedAfterWhatTheyTeach()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+        data.Find("RecipePlagueRemedy")!.Name.Should().Be("Recipe: Cure for the plague");
+        data.Items.Where(i => i.Type == "Recipe").Should().NotContain(i => i.Name == i.Kind);
+        data.Recipes.SelectMany(r => r.LearnCost).Select(c => data.Find(c.Item)!.Name).Where(n => n.StartsWith("Recipe", StringComparison.Ordinal))
+            .Should().NotBeEmpty().And.OnlyContain(n => n.StartsWith("Recipe: ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Snapshot_TraitTextsKeepNoMarkerOrKnownToken()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+        string[] leftovers = [.. data.Traits.Where(t => t.Description is not null && Regex.IsMatch(t.Description, @"\[[A-Za-z]+\]|::[^:\s]+::"))
+            .Where(t => t.LevelVars is null).Select(t => t.Id)];
+        leftovers.Should().BeEmpty();
+        data.FindTrait("Camaraderie")!.Description.Should().Contain("Rage");
+    }
+
+    [Fact]
+    public async Task Snapshot_Professions_AreTheTwelveJobTraits()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+        data.Traits.Where(t => t.IsJob).Select(t => t.Id).Should().BeEquivalentTo(
+            "Alchemist", "Bard", "Blacksmith", "Brewer", "Cook", "Fisherman", "Miner", "Scholar", "Thief", "Tinkerer", "Trapper", "Woodcutter");
+    }
+
+    [Fact]
+    public async Task Snapshot_PonySkills_AreLevelPicksWithPrerequisites()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+        UnitClass pony = data.FindClass("Pony")!;
+        pony.WeaponType.Should().BeNull();
+        pony.Skills.Where(s => s.MinLevel is not null).Select(s => s.MinLevel).Distinct().Should().Equal(3, 5, 8, 12);
+        pony.Requires["Tireless"].Should().Be("DraughtHorse");
+        pony.Requires["Vigour"].Should().Be("WarHorse");
+    }
+
+    [Fact]
+    public async Task Snapshot_SkillsWithAnUpgrade_HaveMaxLevel2()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+        data.FindSkill("CrucialPrep")!.MaxLevel.Should().Be(2);
+        data.FindSkill("TeamSpirit")!.MaxLevel.Should().Be(2);
+        data.FindSkill("Crush")!.MaxLevel.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task Load_StillSucceeds_WhenTheEnglishTextsAreNotValidXml()
+    {
+        string game = Path.Combine(AppContext.BaseDirectory, "Fixtures", "game");
+        string broken = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            TestPak.Write(
+                Path.Combine(broken, "res.pak"),
+                ("data.cdb", await File.ReadAllBytesAsync(Path.Combine(game, "data.cdb"))),
+                ("lang/export_en.xml", "<export><sheet name=\"item\">"u8.ToArray()));
+            GameCatalog data = (await new GameDataService(new FakeGame(broken)).LoadAsync())!;
+
+            data.Items.Count.Should().BeGreaterThan(1000);
+            data.FindClass("Pony").Should().NotBeNull();
+            data.FindTrait("Camaraderie").Should().NotBeNull();
+        }
+        finally
+        {
+            Directory.Delete(broken, true);
+        }
+    }
+
+    private sealed class FakeGame(string? dir) : ISaveLocator
+    {
+        public string? FindGameDir() => dir;
+
+        public IReadOnlyList<string> ListSaves(string gameDir) => [];
+    }
+}

@@ -1,0 +1,34 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:common="using:Wortoles.App.Common"
+             xmlns:inventory="using:Wortoles.App.Pages.Inventory"
+             xmlns:g="using:Wortoles.Domain.GameData"
+             xmlns:ctl="using:Wortoles.App.Controls"
+             x:Class="Wortoles.App.Common.SearchPickerView" x:DataType="common:IPickerViewModel" x:Name="Root">
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="inventory:AddCandidate">
+      <ctl:ListRow Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Kind}" />
+    </DataTemplate>
+    <DataTemplate DataType="g:Trait">
+      <ctl:ListRow Title="{Binding Name}" />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <!-- A search box over a list, with room for extra fields under it. The list shows whatever the view model's Results hold. -->
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
+    <TextBox Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
+    <ListBox Grid.Row="1" VerticalAlignment="Top" Height="{Binding ListHeight, ElementName=Root}" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+    <Border Grid.Row="2">
+      <ScrollViewer Height="{Binding DetailHeight, ElementName=Root}">
+        <StackPanel Spacing="8">
+          <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Select an entry to see its description." IsVisible="{Binding !HasSelection}" />
+          <StackPanel Spacing="8" IsVisible="{Binding HasStats}">
+            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Stats" />
+            <ItemsControl ItemsSource="{Binding Stats}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Border>
+    <ContentControl Grid.Row="3" Content="{Binding Extra, ElementName=Root}" />
+  </Grid>
+</UserControl>

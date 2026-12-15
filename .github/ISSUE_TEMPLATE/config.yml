@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/geofmigliacci/wortoles/security/advisories/new
+    about: Report it privately, not in a public issue. See SECURITY.md.
+  - name: Question or idea to discuss
+    url: https://github.com/geofmigliacci/wortoles/discussions
+    about: Ask how something works, or talk about an idea before a feature request.

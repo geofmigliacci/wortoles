@@ -1,0 +1,81 @@
+
+using Microsoft.Extensions.Logging.Abstractions;
+
+using Wortoles.App.Pages.Compendium;
+using Wortoles.App.Pages.Inventory;
+using Wortoles.App.Pages.Party;
+using Wortoles.App.Pages.Ways;
+using Wortoles.App.Services;
+using Wortoles.App.Shell;
+using Wortoles.Domain;
+using Wortoles.Domain.GameData;
+using Wortoles.Format.Container;
+using Wortoles.Format.Haxe;
+using Wortoles.Format.Hxbit;
+using Wortoles.Infrastructure.Persistence;
+using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Tests;
+
+namespace Wortoles.App.Tests;
+
+/// <summary>What every view-model test shares: a scratch copy of a fixture, the dialog and icon substitutes, and a <see cref="MainViewModel"/> built over them.</summary>
+public abstract class MainViewModelTestBase : IDisposable
+{
+    private TempSave? save;
+
+    protected MainViewModelTestBase() => Dialogs.ConfirmDiscardAsync().Returns(DiscardChoice.Discard);
+
+    protected string ScratchDir => save!.Dir;
+
+    protected string SavePath => save!.Path;
+
+    protected IDialogService Dialogs { get; } = Substitute.For<IDialogService>();
+
+    protected IItemIconProvider Icons { get; } = Substitute.For<IItemIconProvider>();
+
+    public void Dispose()
+    {
+        save?.Dispose();
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>The smallest edit there is, to make the view model dirty.</summary>
+    protected static void AddGold(MainViewModel vm) => vm.Wallet.Resources.First(r => r.Kind == "Gold").Count += 1;
+
+    protected static UnitRow Fighter(MainViewModel vm, string name) => vm.Party.Units.First(u => u.Unit.Name == name);
+
+    protected static UnitRow Party(MainViewModel vm) => vm.Party.Units.First(u => u.InParty && u.Unit.Traits.Count >= 3);
+
+    /// <summary>Copies the fixture to a scratch folder the test may edit and save over.</summary>
+    protected void Use(string fixture) => save = new(fixture);
+
+    protected MainViewModel Create(GameCatalog? game = null, bool gameRunning = false, ISaveService? saves = null, ISaveLocator? locator = null)
+    {
+        IGameProcessGuard guard = Substitute.For<IGameProcessGuard>();
+        guard.IsGameRunning.Returns(gameRunning);
+        SaveSummaryReader summaries = new(new HaxeSerializer());
+        return new(
+            new SaveSession(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), summaries, guard),
+            Icons,
+            Dialogs,
+            NullLogger<MainViewModel>.Instance,
+            new NotificationViewModel(),
+            new PartyViewModel(Icons, Dialogs),
+            new WalletViewModel(Icons),
+            new ChestViewModel(Icons, Dialogs),
+            new WaysViewModel(Icons),
+            new CompendiumViewModel(Icons));
+    }
+
+    /// <summary>A view model with a scratch copy of the fixture already open.</summary>
+    protected async Task<MainViewModel> OpenAsync(string fixture, GameCatalog? game = null)
+    {
+        Use(fixture);
+        MainViewModel vm = Create(game);
+        await vm.OpenAsync(SavePath);
+        return vm;
+    }
+
+    /// <summary>The save as it is on disk now.</summary>
+    protected SaveDocument Saved(GameCatalog? game = null) => new(new SaveContainer().Read(File.ReadAllBytes(SavePath)), new ObjectWalker(), game ?? TestGame.Data);
+}

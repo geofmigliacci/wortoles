@@ -1,0 +1,328 @@
+using Wortoles.App.Pages.Inventory;
+using Wortoles.App.Shell;
+using Wortoles.Domain.Chests;
+using Wortoles.Domain.Players;
+using Wortoles.Infrastructure.Persistence;
+using Wortoles.Infrastructure.Tests;
+
+namespace Wortoles.App.Tests.Pages.Inventory;
+
+public sealed class ChestViewModelTests : MainViewModelTestBase
+{
+    [Fact]
+    public async Task ChestEdits_MarkDirty_AndDeleteRemovesTheTile_UnlessTheItemIsHeldElsewhere()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        vm.Chest.Tiles.Should().NotBeEmpty();
+        vm.IsDirty.Should().BeFalse();
+
+        ChestTileRow tile = vm.Chest.Tiles[0];
+        tile.Count += 5;
+        vm.IsDirty.Should().BeTrue();
+        tile.Count -= 5;
+        vm.IsDirty.Should().BeFalse();
+
+        int before = vm.Chest.Tiles.Count;
+        vm.Chest.SelectedTile = tile;
+        vm.Chest.DeleteSelectedCommand.Execute(null);
+        vm.Chest.Tiles.Count.Should().Be(before - 1);
+        vm.IsDirty.Should().BeTrue();
+
+        List<string> failures = [];
+        vm.Chest.Failed += failures.Add;
+        foreach (ChestTileRow other in vm.Chest.Tiles.ToList())
+        {
+            vm.Chest.SelectedTile = other;
+            vm.Chest.DeleteSelectedCommand.Execute(null);
+        }
+
+        vm.Chest.Tiles.Count.Should().Be(failures.Count);
+        failures.Should().OnlyContain(m => m.Contains("held elsewhere"));
+    }
+
+    [Fact]
+    public async Task Search_FadesTheItemsThatDoNotMatch_IgnoringCase_AndClearingShowsThemAll()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        ChestTileRow first = vm.Chest.Tiles[0];
+        vm.Chest.Tiles.Should().Contain(t => t.Name != first.Name, "the fixture's chest holds several kinds of item");
+
+        vm.Chest.Search = first.Name.ToUpperInvariant();
+
+        first.IsDimmed.Should().BeFalse();
+        first.TileOpacity.Should().Be(1);
+        vm.Chest.Tiles.Where(t => !t.Name.Contains(first.Name, StringComparison.OrdinalIgnoreCase)).Should().NotBeEmpty().And.OnlyContain(t => t.IsDimmed && t.TileOpacity < 1);
+        vm.IsDirty.Should().BeFalse("searching is not an edit");
+
+        vm.Chest.Search = "  ";
+        vm.Chest.Tiles.Should().OnlyContain(t => !t.IsDimmed);
+    }
+
+    [Fact]
+    public async Task Search_AppliesToTheOtherPlayersChest_WhenYouSwitch()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        vm.Chest.Search = "zzz-nothing";
+
+        vm.Chest.SelectedPlayer = vm.Chest.Players[1];
+
+        vm.Chest.Tiles.Should().NotBeEmpty().And.OnlyContain(t => t.IsDimmed);
+    }
+
+    [Fact]
+    public async Task Search_ThatMatchesNothing_SaysSo_AndItsButtonClearsIt()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        vm.Chest.Notice.Should().BeNull();
+        List<string?> raised = [];
+        vm.Chest.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        vm.Chest.Search = "zzz-nothing";
+
+        raised.Should().Contain(nameof(ChestViewModel.Notice));
+        vm.Chest.Notice!.Title.Should().Be("No result for \"zzz-nothing\"");
+
+        vm.Chest.Notice.Command.Execute(null);
+        vm.Chest.Search.Should().BeEmpty();
+        vm.Chest.Notice.Should().BeNull();
+
+        vm.Chest.Search = vm.Chest.Tiles[0].Name;
+        vm.Chest.Notice.Should().BeNull("one item matches");
+    }
+
+    [Fact]
+    public async Task PlayerPicker_ShowsEachPlayersChest_AndSaveWritesTheEditsOfAll()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        ChestViewModel chest = vm.Chest;
+        chest.HasPlayers.Should().BeTrue();
+        chest.Players.Count.Should().Be(3);
+        Player host = chest.Players[0];
+        chest.SelectedPlayer.Should().BeSameAs(host);
+        List<int> hostUids = [.. chest.Tiles.Select(t => t.Item.ItemUid)];
+        int hostCount = chest.Tiles[0].Count;
+        chest.Tiles[0].Count += 2;
+
+        Player other = chest.Players[1];
+        chest.SelectedPlayer = other;
+        chest.Tiles.Select(t => t.Item.ItemUid).Should().NotEqual(hostUids);
+        chest.Tiles.Count.Should().Be(other.Chest!.Items.Count);
+        ChestTileRow tile = chest.Tiles[0];
+        int count = tile.Count;
+        tile.Count += 3;
+
+        chest.SelectedPlayer = host;
+        chest.Tiles.Select(t => t.Item.ItemUid).Should().Equal(hostUids);
+        chest.SelectedPlayer = other;
+        chest.Tiles.First(t => t.Item.ItemUid == tile.Item.ItemUid).Count.Should().Be(count + 3);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        SaveDocument re = Saved();
+        re.Campaign.Host.Chest!.Items.Single(i => i.ItemUid == hostUids[0]).Count.Should().Be(hostCount + 2);
+        re.Campaign.Players.Single(c => c.PlayerUid == other.PlayerUid).Chest!.Items.Single(i => i.ItemUid == tile.Item.ItemUid).Count.Should().Be(count + 3);
+        vm.IsDirty.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Weapon_StarsAndOils_AreEditedThroughTheTile_AndSaved()
+    {
+        // No Fixtures.ThreePlayers chest holds a consumable, so the usage edit is not driven from here.
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        ChestTileRow weapon = vm.Chest.Tiles.First(t => t.IsWeapon);
+        int uid = weapon.Item.ItemUid;
+        weapon.HasOils.Should().BeFalse();
+
+        weapon.AddableOils.Single(o => o.Kind == "OilDexterityProc1").Command.Execute(null);
+        weapon.AddableOils.Should().NotContain(o => o.Kind == "OilDexterityProc1", "an oil on the weapon is not offered again");
+        weapon.AddableOils.Single(o => o.Kind == "OilStrengthProcWeak").Command.Execute(null);
+        weapon.OilIds.Should().Equal("OilDexterityProc1", "OilStrengthProcWeak");
+        weapon.CanAddOil.Should().BeFalse($"a weapon takes {ChestItem.MaxOils} oils at most");
+        vm.IsDirty.Should().BeTrue();
+        weapon.Oils[0].Command.Execute(null);
+        weapon.OilIds.Should().Equal("OilStrengthProcWeak");
+        weapon.Oils[0].Command.Execute(null);
+        vm.IsDirty.Should().BeFalse(); // back to the original (none)
+
+        int stars = (weapon.Item.Quality + 1) % 4;
+        weapon.Quality = stars;
+        weapon.SetOils(["OilStrengthProcWeak"]);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
+        saved.Quality.Should().Be(stars);
+        saved.Oils!.Select(o => o.Id).Should().Equal("OilStrengthProcWeak");
+    }
+
+    [Fact]
+    public async Task Armor_Reinforcements_AreEditedThroughTheTile_ShownOnIt_AndSaved()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        vm.Chest.Tiles.Where(t => !t.CanHaveLayers).Should().OnlyContain(t => t.Layers.Count == 0 && !t.CanAddLayer);
+        ChestTileRow armor = vm.Chest.Tiles.First(t => t.CanHaveLayers);
+        int uid = armor.Item.ItemUid;
+        while (armor.CanAddLayer)
+        {
+            armor.AddableLayers.Single(l => l.Kind == "LayerCommonArmor").Command.Execute(null);
+        }
+
+        List<string> expected = [.. armor.Layers.Skip(1).Select(l => l.Kind)];
+        armor.Layers.Should().HaveCount(ChestItem.MaxLayers);
+        armor.Attachments.Should().HaveCount(ChestItem.MaxLayers, "each reinforcement shows on the tile");
+        armor.Layers[0].Command.Execute(null);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
+        saved.Layers.Select(l => l.Kind).Should().Equal(expected);
+    }
+
+    [Fact]
+    public async Task Drag_OutlineFollowsThePointer_StaysInside_AndDropMovesOrSnapsBack()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        ChestViewModel chest = vm.Chest;
+        ChestTileRow tile = chest.Tiles[0];
+        ChestTileRow other = chest.Tiles[1];
+        (int startColumn, int startRow) = (tile.Column, tile.Row);
+        (int col, int row) = FreeSpot(chest, tile);
+        string? failure = null;
+        chest.Failed += m => failure = m;
+        chest.CanDrop(tile, chest.Columns, 0).Should().BeFalse(); // off the right edge
+        chest.TryMove(tile, other.Column, other.Row).Should().BeFalse(); // taken
+        chest.HoverDrop(0, 0);
+        chest.DropVisible.Should().BeFalse("nothing is being dragged");
+
+        chest.BeginDrag(tile);
+        tile.IsDragging.Should().BeTrue();
+        chest.DragTile.Should().BeSameAs(tile);
+        chest.MoveGhost(10.5, 20.5);
+        (chest.GhostX, chest.GhostY).Should().Be((10.5, 20.5));
+        chest.HoverDrop(-5, -5);
+        chest.MoveGhost(-500, -500);
+        (chest.DropX, chest.DropY, chest.GhostX, chest.GhostY).Should().Be((0, 0, 0, 0));
+        chest.HoverDrop(500, 500);
+        chest.MoveGhost(50000, 50000);
+        (chest.DropX + chest.DropWidth, chest.DropY + chest.DropHeight).Should().Be((chest.WidthPx, chest.HeightPx));
+        (chest.GhostX + tile.Width, chest.GhostY + tile.Height).Should().Be((chest.WidthPx, chest.HeightPx));
+
+        chest.HoverDrop(col, row);
+        chest.DropVisible.Should().BeTrue();
+        chest.DropValid.Should().BeTrue();
+        chest.Drop(commit: true);
+        chest.DropVisible.Should().BeFalse();
+        tile.IsDragging.Should().BeFalse();
+        chest.DragTile.Should().BeNull();
+        (tile.Column, tile.Row).Should().Be((col, row));
+        (tile.X, tile.Y).Should().Be((col * ChestTileRow.Cell, row * ChestTileRow.Cell));
+        vm.IsDirty.Should().BeTrue();
+
+        chest.BeginDrag(tile);
+        chest.HoverDrop(other.Column, other.Row);
+        chest.DropValid.Should().BeFalse();
+        chest.Drop(commit: true);
+        (tile.Column, tile.Row).Should().Be((col, row));
+        failure.Should().NotBeNull();
+
+        chest.BeginDrag(tile);
+        chest.HoverDrop(0, 0);
+        chest.Drop(commit: false); // Esc
+        (tile.Column, tile.Row).Should().Be((col, row));
+
+        chest.TryMove(tile, startColumn, startRow).Should().BeTrue(); // back where it started
+        vm.IsDirty.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Add_ShowsNewTiles_AndSavePutsThemInTheChest()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        ChestViewModel chest = vm.Chest;
+        int raised = 0;
+        chest.EditsChanged += () => raised++;
+        int tiles = chest.Tiles.Count;
+        int bread = chest.Tiles.Count(t => t.Item.Kind == "Bread");
+
+        Pick("Bread", count: 3);
+        await chest.AddCommand.ExecuteAsync(null);
+        Pick("TestArmor", quality: 2, level: 5);
+        await chest.AddCommand.ExecuteAsync(null);
+
+        chest.Tiles.Count.Should().Be(tiles + 2);
+        chest.Tiles.Count(t => t.IsNew).Should().Be(2);
+        chest.Tiles.Single(t => t.Item.Kind == "TestArmor").Rows.Should().Be(2);
+        vm.IsDirty.Should().BeTrue();
+        raised.Should().BeGreaterThan(0);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        List<ChestItem> saved = [.. Saved().Campaign.Host.Chest!.Items];
+        saved.Count.Should().Be(tiles + 2);
+        saved.Count(i => i.Kind == "Bread").Should().Be(bread + 1);
+        saved.Single(i => i.Kind == "TestArmor").Should().Match<ChestItem>(i => i.Quality == 2 && i.Level == 5);
+        saved.Should().Contain(i => i.Kind == "Bread" && i.Count == 3);
+    }
+
+    [Fact]
+    public async Task NewTiles_CanBeDeletedAndMoved_BeforeSaving()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        int tiles = vm.Chest.Tiles.Count;
+        Pick("Bread");
+        await vm.Chest.AddCommand.ExecuteAsync(null);
+        vm.Chest.SelectedTile = vm.Chest.Tiles.Single(t => t.IsNew);
+        vm.Chest.DeleteSelectedCommand.Execute(null);
+        vm.Chest.Tiles.Count.Should().Be(tiles);
+        vm.IsDirty.Should().BeFalse();
+
+        Pick("Bread");
+        await vm.Chest.AddCommand.ExecuteAsync(null);
+        Pick("TestArmor");
+        await vm.Chest.AddCommand.ExecuteAsync(null);
+        ChestTileRow later = vm.Chest.Tiles.Single(t => t.Item.Kind == "TestArmor");
+        (int col, int row) = (later.Column, later.Row);
+        vm.Chest.SelectedTile = vm.Chest.Tiles.Single(t => t.IsNew && t.Item.Kind == "Bread");
+        vm.Chest.DeleteSelectedCommand.Execute(null);
+        ChestTileRow kept = vm.Chest.Tiles.Single(t => t.IsNew);
+        (kept.Item.Kind, kept.Column, kept.Row).Should().Be(("TestArmor", col, row), "deleting an earlier one leaves the later where it was");
+
+        (col, row) = FreeSpot(vm.Chest, kept);
+        vm.Chest.TryMove(kept, col, row).Should().BeTrue();
+        await vm.SaveCommand.ExecuteAsync(null);
+        Saved().Campaign.Host.Chest!.Items.Single(i => i.Column == col && i.Row == row).Kind.Should().Be("TestArmor");
+    }
+
+    [Fact]
+    public async Task Add_Cancelled_OrOfAnItemThatCannotBePlaced_ChangesNothing()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        Dialogs.PickItemAsync(Arg.Any<AddItemViewModel>()).Returns(false);
+        await vm.Chest.AddCommand.ExecuteAsync(null);
+        vm.Chest.Tiles.Should().NotContain(t => t.IsNew);
+
+        string? failure = null;
+        vm.Chest.Failed += m => failure = m;
+        Pick("TestHuge");
+        await vm.Chest.AddCommand.ExecuteAsync(null);
+
+        failure.Should().Contain("wider than the chest");
+        vm.Chest.Tiles.Should().NotContain(t => t.IsNew);
+        vm.IsDirty.Should().BeFalse();
+    }
+
+    private static (int Col, int Row) FreeSpot(ChestViewModel chest, ChestTileRow tile) =>
+        Enumerable.Range(0, chest.GridRows * chest.Columns)
+            .Select(i => (Col: i % chest.Columns, Row: i / chest.Columns))
+            .First(c => (c.Col != tile.Column || c.Row != tile.Row) && chest.CanDrop(tile, c.Col, c.Row));
+
+    /// <summary>Makes the add-item dialog confirm with the given item and fields.</summary>
+    private void Pick(string kind, int count = 1, int quality = 0, int level = 1) =>
+        Dialogs.PickItemAsync(Arg.Any<AddItemViewModel>()).Returns(call =>
+        {
+            AddItemViewModel dialog = call.Arg<AddItemViewModel>();
+            dialog.Selected = dialog.Results.First(c => c.Kind == kind);
+            dialog.Count = count;
+            dialog.Quality = quality;
+            dialog.Level = level;
+            return true;
+        });
+}

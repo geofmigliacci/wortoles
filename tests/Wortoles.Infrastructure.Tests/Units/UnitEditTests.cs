@@ -1,0 +1,181 @@
+using Wortoles.Domain.Units;
+using Wortoles.Infrastructure.Persistence;
+
+namespace Wortoles.Infrastructure.Tests.Units;
+
+public class UnitEditTests
+{
+    [Fact]
+    public void LevelAboveCap_IsRefused()
+    {
+        Unit unit = Open().Campaign.Units.First(u => u.InParty);
+
+        unit.Level = 1;
+        unit.Level = Unit.MaxLevel;
+        FluentActions.Invoking(() => unit.Level = Unit.MaxLevel + 1).Should().Throw<ArgumentOutOfRangeException>();
+        FluentActions.Invoking(() => unit.Level = 0).Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Upgrades_RoundTrip_AndOtherUnitsAreUntouched()
+    {
+        SaveDocument d = Open();
+        Unit u = WithTraits(d);
+        Unit other = d.Campaign.Units.First(x => x.InParty && x.Uid != u.Uid);
+        List<UnitUpgrade> changed = [.. u.Upgrades, new UnitUpgrade("Dexterity", false, 5)];
+
+        u.SetUpgrades(changed);
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        Find(back, u.Uid).Upgrades.Should().Equal(changed);
+        Find(back, other.Uid).Upgrades.Should().Equal(other.Upgrades);
+        Values(Find(back, other.Uid)).Should().Equal(Values(other));
+    }
+
+    [Fact]
+    public void Traits_RemoveEditAndAdd_RoundTrip()
+    {
+        SaveDocument d = Open();
+        Unit u = WithTraits(d);
+        UnitTrait dropped = u.Traits[0];
+        UnitTrait kept = u.Traits[1];
+
+        u.RemoveTrait(dropped);
+        kept.Level = kept.Level == 0 ? 0 : kept.Level + 1;
+        kept.Xp = 7;
+        u.AddTrait("Glouton");
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        Unit after = Find(back, u.Uid);
+        Values(after).Should().Equal(Values(u));
+        after.Traits.Should().NotContain(t => t.Kind == dropped.Kind);
+        Fixtures.Walk(back.File).Objects.Count.Should().Be(Fixtures.Walk(d.File).Objects.Count);
+    }
+
+    [Fact]
+    public void Traits_AddToUnitWithNone_AndClear()
+    {
+        SaveDocument d = Open();
+        Unit bare = d.Campaign.Units.First(x => x.Traits.Count == 0 && x.InParty);
+        Unit full = WithTraits(d);
+
+        bare.AddTrait("Strong");
+        foreach (UnitTrait trait in full.Traits.ToList())
+        {
+            full.RemoveTrait(trait);
+        }
+
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        Find(back, bare.Uid).Traits.Select(t => t.Kind).Should().Equal("Strong");
+        Find(back, full.Uid).Traits.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Traits_Refuses_Duplicates_Conflicts_ForeignOnes_AndTheOnlyCopyOfOtherData()
+    {
+        SaveDocument d = Open();
+        Unit auren = d.Campaign.Units.First(u => u.Name == "Auren");
+        UnitTrait relationship = auren.Traits.Single(t => t.Kind == "Relationship");
+        UnitTrait foreign = d.Campaign.Units.Where(x => x.Uid != auren.Uid).SelectMany(x => x.Traits).First(t => !t.IsPinned);
+
+        relationship.IsPinned.Should().BeTrue();
+        auren.Invoking(x => x.RemoveTrait(relationship)).Should().Throw<NotSupportedException>().WithMessage("*only copy*");
+        auren.Invoking(x => x.RemoveTrait(foreign)).Should().Throw<ArgumentException>();
+        auren.Invoking(x => x.AddTrait("Relationship")).Should().Throw<ArgumentException>();
+
+        Unit bare = d.Campaign.Units.First(x => x.InParty && x.Traits.Count == 0);
+        bare.AddTrait("Strong");
+        bare.Invoking(x => x.AddTrait("Sickly")).Should().Throw<NotSupportedException>().WithMessage("*cannot go with*");
+    }
+
+    [Fact]
+    public void Jobs_Levels_RoundTrip_AndTheCurrentOnesTraitFollows()
+    {
+        SaveDocument d = Open();
+        Unit u = d.Campaign.Units.First(x => x.InParty && x.Jobs.Count >= 2);
+        UnitJob current = u.Jobs.Single(j => j.IsCurrent);
+        UnitJob past = u.Jobs.First(j => !j.IsCurrent);
+        u.Job!.Kind.Should().Be(current.Kind);
+        u.Job.Level.Should().Be(current.Level, "the save keeps the current profession's level twice");
+        Unit other = d.Campaign.Units.First(x => x.InParty && x.Uid != u.Uid && x.Jobs.Count > 0);
+
+        current.Level = UnitJob.MaxLevel;
+        past.Level = 3;
+        u.Job.Xp = 99;
+        FluentActions.Invoking(() => past.Level = 0).Should().Throw<ArgumentOutOfRangeException>();
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        Unit after = Find(back, u.Uid);
+        after.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(u.Jobs.Select(j => (j.Kind, j.Level)));
+        (after.Job!.Kind, after.Job.Level, after.Job.Xp).Should().Be((current.Kind, UnitJob.MaxLevel, 99));
+        Find(back, other.Uid).Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(other.Jobs.Select(j => (j.Kind, j.Level)));
+    }
+
+    [Fact]
+    public void Jobs_ChangingKeepsEveryLevel_AndOnlyTheNewOneIsATrait()
+    {
+        SaveDocument d = Open();
+        Unit u = d.Campaign.Units.First(x => x.InParty && x.Jobs.Count >= 2);
+        UnitJob old = u.Jobs.Single(j => j.IsCurrent);
+        UnitJob past = u.Jobs.First(j => !j.IsCurrent);
+        string fresh = TestGame.Data.Traits.First(t => t.IsJob && u.Jobs.All(j => j.Kind != t.Id)).Id;
+
+        u.SetJob(past.Kind);
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        Unit after = Find(back, u.Uid);
+        (after.Job!.Kind, after.Job.Level).Should().Be((past.Kind, past.Level), "a profession met before comes back at its level");
+        after.Traits.Should().NotContain(t => t.Kind == old.Kind, "only the current profession is a trait");
+        after.Jobs.Single(j => j.Kind == old.Kind).Level.Should().Be(old.Level);
+
+        after.SetJob(fresh);
+        Unit again = Find(Fixtures.RoundTrip(back), u.Uid);
+        (again.Job!.Kind, again.Job.Level).Should().Be((fresh, 1));
+        again.Jobs.Select(j => j.Kind).Should().Contain([old.Kind, past.Kind, fresh]);
+        FluentActions.Invoking(() => again.SetJob("Strong")).Should().Throw<ArgumentException>();
+        again.WhyNotAddTrait(TestGame.Data.FindTrait(fresh)!).Should().NotBeNull("a profession is not added as a trait");
+    }
+
+    [Fact]
+    public void Jobs_AFighterWithoutOne_GetsOne()
+    {
+        SaveDocument d = Fixtures.Open(Fixtures.Cavalier);
+        Unit u = d.Campaign.Units.First(x => x.InParty && x.CanHaveJobs && x.Job is null && x.Skills is not null);
+        int traits = u.Traits.Count;
+
+        u.SetJob("Blacksmith");
+        Unit after = Find(Fixtures.RoundTrip(d), u.Uid);
+
+        (after.Job!.Kind, after.Job.Level).Should().Be(("Blacksmith", 1));
+        after.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(("Blacksmith", 1));
+        after.Traits.Should().HaveCount(traits + 1);
+    }
+
+    [Fact]
+    public void Salary_RoundTrips_AndStaysInRange()
+    {
+        SaveDocument d = Open();
+        Unit u = d.Campaign.Units.First(x => x.InParty);
+        u.Salary.Should().BeInRange(14, 19, "a new recruit is hired at 14 to 19");
+
+        u.Salary = 2;
+        u.Level = 15;
+        u.PaidSalary.Should().Be(58, "the game showed 58 for a fighter hired at 2, at level 15, on the easiest difficulty");
+        TestGame.Data.FindTrait("Volunteer")!.Vars!["value"].Should().Be(10, "Volunteer takes 10% off");
+        UnitRules.PaidSalary(1, 15, 0, percentOff: 10).Should().Be(52, "the game showed 52 for a Volunteer hired at 1, at level 15");
+        u.Salary = 0;
+        u.PaidSalary.Should().Be(0, "the game shows no wage for a fighter hired at 0");
+        u.Salary = 3;
+        Find(Fixtures.RoundTrip(d), u.Uid).Salary.Should().Be(3);
+        FluentActions.Invoking(() => u.Salary = -1).Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    private static SaveDocument Open() => Fixtures.Open(Fixtures.ThreePlayers);
+
+    private static Unit WithTraits(SaveDocument d) => d.Campaign.Units.First(u => u.InParty && u.Traits.Count >= 3);
+
+    private static Unit Find(SaveDocument d, int uid) => d.Campaign.Units.First(u => u.Uid == uid);
+
+    private static IEnumerable<(string, int, int)> Values(Unit unit) => unit.Traits.Select(t => (t.Kind, t.Level, t.Xp));
+}
