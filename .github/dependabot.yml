@@ -6,6 +6,15 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # Avalonia's packages ship together: bumped one at a time, restore fails on the version mismatch.
+    groups:
+      avalonia:
+        patterns: ["Avalonia", "Avalonia.*"]
+      # Never shipped in the executable: one pull request for all of them.
+      tests:
+        patterns: ["xunit", "xunit.*", "Microsoft.NET.Test.Sdk", "coverlet.collector", "AwesomeAssertions", "NSubstitute"]
+      serilog:
+        patterns: ["Serilog", "Serilog.*"]
     commit-message:
       prefix: build
       include: scope
@@ -16,6 +25,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
     commit-message:
       prefix: ci
       include: scope
