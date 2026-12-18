@@ -2,11 +2,11 @@
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "Wortoles.App",
+      "name": "Wortoles",
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build",
-      "program": "${workspaceFolder}/src/Wortoles.App/bin/Debug/net11.0/win-x64/Wortoles.App.dll",
+      "program": "${workspaceFolder}/src/Wortoles.App/bin/Debug/net11.0/win-x64/Wortoles.dll",
       "cwd": "${workspaceFolder}",
       "console": "internalConsole",
       "stopAtEntry": false
