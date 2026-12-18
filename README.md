@@ -10,8 +10,8 @@
   <a href="https://github.com/geofmigliacci/wortoles/actions/workflows/ci.yml"><img src="https://github.com/geofmigliacci/wortoles/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://codecov.io/gh/geofmigliacci/wortoles"><img src="https://codecov.io/gh/geofmigliacci/wortoles/graph/badge.svg" alt="Coverage"></a>
   <a href="https://github.com/geofmigliacci/wortoles/releases/latest"><img src="https://img.shields.io/github/v/release/geofmigliacci/wortoles?include_prereleases&sort=semver" alt="Latest release"></a>
-  <a href="https://github.com/geofmigliacci/wortoles/releases"><img src="https://img.shields.io/github/downloads/geofmigliacci/wortoles/total" alt="Downloads"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/geofmigliacci/wortoles" alt="Licence"></a>
+  <a href="https://github.com/geofmigliacci/wortoles/releases"><img src="https://img.shields.io/github/downloads/geofmigliacci/wortoles/total?cacheSeconds=3600" alt="Downloads"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/geofmigliacci/wortoles?cacheSeconds=86400" alt="Licence"></a>
   <img src="https://img.shields.io/badge/.NET-11-512BD4" alt=".NET 11">
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4" alt="Windows x64">
 </p>
