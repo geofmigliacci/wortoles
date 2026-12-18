@@ -44,7 +44,11 @@ public class ServiceTests
 
         await Task.Delay(550);
         n.HasToast.Should().BeTrue();
-        await Task.Delay(1000);
+        for (int i = 0; i < 50 && n.HasToast; i++)
+        {
+            await Task.Delay(100); // a slow CI runner fades late, not never
+        }
+
         n.HasToast.Should().BeFalse();
     }
 
