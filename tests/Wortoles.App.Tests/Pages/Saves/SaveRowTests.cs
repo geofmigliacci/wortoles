@@ -8,8 +8,8 @@ public class SaveRowTests
     [Fact]
     public void Details_LeaveOutWhatTheSaveDoesNotSay()
     {
-        SaveRow full = new(new SaveSummary(@"C:\saves\a.dat", "Save", "Alazar", "Tiltren", TimeSpan.FromHours(3), null, false, "Troop", 5, 0, 2048, 2));
-        SaveRow bare = new(new SaveSummary(@"C:\saves\b.dat", "Save", null, null, TimeSpan.Zero, null, false, null, 1, 0, 100));
+        SaveRow full = new(new SaveSummary(Path.Combine("saves", "a.dat"), "Save", "Alazar", "Tiltren", TimeSpan.FromHours(3), null, false, "Troop", 5, 0, 2048, 2));
+        SaveRow bare = new(new SaveSummary(Path.Combine("saves", "b.dat"), "Save", null, null, TimeSpan.Zero, null, false, null, 1, 0, 100));
 
         full.Details.Should().Be("Troop · Alazar · Tiltren · 5 units");
         full.FileDetails.Should().Be("a.dat · 2 KB · 2 backups");
