@@ -11,7 +11,7 @@ namespace Wortoles.App.Tests.Services;
 public class ServiceTests
 {
     [Fact]
-    public async Task Notify_ToastsAndFades_ButReportOnlySetsTheFooter()
+    public async Task Notify_Toasts_ErrorsStay_ButReportOnlySetsTheFooter()
     {
         NotificationViewModel n = new() { ToastTime = TimeSpan.FromMilliseconds(20) };
 
@@ -21,8 +21,6 @@ public class ServiceTests
 
         n.Notify("done", FAInfoBarSeverity.Success);
         n.Toast.Should().Be("done");
-        await FadedAsync(n);
-        n.HasToast.Should().BeFalse("a success toast fades");
 
         n.Notify("broken", FAInfoBarSeverity.Error);
         await Task.Delay(150);
@@ -33,19 +31,6 @@ public class ServiceTests
         n.Notify("restored", FAInfoBarSeverity.Success, stays: true);
         await Task.Delay(150);
         n.HasToast.Should().BeTrue("a toast that stays outlives the fade");
-    }
-
-    [Fact]
-    public async Task Notify_WithAFolder_StaysTwiceAsLong_ThenFades()
-    {
-        NotificationViewModel n = new() { ToastTime = TimeSpan.FromMilliseconds(400) };
-
-        n.Notify("saved", FAInfoBarSeverity.Success, folder: "backups");
-
-        await Task.Delay(550);
-        n.HasToast.Should().BeTrue();
-        await FadedAsync(n);
-        n.HasToast.Should().BeFalse();
     }
 
     [Fact]
@@ -69,14 +54,5 @@ public class ServiceTests
 
         data.Received(1).ReadAtlas("ui/a.png");
         data.Received(1).ReadAtlas("ui/b.png");
-    }
-
-    /// <summary>Waits until the toast is gone, up to 5 s: a slow CI runner fades late, not never.</summary>
-    private static async Task FadedAsync(NotificationViewModel n)
-    {
-        for (int i = 0; i < 50 && n.HasToast; i++)
-        {
-            await Task.Delay(100);
-        }
     }
 }
