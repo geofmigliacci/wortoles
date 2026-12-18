@@ -103,4 +103,25 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
     private void PickTrait(UnitRow unit, string? id) =>
         Dialogs.PickTraitAsync(Arg.Any<AddTraitViewModel>()).Returns(id is null ? null : unit.TraitChoices.First(t => t.Id == id));
+
+    [Fact]
+    public async Task Wage_AndAptitudePoints_AreEditedFromTheSheet_AndSave()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        UnitRow unit = vm.Party.Units.First(u => u.HasSalary && !u.Unit.Traits.Any(t => t.Kind == "Volunteer"));
+
+        unit.Salary = 0;
+        unit.PaidSalaryText.Should().Be("Unpaid", "a wage of 0 is not paid at all");
+        unit.Salary = Unit.MaxSalary + 1;
+        unit.Salary.Should().Be(Unit.MaxSalary);
+        unit.Salary = 2;
+        unit.PaidSalaryText.Should().Be($"{unit.Unit.PaidSalary} in game").And.NotBe("2 in game", "the game adds to the wage with the level");
+        unit.Points = -1;
+        unit.Points.Should().Be(0);
+        unit.Points = 3;
+
+        await vm.SaveCommand.ExecuteAsync(null);
+        Unit back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit;
+        (back.Salary, back.AptitudePoints).Should().Be((2, 3));
+    }
 }

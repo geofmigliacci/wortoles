@@ -71,4 +71,18 @@ public sealed class CompendiumSaveTests : MainViewModelTestBase
         run.IsLearned.Should().BeFalse();
         notices.Should().BeGreaterThan(0, "the page was already built");
     }
+
+    [Fact]
+    public async Task DiscoverAll_OpensEveryTabTheGameCanHide()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        List<CompendiumTab> tabs = [.. vm.Compendium.SelectedPlayer!.Tabs.Where(t => t.CanDiscover)];
+        tabs.ForEach(t => t.IsDiscovered = false);
+        tabs.Should().OnlyContain(t => t.IsHidden);
+
+        vm.Compendium.DiscoverAllCommand.Execute(null);
+
+        tabs.Should().OnlyContain(t => t.IsDiscovered);
+        vm.IsDirty.Should().BeFalse("every tab is back as the save had it");
+    }
 }

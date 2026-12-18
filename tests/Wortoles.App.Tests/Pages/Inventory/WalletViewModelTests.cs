@@ -40,4 +40,23 @@ public class WalletViewModelTests
         await wallet.LoadAsync(doc.Campaign, null);
         wallet.Resources.Should().OnlyContain(r => r.Icon == null, "without the game data there is no picture");
     }
+
+    [Fact]
+    public async Task ACounterTheSaveLacks_SetBackToZero_IsTakenBack_AndTheSaveHasNoChange()
+    {
+        WalletViewModel wallet = new(Substitute.For<IItemIconProvider>());
+        SaveDocument doc = Fixtures.Open(Fixtures.ThreePlayers);
+        await wallet.LoadAsync(doc.Campaign, doc.Catalog);
+        ResourceRow knowledge = wallet.Resources.Single(r => r.Kind == "Knowledge");
+        knowledge.IsNew.Should().BeTrue("this save has no Knowledge entry");
+
+        knowledge.Count = 10;
+        doc.Campaign.Wallet.Find("Knowledge").Should().NotBeNull();
+        doc.HasChanges.Should().BeTrue();
+        knowledge.Count = 0;
+
+        doc.Campaign.Wallet.Find("Knowledge").Should().BeNull();
+        knowledge.IsNew.Should().BeTrue();
+        doc.HasChanges.Should().BeFalse();
+    }
 }

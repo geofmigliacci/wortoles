@@ -33,6 +33,9 @@ public abstract class MainViewModelTestBase : IDisposable
 
     protected IItemIconProvider Icons { get; } = Substitute.For<IItemIconProvider>();
 
+    /// <summary>Whether Wartales runs; a test can start it after <see cref="Create"/>.</summary>
+    protected IGameProcessGuard Guard { get; } = Substitute.For<IGameProcessGuard>();
+
     public void Dispose()
     {
         save?.Dispose();
@@ -51,11 +54,10 @@ public abstract class MainViewModelTestBase : IDisposable
 
     protected MainViewModel Create(GameCatalog? game = null, bool gameRunning = false, ISaveService? saves = null, ISaveLocator? locator = null)
     {
-        IGameProcessGuard guard = Substitute.For<IGameProcessGuard>();
-        guard.IsGameRunning.Returns(gameRunning);
+        Guard.IsGameRunning.Returns(gameRunning);
         SaveSummaryReader summaries = new(new HaxeSerializer());
         return new(
-            new SaveSession(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), summaries, guard),
+            new SaveSession(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), summaries, Guard),
             Icons,
             Dialogs,
             NullLogger<MainViewModel>.Instance,

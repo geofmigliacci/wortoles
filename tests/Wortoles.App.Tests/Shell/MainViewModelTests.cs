@@ -456,4 +456,44 @@ public sealed class MainViewModelTests : MainViewModelTestBase
         await vm.OpenSavesFolderCommand.ExecuteAsync(null);
         await Dialogs.Received(1).OpenFolderAsync(Path.Combine(@"C:\Games\Wartales", "save"));
     }
+
+    [Fact]
+    public async Task Restore_IsRefused_WhenWartalesStartedMeanwhile_AndTheSaveStaysAsItWas()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        AddGold(vm);
+        await vm.SaveCommand.ExecuteAsync(null);
+        byte[] saved = File.ReadAllBytes(SavePath);
+        Dialogs.PickBackupAsync(Arg.Any<BackupChoice>(), Arg.Any<IReadOnlyList<BackupChoice>>()).Returns(ci => ci.Arg<IReadOnlyList<BackupChoice>>()[0].Backup);
+        Guard.IsGameRunning.Returns(true); // started after the editor last looked
+
+        await vm.RestoreBackupCommand.ExecuteAsync(null);
+
+        vm.Notifications.Toast.Should().Be("Close Wartales before restoring.");
+        vm.Notifications.ToastSeverity.Should().Be(FAInfoBarSeverity.Warning);
+        File.ReadAllBytes(SavePath).Should().Equal(saved);
+        vm.IsBusy.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Restore_OfABackupThatIsGone_SaysItFailed_AndKeepsTheSave()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        AddGold(vm);
+        await vm.SaveCommand.ExecuteAsync(null);
+        byte[] saved = File.ReadAllBytes(SavePath);
+        Dialogs.PickBackupAsync(Arg.Any<BackupChoice>(), Arg.Any<IReadOnlyList<BackupChoice>>()).Returns(ci =>
+        {
+            SaveBackup pick = ci.Arg<IReadOnlyList<BackupChoice>>()[0].Backup!;
+            File.Delete(pick.Path); // removed by hand while the dialog was open
+            return pick;
+        });
+
+        await vm.RestoreBackupCommand.ExecuteAsync(null);
+
+        vm.Notifications.Toast.Should().StartWith("Restore failed");
+        vm.Notifications.ToastSeverity.Should().Be(FAInfoBarSeverity.Error);
+        File.ReadAllBytes(SavePath).Should().Equal(saved);
+        vm.IsLoaded.Should().BeTrue("the open save is still the one on disk");
+    }
 }

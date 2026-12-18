@@ -6,7 +6,8 @@
         <Configuration>
           <!-- Avalonia's compiled XAML emits names with control chars that break the XML report -->
           <Exclude>[*]CompiledAvaloniaXaml.*,[*.Tests]*</Exclude>
-          <ExcludeByFile>**/*.g.cs,**/*.axaml</ExcludeByFile>
+          <!-- Window and view code-behind, entry points and dialogs: checked by headless renders, not unit tests -->
+          <ExcludeByFile>**/*.g.cs,**/*.axaml,**/*.axaml.cs,**/Program.cs,**/Services/DialogService.cs,**/Controls/NumberBoxGuard.cs</ExcludeByFile>
         </Configuration>
       </DataCollector>
     </DataCollectors>

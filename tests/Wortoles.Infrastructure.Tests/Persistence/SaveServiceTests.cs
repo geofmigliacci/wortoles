@@ -176,4 +176,22 @@ public class SaveServiceTests
 
         public override DateTimeOffset GetUtcNow() => now;
     }
+
+    [Theory]
+    [InlineData("cut in half")]
+    [InlineData("junk at the end")]
+    public async Task Open_RefusesADamagedSave_WithAMessage_AndLeavesTheFileAlone(string damage)
+    {
+        using TempSave save = new(Fixtures.ThreePlayers);
+        SaveFile file = Fixtures.Read(Fixtures.ThreePlayers);
+        file.Body = damage == "cut in half" ? file.Body[..(file.Body.Length / 2)] : [.. file.Body, 1, 2, 3];
+        byte[] damaged = new SaveContainer().Write(file);
+        File.WriteAllBytes(save.Path, damaged);
+
+        Func<Task> open = () => Fixtures.Service().OpenAsync(save.Path);
+
+        (await open.Should().ThrowAsync<InvalidDataException>()).Which.Message.Should().NotBeNullOrWhiteSpace();
+        File.ReadAllBytes(save.Path).Should().Equal(damaged);
+        Directory.Exists(Path.Combine(save.Dir, "backups")).Should().BeFalse();
+    }
 }

@@ -325,4 +325,42 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
             dialog.Level = level;
             return true;
         });
+
+    [Fact]
+    public async Task Gear_LevelIsEditedThroughTheTile_AndSaved_ButUsesAreForConsumablesOnly()
+    {
+        // No fixture chest holds a consumable, so editing uses is only checked to be refused here.
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        ChestTileRow gear = vm.Chest.Tiles.First(t => t.IsGear && t.IsEditable);
+        int uid = gear.Item.ItemUid;
+        int level = gear.Level == ChestItem.MaxLevel ? gear.Level - 1 : gear.Level + 1;
+        int uses = gear.Usage;
+
+        gear.Usage = uses + 3;
+        gear.Usage.Should().Be(uses);
+        vm.IsDirty.Should().BeFalse();
+        gear.Level = level;
+
+        vm.IsDirty.Should().BeTrue();
+        await vm.SaveCommand.ExecuteAsync(null);
+        Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid).Level.Should().Be(level);
+    }
+
+    [Fact]
+    public async Task Armor_KeepsTheReinforcementsItWasSavedWith_WhenOneMoreIsAdded()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        int uid = vm.Chest.Tiles.First(t => t.CanHaveLayers && t.Layers.Count == 0).Item.ItemUid;
+        ChestTileRow Armor() => vm.Chest.Tiles.Single(t => t.Item.ItemUid == uid);
+        Armor().AddableLayers.Single(l => l.Kind == "LayerCommonArmor").Command.Execute(null);
+        await vm.SaveCommand.ExecuteAsync(null);
+        int first = Armor().Item.Layers.Single().Uid; // the save now holds it
+
+        Armor().AddableLayers.Single(l => l.Kind == "LayerCommonGuard").Command.Execute(null);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
+        saved.Layers.Select(l => l.Kind).Should().Equal("LayerCommonArmor", "LayerCommonGuard");
+        saved.Layers[0].Uid.Should().Be(first, "the saved reinforcement is kept as it was, not written anew");
+    }
 }
