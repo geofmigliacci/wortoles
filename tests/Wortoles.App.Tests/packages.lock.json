@@ -301,7 +301,7 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
-      "wortoles.app": {
+      "Wortoles": {
         "type": "Project",
         "dependencies": {
           "Avalonia": "[12.2.1, )",

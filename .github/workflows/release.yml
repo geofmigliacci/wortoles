@@ -23,7 +23,7 @@ jobs:
       - name: Package
         shell: bash
         run: |
-          7z a Wortoles-${GITHUB_REF_NAME}-win-x64.zip ./out/Wortoles.App.exe ./LICENSE ./THIRD-PARTY-NOTICES.md
+          7z a Wortoles-${GITHUB_REF_NAME}-win-x64.zip ./out/Wortoles.exe ./LICENSE ./THIRD-PARTY-NOTICES.md
           sha256sum Wortoles-${GITHUB_REF_NAME}-win-x64.zip > SHA256SUMS.txt
       - name: Release
         shell: bash

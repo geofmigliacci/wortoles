@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/party.png" alt="The Party page: a unit's level, attributes, traits and skills" width="720">
+  <img src="docs/screenshots/party.png" alt="The Party page: a fighter's level, XP, attributes, base wage with what the game pays, and traits" width="720">
 </p>
 
 Wortoles is an unofficial fan project. It is not affiliated with or endorsed by Shiro Games.
@@ -27,7 +27,7 @@ Wortoles is an unofficial fan project. It is not affiliated with or endorsed by 
 **[Get the latest release](https://github.com/geofmigliacci/wortoles/releases/latest)**, then:
 
 1. Download `Wortoles-vX.Y.Z-win-x64.zip` and check it against `SHA256SUMS.txt` (`certutil -hashfile <zip> SHA256`).
-2. Unzip it anywhere and start `Wortoles.App.exe`. There is no installer and nothing to install: it is one self-contained executable.
+2. Unzip it anywhere and start `Wortoles.exe`. There is no installer and nothing to install: it is one self-contained executable.
 
 The executable is not signed, so Windows SmartScreen warns the first time. Choose **More info**, then **Run anyway**.
 
@@ -35,18 +35,18 @@ The executable is not signed, so Windows SmartScreen warns the first time. Choos
 
 | Page | What it does |
 | --- | --- |
-| **Party** | Level, XP, attributes, traits, skills and specialization of each fighter, and the cavalier's skills. |
-| **Inventory** | The chest (add, delete, move items, change counts, oils, find an item by name) and the wallet. |
-| **Ways** | Levels, challenges and Knowledge, with how much of it is learned. |
-| **Compendium** | Unlock and learn recipes: search, hide the unknown, see your progress per tab, learn or unlock a whole tab at once, and set your Knowledge points. |
+| **Party** | Each fighter's level, XP, attributes, traits, skills and specialization. Their base wage, with the wage the game pays at their level. Their profession and its level. The cavalier's skills. |
+| **Inventory** | The chest of each player in coop: add, delete and move items, change counts, stars and levels, find an item by name. Oils on weapons (up to 2) and reinforcements on armours (up to 3), shown as small icons on the tiles. The wallet: gold, influence, Knowledge and Discovery, when the save has it. |
+| **Ways** | Levels, XP, challenges and completion of each Way, and its Knowledge, with how much of it is learned. |
+| **Compendium** | Unlock and learn recipes: search, hide the unknown, see your progress per tab, learn, unlock or reset a whole tab at once, reveal the hidden tabs. |
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/inventory.png" alt="The Inventory page: the chest grid, with a search dimming the items that do not match, and the wallet"></td>
-    <td><img src="docs/screenshots/ways.png" alt="The Ways page: levels, challenges and Knowledge, with the number learned"></td>
+    <td><img src="docs/screenshots/inventory.png" alt="The Inventory page: the chest grid with oil and reinforcement icons on the tiles, and an armour with two reinforcements"></td>
+    <td><img src="docs/screenshots/ways.png" alt="The Ways page: the four Ways with their levels, challenges and Knowledge, with the number learned"></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/compendium.png" alt="The Compendium page: recipe tabs with their progress, a search box and Learn all"></td>
+    <td><img src="docs/screenshots/compendium.png" alt="The Compendium page: recipe tabs with their progress, a search box, and Learn all, Unlock all and Reset tab"></td>
     <td><img src="docs/screenshots/restore.png" alt="The Restore dialog: the open save, then each backup with what the game saved in it and how it differs"></td>
   </tr>
 </table>
@@ -56,7 +56,7 @@ The executable is not signed, so Windows SmartScreen warns the first time. Choos
 1. Close Wartales. While it runs, a banner warns you and Save and Restore are off, because the game rewrites its save when it exits.
 2. Start Wortoles and pick a save from the list.
 
-   <img src="docs/screenshots/launcher.png" alt="The save list: each save with its troop, play time and number of backups, and the game build at the bottom" width="640">
+   <img src="docs/screenshots/launcher.png" alt="The save list: each save with its troop, units, play time and backups, a Coop badge, and the game build at the bottom" width="640">
 
 3. Edit what you want on each page.
 4. Save. Wortoles first writes a backup to `<save folder>\backups`, and only writes what you changed.

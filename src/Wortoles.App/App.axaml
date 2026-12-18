@@ -12,6 +12,6 @@
          shade of it: this one paints the app icon's gold, #E6AE40. -->
     <Application.Styles>
         <sty:FluentAvaloniaTheme CustomAccentColor="#C88D1A" />
-        <StyleInclude Source="avares://Wortoles.App/Styles/AppStyles.axaml" />
+        <StyleInclude Source="avares://Wortoles/Styles/AppStyles.axaml" />
     </Application.Styles>
 </Application>
