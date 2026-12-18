@@ -21,7 +21,7 @@ public class ServiceTests
 
         n.Notify("done", FAInfoBarSeverity.Success);
         n.Toast.Should().Be("done");
-        await Task.Delay(150);
+        await FadedAsync(n);
         n.HasToast.Should().BeFalse("a success toast fades");
 
         n.Notify("broken", FAInfoBarSeverity.Error);
@@ -44,11 +44,7 @@ public class ServiceTests
 
         await Task.Delay(550);
         n.HasToast.Should().BeTrue();
-        for (int i = 0; i < 50 && n.HasToast; i++)
-        {
-            await Task.Delay(100); // a slow CI runner fades late, not never
-        }
-
+        await FadedAsync(n);
         n.HasToast.Should().BeFalse();
     }
 
@@ -73,5 +69,14 @@ public class ServiceTests
 
         data.Received(1).ReadAtlas("ui/a.png");
         data.Received(1).ReadAtlas("ui/b.png");
+    }
+
+    /// <summary>Waits until the toast is gone, up to 5 s: a slow CI runner fades late, not never.</summary>
+    private static async Task FadedAsync(NotificationViewModel n)
+    {
+        for (int i = 0; i < 50 && n.HasToast; i++)
+        {
+            await Task.Delay(100);
+        }
     }
 }
