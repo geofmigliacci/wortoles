@@ -5,6 +5,8 @@ on:
 
 permissions:
   contents: write
+  id-token: write # signs the attestation
+  attestations: write
 
 jobs:
   release:
@@ -27,7 +29,11 @@ jobs:
         run: |
           7z a Wortoles-${GITHUB_REF_NAME}-win-x64.zip ./out/Wortoles.exe ./LICENSE ./THIRD-PARTY-NOTICES.md
           sha256sum Wortoles-${GITHUB_REF_NAME}-win-x64.zip > SHA256SUMS.txt
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: Wortoles-*.zip
       - name: Release
+        id: release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -35,3 +41,13 @@ jobs:
           pre=""; [[ "$GITHUB_REF_NAME" == *-* ]] && pre="--prerelease"
           dotnet versionize changelog --version "${GITHUB_REF_NAME#v}" > notes.md
           gh release create "$GITHUB_REF_NAME" --notes-file notes.md $pre Wortoles-*.zip SHA256SUMS.txt
+          echo "id=$(gh release view "$GITHUB_REF_NAME" --json databaseId --jq .databaseId)" >> "$GITHUB_OUTPUT"
+      # Adds the report link to the release notes. The release is already out: a VirusTotal outage must not fail it.
+      - uses: crazy-max/ghaction-virustotal@f1336121fcf007c1be06694d681d6ed959ed2ac4 # v5.1.0
+        continue-on-error: true
+        with:
+          vt_api_key: ${{ secrets.VT_API_KEY }}
+          release_id: ${{ steps.release.outputs.id }}
+          files: \.zip$
+          update_release_body: true
+          request_rate: 4
