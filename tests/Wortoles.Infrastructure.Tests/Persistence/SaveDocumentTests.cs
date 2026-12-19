@@ -44,6 +44,15 @@ public class SaveDocumentTests
 
     /// <summary>Both are new objects: each needs its own uid.</summary>
     [Fact]
+    public void AResource_RefusesAnAmountTheGameCannotHold()
+    {
+        Resource gold = Fixtures.Open(Fixtures.ThreePlayers).Campaign.Wallet.Find("Gold")!;
+
+        gold.Invoking(g => g.Count = -1).Should().Throw<ArgumentOutOfRangeException>();
+        gold.Invoking(g => g.Count = WalletRules.MaxCount + 1).Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
     public void NewTraitAndNewResource_CanBeSavedTogether()
     {
         SaveDocument d = Fixtures.Open(Fixtures.ThreePlayers);

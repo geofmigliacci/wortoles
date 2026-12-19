@@ -71,6 +71,52 @@ public sealed class WaysViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task Way_IsCompletedOnlyAtTheLastLevel_AndSaves()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        WayRow might = vm.Ways.Players[0].Ways[0];
+        might.Level = 3;
+        might.Xp = 7;
+        (might.XpText, might.XpPercent).Should().Be(($"7/{might.XpMax + 1} XP", 100.0 * 7 / (might.XpMax + 1)));
+
+        might.Completed = true;
+        might.Completed.Should().BeFalse();
+        might.CompletedTip.Should().StartWith("Needs level");
+
+        might.Level = 99;
+        might.Completed = true;
+        might.Completed.Should().BeTrue();
+        might.CompletedTip.Should().StartWith("As if");
+        (might.XpText, might.XpPercent).Should().Be(("7 XP (max level)", 100));
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.Ways.Players[0].Ways[0].Completed.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Knowledge_ThatIsLocked_CannotBeLearned()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        KnowledgeRow beta = vm.Ways.Players[0].Ways[0].Knowledge[1];
+
+        beta.ToggleCommand.Execute(null);
+
+        (beta.IsLocked, beta.IsLearned, beta.ActionText).Should().Be((true, false, "Learn"));
+        vm.IsDirty.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Challenge_ShowsItsTierAndProgress()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        ChallengeRow smith = vm.Ways.Players[0].Ways[0].Challenges[0];
+
+        smith.Current = 2;
+
+        (smith.TierText, smith.Text, smith.Percent).Should().Be(("Tier I", "2/5", 40));
+    }
+
+    [Fact]
     public async Task Challenge_ThatCountsInSteps_HasNoGoalToShow()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);

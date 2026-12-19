@@ -59,6 +59,16 @@ public class WayTests
     }
 
     [Fact]
+    public void ChallengeAdvance_IsRefused_WhenTheGameHasNotStartedCounting()
+    {
+        SaveDocument d = Open();
+        PlayerChallenge fresh = d.Campaign.Players.SelectMany(p => p.Ways).SelectMany(w => w.Challenges).First(c => !c.HasCounter);
+
+        fresh.Invoking(c => c.Advance(1)).Should().Throw<NotSupportedException>().WithMessage("*no counter*");
+        d.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
     public void ChallengeAdvance_CompletesLikeTheGame_AndGivesTheWayXp()
     {
         SaveDocument d = Open();

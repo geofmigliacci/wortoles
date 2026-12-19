@@ -198,6 +198,23 @@ public sealed class MainViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task Save_WhenTheWrittenSaveCannotBeReadAgain_SaysSo_AndGoesBackToTheLauncher()
+    {
+        Use(Fixtures.ThreePlayers);
+        SaveService real = Fixtures.Service();
+        ISaveService saves = Substitute.For<ISaveService>();
+        saves.OpenAsync(Arg.Any<string>()).Returns(call => real.OpenAsync(call.Arg<string>()), _ => throw new IOException("drive gone"));
+        MainViewModel vm = Create(saves: saves);
+        await vm.OpenAsync(SavePath);
+        AddGold(vm);
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.Notifications.Toast.Should().Be("Open failed: drive gone");
+        (vm.IsLoaded, vm.IsBusy).Should().Be((false, false));
+    }
+
+    [Fact]
     public async Task Save_WhileWriting_IsBusy_AndLetsNothingElseStart()
     {
         Use(Fixtures.ThreePlayers);

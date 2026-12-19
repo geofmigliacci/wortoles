@@ -33,6 +33,19 @@ public class UnitEditTests
     }
 
     [Fact]
+    public void RefusesAnOutsizedBonus_AndSkillsOfAnotherClass()
+    {
+        SaveDocument d = Open();
+        Unit unit = d.Campaign.Units.First(u => u.InParty && u.Skills is { Specializations.Count: > 0 });
+
+        unit.Invoking(u => u.SetUpgrades([new UnitUpgrade("Strength", false, Unit.MaxBonus + 1)])).Should().Throw<ArgumentOutOfRangeException>();
+        unit.Invoking(u => u.SetUpgrades([new UnitUpgrade(" ", false, 1)])).Should().Throw<ArgumentOutOfRangeException>();
+        unit.Skills!.Invoking(s => s.Toggle("NoSuchSkill")).Should().Throw<ArgumentException>();
+        unit.Skills!.Invoking(s => s.Specialize("Bear")).Should().Throw<ArgumentException>();
+        d.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
     public void Traits_RemoveEditAndAdd_RoundTrip()
     {
         SaveDocument d = Open();

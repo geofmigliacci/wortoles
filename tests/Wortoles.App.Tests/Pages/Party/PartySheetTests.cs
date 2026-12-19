@@ -101,6 +101,41 @@ public sealed class PartySheetTests : MainViewModelTestBase
         vm.IsDirty.Should().BeFalse();
     }
 
+    [Fact]
+    public async Task Trait_LevelAndXp_StayInRange_AndSave()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        UnitRow unit = Party(vm);
+        TraitRow trait = unit.Traits[0];
+
+        trait.Level = trait.Level;
+        trait.Xp = trait.Xp;
+        vm.IsDirty.Should().BeFalse("nothing changed");
+        trait.Level = 99;
+        trait.Xp = -5;
+        (trait.Level, trait.Xp).Should().Be((20, 0));
+        trait.Xp = 42;
+        vm.IsDirty.Should().BeTrue();
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        TraitRow back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Traits.Single(t => t.Kind == trait.Kind);
+        (back.Level, back.Xp).Should().Be((20, 42));
+    }
+
+    [Fact]
+    public async Task Trait_TheRestOfTheSaveNeeds_Stays_AndTheSheetSaysWhy()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        UnitRow unit = vm.Party.Units.First(u => u.Traits.Any(t => t.Trait.IsPinned));
+        TraitRow pinned = unit.Traits.First(t => t.Trait.IsPinned);
+
+        pinned.RemoveCommand.Execute(null);
+
+        unit.TraitMessage.Should().Contain("cannot be removed");
+        unit.Traits.Should().Contain(pinned);
+        vm.IsDirty.Should().BeFalse();
+    }
+
     private void PickTrait(UnitRow unit, string? id) =>
         Dialogs.PickTraitAsync(Arg.Any<AddTraitViewModel>()).Returns(id is null ? null : unit.TraitChoices.First(t => t.Id == id));
 

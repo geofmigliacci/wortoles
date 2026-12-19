@@ -1,3 +1,4 @@
+using Wortoles.Domain;
 using Wortoles.Domain.Units;
 using Wortoles.Format.Edits;
 using Wortoles.Format.Hxbit;
@@ -79,6 +80,23 @@ public class RemoveFighterTests
         doc.Campaign.RemoveFighter(doc.Campaign.AddFighter(TestGame.Data.FindClass("Bear")!, "Bear", false));
 
         doc.HasChanges.Should().BeFalse();
+    }
+
+    [Fact]
+    public void ASaveWhosePartyCannotChange_RefusesBoth_AndSoDoesSomeoneOutsideTheParty()
+    {
+        Campaign campaign = Fixtures.Open(Fixtures.ThreePlayers).Campaign;
+        Unit member = campaign.Units.First(u => u.InParty);
+        Unit gone = campaign.AddFighter(TestGame.Data.FindClass("Bear")!, "Bear", false);
+        campaign.RemoveFighter(gone);
+        campaign.WhyNotRemove(gone).Should().Contain("not in the party");
+
+        campaign.WhyNotChangeParty = "Too old.";
+
+        campaign.WhyNotRemove(member).Should().Be("Too old.");
+        campaign.Invoking(c => c.RemoveFighter(member)).Should().Throw<NotSupportedException>().WithMessage("Too old.");
+        campaign.Invoking(c => c.AddFighter(TestGame.Data.FindClass("Bear")!, "Bear", false)).Should().Throw<NotSupportedException>().WithMessage("Too old.");
+        campaign.Units.Should().Contain(member);
     }
 
     [Fact]

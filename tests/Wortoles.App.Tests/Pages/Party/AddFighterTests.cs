@@ -70,6 +70,32 @@ public class AddFighterTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task RemoveFighter_OfAHorseSomeoneRides_SaysWhy_WithoutAsking()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        string? failure = null;
+        vm.Party.Failed += why => failure = why;
+        vm.Party.SelectedUnit = vm.Party.VisibleUnits.Single(u => u.Unit.Kind == "WarHorse");
+
+        await vm.Party.RemoveFighterCommand.ExecuteAsync(null);
+
+        failure.Should().Contain("rides");
+        await Dialogs.DidNotReceive().ConfirmRemoveFighterAsync(Arg.Any<string>());
+        vm.IsDirty.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Choices_NameTheStartingSkills_AndTheContentTheyNeed()
+    {
+        AddFighterViewModel dialog = new(TestGame.Data, Icons);
+
+        dialog.Selected = dialog.Results.First(c => c.Class.Content is null);
+        dialog.Description.Should().StartWith("Skills: ").And.NotContain("content");
+        dialog.Selected = dialog.Results.First(c => c.Class.Content is not null);
+        dialog.Description.Should().Contain("only add it if your game has it");
+    }
+
+    [Fact]
     public void Search_FindsByNameAndByGroup()
     {
         AddFighterViewModel dialog = new(TestGame.Data, Icons);
