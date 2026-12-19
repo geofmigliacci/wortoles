@@ -6,6 +6,24 @@ namespace Wortoles.Domain.GameData;
 public sealed record Item(string Kind, string Name, string? Type, IconRef? Icon, int Cols, int Rows,
     string? Description = null, IReadOnlyList<ItemStat>? Stats = null, int Rarity = 0)
 {
+    public double Weight { get; init; }
+
+    /// <summary>The price of the <c>item</c> sheet; <see cref="GearRules.Price"/> adds the stars and the level of a piece of gear.</summary>
+    public double Price { get; init; }
+
+    /// <summary>The level a fighter needs to wear it whatever its own level; 0 when it depends on that level.</summary>
+    public int RequireLevel { get; init; }
+
+    public bool IsUpgradable { get; init; }
+
+    /// <summary>What the game calls its type, such as "Bow".</summary>
+    public string? TypeName { get; init; }
+
+    public string? SkillId { get; init; }
+
+    /// <summary>What a weapon lets its owner do, or what an armor gives.</summary>
+    public Skill? Skill { get; init; }
+
     /// <summary>Goes on a weapon.</summary>
     public bool IsOil => Type == "Oil";
 

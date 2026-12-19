@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 using Wortoles.App.Common;
 using Wortoles.App.Services;
+using Wortoles.Domain.Chests;
 using Wortoles.Domain.GameData;
 
 namespace Wortoles.App.Pages.Inventory;
@@ -21,8 +22,8 @@ public partial class AddItemViewModel : PickerViewModel<AddCandidate>
 
     private readonly ObservableCollection<AddCandidate> results = [];
     [ObservableProperty] private int count = 1;
-    [ObservableProperty] private int quality;
-    [ObservableProperty] private int level = 1;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Stats))] private int quality;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Stats))] private int level = 1;
 
     public AddItemViewModel(IEnumerable<Item> items, IItemIconProvider icons)
     {
@@ -40,7 +41,8 @@ public partial class AddItemViewModel : PickerViewModel<AddCandidate>
 
     public override string? Description => Selected?.Item.Description;
 
-    public override IReadOnlyList<string> Stats => [.. (Selected?.Item.Stats ?? []).Select(ItemStatText.Format)];
+    public override IReadOnlyList<string> Stats =>
+        [.. (Selected is not { Item: { } item } ? [] : item.IsGear ? GearRules.Stats(item, Quality, Level) : item.Stats ?? []).Select(ItemStatText.Format)];
 
     protected override void OnSearchChanged() => Refilter();
 

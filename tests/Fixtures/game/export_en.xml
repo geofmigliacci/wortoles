@@ -52440,6 +52440,7 @@
             </dialog>
         </G3CryptChestQ4>
         <Q5LastHorse>
+			<npc.name>Midas</npc.name>
             <dialog>
                 <Start>
                     <text>&lt;narrator&gt;Though you expected to find yet another tomb, you're surprised to find a horse standing before you – and it's very much alive.&lt;/narrator&gt;</text>
@@ -66971,7 +66972,7 @@
             <props.nameCraftCategory>Censers</props.nameCraftCategory>
         </Censer>
         <Lance>
-            <name>Horseman's Spear</name>
+            <name>Lance</name>
             <props.nameCraftCategory>Horseman's Spears</props.nameCraftCategory>
         </Lance>
         <AnimalAccessory>
@@ -68090,7 +68091,7 @@
             <desc>The handle of this partisan can be carved from any variety of wood, as long as it’s reinforced with vairmeil.</desc>
         </PolearmRareCraftT5>
         <PolearmUncoDeserters>
-            <name>Deserters' Lance</name>
+            <name>Deserters' Spear</name>
             <desc>This lance was once part of a foot soldier's kit, but years of outdoor use have greatly changed it.</desc>
         </PolearmUncoDeserters>
         <PolearmUncoLegion>
@@ -68482,47 +68483,47 @@
             <desc>A fine branch carved to resemble a Horseman's lance. The child who found it must have been thrilled.</desc>
         </LanceStart>
         <LanceUncoT1>
-            <name>Horseman's Iron Lance</name>
+            <name>Iron Lance</name>
             <desc>A lance specially forged for use on horseback – and far too heavy to be effective on the ground.</desc>
         </LanceUncoT1>
         <LanceUncoT2>
-            <name>Horseman's Ghost Lance</name>
+            <name>Ghost Lance</name>
             <desc>The know-how of the Harag hunters, combined with the power of a horse. The Ghost Pack will have a hard time adapting to this.</desc>
         </LanceUncoT2>
         <LanceUncoT3>
-            <name>Horseman's Rimesteel Lance</name>
+            <name>Rimesteel Lance</name>
             <desc>This rimesteel lance embodies the genius and innovative spirit of Alazarian Scholars.</desc>
         </LanceUncoT3>
         <LanceRareT4>
-            <name>Akhedian Horseman's Lance</name>
+            <name>Akhedian Lance</name>
             <desc>Although this lance doesn't come directly from Akhed, the Blacksmith clearly worked hard to pay tribute to that land in the weapon's form and materials.</desc>
         </LanceRareT4>
         <LanceRareT5>
-            <name>Horseman's Vairmeil Lance</name>
+            <name>Vairmeil Lance</name>
             <desc>Vairmeil takes centre stage in this weapon's design, covering most of its surface. The fabric also nicely conceals the blood that typically covers the lance at the end of a battle.</desc>
         </LanceRareT5>
         <LanceUncoGuard>
-            <name>Guard Horseman's Lance</name>
+            <name>Guard Lance</name>
             <desc>When horses arrived on the continent, the guards quickly upgraded to horseman's lances just to keep up with the bandits.</desc>
         </LanceUncoGuard>
         <LanceUncoBandit>
-            <name>Bandit Horseman's Lance</name>
+            <name>Bandit Lance</name>
             <desc>Bandits mostly use their horses to flee the scenes of their crimes, but they can't resist the urge to charge at a guard once in a while.</desc>
         </LanceUncoBandit>
         <LanceUncoInquisition>
-            <name>Inquisition Horseman's Lance</name>
+            <name>Inquisition Lance</name>
             <desc>The Inquisition is more than happy to apply the Eye's judgement at high speed with this powerful weapon.</desc>
         </LanceUncoInquisition>
         <LanceUncoAlazar>
-            <name>Alazarian Horseman's Lance</name>
+            <name>Alazarian Lance</name>
             <desc>Alazarian Scholars developed a new weapon in record time to take full advantage of their new mounts' abilities.</desc>
         </LanceUncoAlazar>
         <LanceUncoCompanions>
-            <name>Brotherhood Horseman's Lance</name>
+            <name>Brotherhood Lance</name>
             <desc>As the first to get their hands on horses when they arrived on the continent, the Brotherhood have also had plenty of time to work on their weapons.</desc>
         </LanceUncoCompanions>
         <LanceUncoNobleGuard>
-            <name>Noble Horseman's Lance</name>
+            <name>Noble Lance</name>
             <desc>Fardensan men-at-arms who have successfully completed their Horseman's training are all equipped with a weapon in their employer's colours.</desc>
         </LanceUncoNobleGuard>
         <LanceLegendaryOrderKnight>
@@ -68534,7 +68535,7 @@
             <desc>The famous lance wielded by Sir Bircelak. It's said to be spare the pure of heart whilst punishing the evil doers.</desc>
         </LanceLegendaryGreenKnight>
         <LanceLegendaryRuinsG3>
-            <name>Ekis Horseman's Lance</name>
+            <name>Ekis Lance</name>
             <desc>This lance seems to be more about the image it projects than its actual utility. Even so, it's more effective than most traditional weapons.</desc>
         </LanceLegendaryRuinsG3>
         <LanceLegendaryChampionG3>
@@ -75129,7 +75130,7 @@
         </InveterateTravellers>
         <SkilfulExtraction>
             <name>Skilful Extraction</name>
-            <desc>You Companions are skilled enough to gather several samples on plague-infested outgrowths.</desc>
+            <desc>Your Companions are skilled enough to gather several samples on plague-infested outgrowths.</desc>
         </SkilfulExtraction>
         <SpecialisedApprenticeships>
             <name>Specialised Training</name>
@@ -86160,13 +86161,13 @@
             <name>Crowd-Stopper</name>
         </G3Crossbow>
         <G3Mace2H>
-            <name>Noble Mace</name>
+            <name>Law enforcer</name>
         </G3Mace2H>
         <G3Thaumaturge>
             <name>Court Physician</name>
         </G3Thaumaturge>
         <G3Sword>
-            <name>Petty Nobles</name>
+            <name>Petty Noble</name>
         </G3Sword>
         <G3Sword2H>
             <name>First-Born</name>

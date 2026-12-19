@@ -51,7 +51,7 @@ public class SharedViewModelTests
         items.Selected = items.Results.Single();
 
         items.Description.Should().Be("A plain blade.");
-        items.Stats.Should().Equal("Max Health 5 (scales +1)", "Power 2");
+        items.Stats.Should().Equal("Max Health +5", "Power +2");
         items.HasStats.Should().BeTrue();
     }
 

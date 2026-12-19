@@ -25,7 +25,7 @@ public sealed partial class ChestTileRow : ObservableObject
     /// <summary>Shown faded because it does not match the chest's search.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(TileOpacity))] private bool isDimmed;
 
-    /// <param name="find">The game's item of a kind, for the names and pictures of oils and reinforcements.</param>
+    /// <param name="find">The game's item of a kind, for its card and for the names and pictures of oils and reinforcements.</param>
     /// <param name="addLayer">Puts a reinforcement of the given kind on this armor (the chest gives it its uid).</param>
     public ChestTileRow(ChestItem item, IItemIconProvider icons, Func<string, Item?> find, IReadOnlyList<Item> oilItems, IReadOnlyList<Item> layerItems,
         Func<string, ItemLayer> addLayer, Action edited)
@@ -39,17 +39,15 @@ public sealed partial class ChestTileRow : ObservableObject
         this.edited = edited;
         Icon = icons.GetIcon(item.Icon);
         RarityBackground = icons.GetRarityBackground(item.Rarity);
-        Stats = [.. item.Stats.Select(ItemStatText.Format)];
     }
 
     public ChestItem Item { get; }
     public IImage? Icon { get; }
     public IImage? RarityBackground { get; }
     public string Name => Item.Name;
-    public string? Description => Item.Description;
-    public IReadOnlyList<string> Stats { get; }
-    public bool HasDescription => !string.IsNullOrEmpty(Description);
-    public bool HasStats => Stats.Count > 0;
+
+    /// <summary>What its card shows; a new one after each change of stars or level.</summary>
+    public ItemDetails Details => new(Name, find(Item.Kind), IsGear, Quality, Level, icons);
 
     public bool IsNew => Item.IsNew;
     public bool IsEditable => !IsNew;
@@ -162,7 +160,7 @@ public sealed partial class ChestTileRow : ObservableObject
         if (IsEditable && IsGear && !same)
         {
             Item.SetGear(quality, level);
-            Edited(nameof(Quality), nameof(Level));
+            Edited(nameof(Quality), nameof(Level), nameof(Details));
         }
     }
 

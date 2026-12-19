@@ -153,49 +153,29 @@
         <!-- The selected item -->
         <StackPanel Spacing="8" DataContext="{Binding Chest.SelectedTile}" x:DataType="inventory:ChestTileRow"
                     IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
-          <!-- Headed like a fighter's sheet: the picture, then the name -->
-          <ui:FASettingsExpander HeaderTemplate="{x:Null}" IsExpanded="True">
-            <ui:FASettingsExpander.Header>
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <Border Classes="slot" Height="88" MinWidth="44" Padding="4" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
-                  <Image Source="{Binding Icon}" Stretch="Uniform" />
-                </Border>
-                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" />
-              </StackPanel>
-            </ui:FASettingsExpander.Header>
-            <ui:FASettingsExpander.Footer>
-              <Button Content="Remove" Command="{Binding $parent[UserControl].((inventory:InventoryViewModel)DataContext).Chest.DeleteSelectedCommand}" />
-            </ui:FASettingsExpander.Footer>
-            <ui:FASettingsExpanderItem IsVisible="{Binding HasDescription}">
-              <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" />
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Content="Stats" IsVisible="{Binding HasStats}">
-              <ui:FASettingsExpanderItem.Footer>
-                <ItemsControl ItemsSource="{Binding Stats}" />
-              </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Content="Count">
-              <ui:FASettingsExpanderItem.Footer>
-                <ui:FANumberBox Minimum="1" Maximum="{x:Static inventory:ItemLimits.MaxCount}" IsEnabled="{Binding IsEditable}" Value="{Binding Count, Mode=TwoWay}" />
-              </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Content="Uses" IsVisible="{Binding IsConsumable}">
-              <ui:FASettingsExpanderItem.Footer>
-                <ui:FANumberBox Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxUsage}" IsEnabled="{Binding IsEditable}" Value="{Binding Usage, Mode=TwoWay}" />
-              </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Content="{x:Static inventory:ItemLimits.StarsHeader}" IsVisible="{Binding IsGear}">
-              <ui:FASettingsExpanderItem.Footer>
-                <ui:FANumberBox Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxQuality}" IsEnabled="{Binding IsEditable}" Value="{Binding Quality, Mode=TwoWay}" />
-              </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-            <ui:FASettingsExpanderItem Content="{x:Static inventory:ItemLimits.LevelHeader}" IsVisible="{Binding IsGear}">
-              <ui:FASettingsExpanderItem.Footer>
-                <ui:FANumberBox Minimum="{x:Static inventory:ItemLimits.MinLevel}" Maximum="{x:Static inventory:ItemLimits.MaxLevel}" IsEnabled="{Binding IsEditable}"
-                                Value="{Binding Level, Mode=TwoWay}" />
-              </ui:FASettingsExpanderItem.Footer>
-            </ui:FASettingsExpanderItem>
-          </ui:FASettingsExpander>
+          <Border Classes="card">
+            <inventory:ItemCardView Details="{Binding Details}">
+              <inventory:ItemCardView.Action>
+                <Button Content="Remove" Command="{Binding $parent[inventory:InventoryView].((inventory:InventoryViewModel)DataContext).Chest.DeleteSelectedCommand}" />
+              </inventory:ItemCardView.Action>
+              <inventory:ItemCardView.Fields>
+                <WrapPanel ItemSpacing="16" LineSpacing="8" IsEnabled="{Binding IsEditable}">
+                  <ui:FANumberBox Header="{x:Static inventory:ItemLimits.StarsHeader}" IsVisible="{Binding IsGear}"
+                                  Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxQuality}" Value="{Binding Quality, Mode=TwoWay}" />
+                  <ui:FANumberBox Header="{x:Static inventory:ItemLimits.LevelHeader}" IsVisible="{Binding IsGear}"
+                                  Minimum="{x:Static inventory:ItemLimits.MinLevel}" Maximum="{x:Static inventory:ItemLimits.MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
+                  <ui:FANumberBox Header="Count" Minimum="1" Maximum="{x:Static inventory:ItemLimits.MaxCount}" Value="{Binding Count, Mode=TwoWay}" />
+                  <ui:FANumberBox Header="Uses" IsVisible="{Binding IsConsumable}"
+                                  Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxUsage}" Value="{Binding Usage, Mode=TwoWay}" />
+                </WrapPanel>
+              </inventory:ItemCardView.Fields>
+            </inventory:ItemCardView>
+          </Border>
+
+          <!-- What the weapon or armor lets its owner do -->
+          <Border Classes="card" IsVisible="{Binding Details.HasSkill}">
+            <inventory:ItemSkillView DataContext="{Binding Details}" />
+          </Border>
 
           <ui:FASettingsExpander Header="{Binding OilsHeader}" IsExpanded="True" IsVisible="{Binding IsWeapon}" IsEnabled="{Binding IsEditable}"
                                  ItemsSource="{Binding Oils}" ItemTemplate="{StaticResource AttachmentRow}">

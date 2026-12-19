@@ -9,8 +9,10 @@
             <Setter Property="VerticalAlignment" Value="Top" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-                        <Image Source="{TemplateBinding Icon}" Width="48" Height="48" VerticalAlignment="Top" />
+                    <Grid ColumnDefinitions="Auto,*">
+                        <!-- Without a picture the text starts at the edge: the gap is the picture's margin -->
+                        <Image Source="{TemplateBinding Icon}" Width="48" Height="48" Margin="0,0,12,0" VerticalAlignment="Top"
+                               IsVisible="{TemplateBinding Icon, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
                             <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{TemplateBinding Title}" />
                             <ContentPresenter Content="{TemplateBinding Content}" />
@@ -24,6 +26,11 @@
     <!-- The theme's text styles set no colour: this is the hint grey. -->
     <Style Selector=":is(TextBlock).secondary">
         <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+    </Style>
+
+    <!-- A stat's number on the item card. -->
+    <Style Selector="TextBlock.stat">
+        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
     </Style>
 
     <!-- Why a button is greyed: it has to stand out from the hint grey. -->

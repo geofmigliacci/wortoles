@@ -150,7 +150,11 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         vm.IsDirty.Should().BeFalse(); // back to the original (none)
 
         int stars = (weapon.Item.Quality + 1) % 4;
+        List<string> changed = [];
+        weapon.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
         weapon.Quality = stars;
+        changed.Should().Contain(nameof(ChestTileRow.Details), "the numbers on the card follow the stars");
+        weapon.Details.Facts.Where(f => !f.IsStat).Select(f => f.Name).Should().Equal("Required level", "Weight", "Base price");
         weapon.SetOils(["OilStrengthProcWeak"]);
         await vm.SaveCommand.ExecuteAsync(null);
 

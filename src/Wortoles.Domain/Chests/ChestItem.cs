@@ -39,7 +39,6 @@ public sealed class ChestItem
     public string? Description => Item?.Description;
     public IconRef? Icon => Item?.Icon;
     public int Rarity => Item?.Rarity ?? 0;
-    public IReadOnlyList<ItemStat> Stats => Item?.Stats ?? [];
     public ItemCategory Category => state.Category;
     public int Cell { get; internal set; }
     public int Column => Cell % chestWidth;

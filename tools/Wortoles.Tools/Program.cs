@@ -40,7 +40,7 @@ if (gameDir is null)
 }
 
 string output = args.Length > 1 ? args[1] : Path.Combine("tests", "Fixtures", "game", "data.cdb");
-HashSet<string> keep = ["bonus", "constant", "counter", "craft", "goal", "icon", "item", "itemType", "skill", "trait", "unitClass"];
+HashSet<string> keep = ["attribute", "bonus", "constant", "counter", "craft", "goal", "icon", "item", "itemType", "skill", "status", "trait", "unitClass"];
 
 PakArchive pak = new(Path.Combine(gameDir, "res.pak"));
 using JsonDocument cdb = JsonDocument.Parse(pak.Read("data.cdb"));

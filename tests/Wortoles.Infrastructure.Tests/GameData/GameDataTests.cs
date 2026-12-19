@@ -68,7 +68,7 @@ public sealed class GameDataTests : IDisposable
         GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
 
         data.Find("Longsword")!.Stats.Should().Equal(new ItemStat("Strength", 3, 57)); // inherited through Sword2H -> Sword
-        data.Find("Dagger")!.Stats.Should().Equal(new ItemStat("Dexterity", 2.5, 0)); // its own list wins
+        data.Find("Dagger")!.Stats.Should().Equal(new ItemStat("Strength", 3, 57), new ItemStat("Dexterity", 2.5, 0)); // what the type adds, then its own list
         data.Find("Bread")!.Stats!.Should().BeEmpty();
         data.Find("Longsword")!.Description.Should().Be("Longue lame"); // markup stripped
     }

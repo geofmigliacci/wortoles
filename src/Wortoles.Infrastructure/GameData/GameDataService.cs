@@ -237,7 +237,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
     }
 
     /// <summary>English class and skill names and skill texts (markers and numbers filled); cosmetic, failures are ignored.</summary>
-    internal static void ApplyEnglishSkills(Dictionary<string, UnitClass> classes, Dictionary<string, Skill> skills, XDocument? xml)
+    internal static void ApplyEnglishSkills(Dictionary<string, UnitClass> classes, Dictionary<string, Skill> skills, JsonDocument doc, XDocument? xml)
     {
         if (xml is null)
         {
@@ -263,9 +263,44 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
                     skills[sk.Id] = sk with { Name = Clean(e.Element("name")?.Value) ?? sk.Name, Description = GameText.Fill(desc, k => sk.Vars?.GetValueOrDefault(k), names) };
                 }
             }
+
+            AddSkillNotes(skills, doc, xml, names);
         }
         catch (Exception e) when (e is XmlException or IOException)
         {
+        }
+    }
+
+    /// <summary>Gives every item what other sheets say about it: the names of its type and stats, and its skill.</summary>
+    internal static void DescribeItems(Dictionary<string, Item> items, IReadOnlyDictionary<string, Skill> skills, JsonDocument doc, XDocument? xml)
+    {
+        Dictionary<string, string> english = xml is null ? [] : Names(xml);
+        Dictionary<string, string> types = Lines(doc, "itemType").Where(l => Text(l, "id") is not null && Text(l, "name") is not null)
+            .ToDictionary(l => Text(l, "id")!, l => Text(l, "name")!, StringComparer.Ordinal);
+        foreach (XElement e in Sheet(xml, "itemType"))
+        {
+            if (Clean(e.Element("name")?.Value) is { } name)
+            {
+                types[e.Name.LocalName] = name;
+            }
+        }
+
+        Dictionary<string, JsonElement> attributes = Lines(doc, "attribute").Where(l => Text(l, "id") is not null).ToDictionary(l => Text(l, "id")!, StringComparer.Ordinal);
+        ItemStat Describe(ItemStat stat) => !attributes.TryGetValue(stat.Attribute, out JsonElement a) ? stat : stat with
+        {
+            Name = english.GetValueOrDefault(stat.Attribute) ?? Text(a, "name"),
+            IsPercent = stat.IsPercent || Flag(a, "isPercent"),
+            IsFixed = Flag(a, "noScaling"),
+        };
+
+        foreach (Item item in items.Values.ToList())
+        {
+            items[item.Kind] = item with
+            {
+                Stats = [.. (item.Stats ?? []).Select(Describe)],
+                TypeName = item.TypeName is null ? null : types.GetValueOrDefault(item.TypeName),
+                Skill = item.SkillId is null ? null : skills.GetValueOrDefault(item.SkillId),
+            };
         }
     }
 
@@ -512,14 +547,15 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             }
         }
 
-        foreach (Item item in result.Values.Where(i => i.Stats is not { Count: > 0 }).ToList())
+        // The stats of the type's base item come first: the item's own replace them, see GearRules.Stats.
+        foreach (Item item in result.Values.ToList())
         {
             string? typeId = item.Type;
             for (int depth = 0; typeId is not null && depth < 10 && types.TryGetValue(typeId, out (string? Parent, string? Default) t); depth++)
             {
                 if (t.Default is not null && result.TryGetValue(t.Default, out Item? basis) && basis.Stats is { Count: > 0 })
                 {
-                    result[item.Kind] = item with { Stats = basis.Stats };
+                    result[item.Kind] = item.Kind == t.Default ? item : item with { Stats = [.. basis.Stats, .. item.Stats ?? []] };
                     break;
                 }
 
@@ -668,6 +704,59 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         }
     }
 
+    /// <summary>Fills in each skill's damage and the effects the game explains next to it.</summary>
+    private static void AddSkillNotes(Dictionary<string, Skill> skills, JsonDocument doc, XDocument xml, Dictionary<string, string> names)
+    {
+        Dictionary<string, Dictionary<string, double>> numbers = new(StringComparer.Ordinal);
+        Dictionary<string, IconRef?> icons = new(StringComparer.Ordinal);
+        foreach (JsonElement line in Lines(doc, "status"))
+        {
+            if (Text(line, "id") is { } id && line.TryGetProperty("props", out JsonElement props) && props.ValueKind == JsonValueKind.Object)
+            {
+                AddNumbers(numbers[id] = [], props);
+                icons[id] = line.TryGetProperty("icon", out JsonElement icon) ? ParseIcon(icon) : null;
+            }
+        }
+
+        Dictionary<string, XElement> statuses = Sheet(xml, "status").ToDictionary(e => e.Name.LocalName, StringComparer.Ordinal);
+        SkillNote? Note(XElement? e) => e is not null && Clean(e.Element("name")?.Value ?? e.Element("text")?.Value) is { } name && Clean(TextWithBreaks(e.Element("desc"))) is { } desc
+            ? new SkillNote(name, GameText.PlainText(GameText.Fill(desc, k => numbers.GetValueOrDefault(e.Name.LocalName)?.GetValueOrDefault(k), names))!, icons.GetValueOrDefault(e.Name.LocalName))
+            : null;
+        SkillNote? vigilance = Note(Sheet(xml, "icon").FirstOrDefault(e => e.Name.LocalName == "Vigilance"));
+
+        foreach (JsonElement line in Lines(doc, "skill"))
+        {
+            if (Text(line, "id") is not { } id || !skills.TryGetValue(id, out Skill? skill))
+            {
+                continue;
+            }
+
+            List<SkillNote?> notes = [];
+            string? attribute = null;
+            if (line.TryGetProperty("props", out JsonElement props) && props.ValueKind == JsonValueKind.Object)
+            {
+                attribute = Int(props, "dmgAttribute", -1) switch { 0 => "Strength ", 1 => "Dexterity ", _ => null };
+                notes.Add(Flag(props, "needDisengaged") ? vigilance : null);
+                if (props.TryGetProperty("tooltipStatus", out JsonElement shown) && shown.ValueKind == JsonValueKind.Array)
+                {
+                    notes.AddRange(shown.EnumerateArray().Select(s => Note(statuses.GetValueOrDefault(Text(s, "st") ?? string.Empty))));
+                }
+            }
+
+            double min = Num(line, "minDmg") * 10;
+            double max = Num(line, "maxDmg") * 10;
+            string? damage = min <= 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{min:0.#}{(max > min ? $"-{max:0.#}" : string.Empty)}% {attribute}damage");
+            skills[id] = skill with
+            {
+                Description = damage is null ? skill.Description : skill.Description?.Replace("[DMG]", damage, StringComparison.Ordinal),
+                Notes = [.. notes.OfType<SkillNote>()],
+            };
+        }
+    }
+
+    private static IEnumerable<XElement> Sheet(XDocument? xml, string name) =>
+        xml?.Descendants("sheet").FirstOrDefault(s => (string?)s.Attribute("name") == name)?.Elements() ?? [];
+
     /// <summary>English names for <c>[Tag]</c> markers: attributes, then statuses, then items, then icons (first match wins).</summary>
     private static Dictionary<string, string> Names(XDocument xml)
     {
@@ -717,13 +806,24 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             {
                 if (b.TryGetProperty("attribute", out JsonElement a) && a.GetString() is { Length: > 0 } attr)
                 {
-                    stats.Add(new ItemStat(attr, Num(b, "value"), Num(b, "upValue")));
+                    stats.Add(new ItemStat(attr, Num(b, "value"), Num(b, "upValue")) { IsPercent = Flag(b, "isPercentage"), MinQuality = Int(b, "quality", 0) });
                 }
             }
         }
 
-        return new Item(kind, name, type, icon, cols == 2 ? 2 : 1, rows == 2 ? 2 : 1, desc, stats, Int(line, "rarity", 0));
+        JsonElement props = line.TryGetProperty("props", out JsonElement p) && p.ValueKind == JsonValueKind.Object ? p : line;
+        return new Item(kind, name, type, icon, cols == 2 ? 2 : 1, rows == 2 ? 2 : 1, desc, stats, Int(line, "rarity", 0))
+        {
+            Weight = Num(line, "weight"),
+            Price = Num(line, "price"),
+            RequireLevel = Int(props, "requireLevel", 0),
+            IsUpgradable = (Int(props, "flags", 0) & 128) != 0,
+            TypeName = Text(props, "displayType") ?? type, // named by DescribeItems
+            SkillId = Text(props, "skill") ?? Text(props, "passiveSkill"),
+        };
     }
+
+    private static bool Flag(JsonElement e, string prop) => e.TryGetProperty(prop, out JsonElement v) && v.ValueKind == JsonValueKind.True;
 
     private static double Num(JsonElement e, string prop) =>
         e.TryGetProperty(prop, out JsonElement v) && v.TryGetDouble(out double d) ? d : 0;
@@ -752,7 +852,8 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         ApplyEnglishTraits(traits, english);
         Dictionary<string, UnitClass> classes = ParseUnitClasses(cdb);
         Dictionary<string, Skill> skills = ParseSkills(cdb);
-        ApplyEnglishSkills(classes, skills, english);
+        ApplyEnglishSkills(classes, skills, cdb, english);
+        DescribeItems(items, skills, cdb, english);
         List<Recipe> recipes = ParseRecipes(cdb);
         Dictionary<string, string> groups = ParseGroups(cdb);
         ApplyEnglishGroups(groups, english);

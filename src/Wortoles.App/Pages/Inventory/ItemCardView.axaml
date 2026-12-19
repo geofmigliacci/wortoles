@@ -1,0 +1,46 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:inventory="using:Wortoles.App.Pages.Inventory"
+             x:Class="Wortoles.App.Pages.Inventory.ItemCardView" x:DataType="inventory:ItemDetails" x:Name="Root">
+  <!-- An item: picture, name, numbers and description. Who shows it adds a button beside the name and the fields to edit, which keep its data context. -->
+  <StackPanel Spacing="16" DataContext="{Binding Details, ElementName=Root}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+      <!-- One size for all, so that the name stays in place from one item to the next -->
+      <Border Classes="slot" Width="112" Height="112" ClipToBounds="True" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <Panel>
+          <Image Source="{Binding RarityBackground}" Stretch="Fill" />
+          <Image Source="{Binding Icon}" Stretch="Uniform" Width="{Binding IconWidth}" Height="{Binding IconHeight}" MaxWidth="104" MaxHeight="104" />
+        </Panel>
+      </Border>
+      <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+        <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Name}" TextWrapping="Wrap" />
+        <TextBlock Classes="secondary" Text="{Binding Kind}" TextWrapping="Wrap" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <Image Source="{Binding Stars}" Height="20" HorizontalAlignment="Left" IsVisible="{Binding Stars, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+      <ContentControl Grid.Column="2" VerticalAlignment="Top" DataContext="{Binding DataContext, ElementName=Root}" Content="{Binding Action, ElementName=Root}" />
+    </Grid>
+
+    <ItemsControl ItemsSource="{Binding Facts}" IsVisible="{Binding HasFacts}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <WrapPanel ItemWidth="120" ItemSpacing="8" LineSpacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="inventory:ItemFact">
+          <Border Classes="slot" Padding="12">
+            <StackPanel>
+              <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Classes.stat="{Binding IsStat}" Text="{Binding Value}" />
+              <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <ContentControl DataContext="{Binding DataContext, ElementName=Root}" Content="{Binding Fields, ElementName=Root}" />
+
+    <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+  </StackPanel>
+</UserControl>

@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:inventory="using:Wortoles.App.Pages.Inventory"
+             xmlns:ctl="using:Wortoles.App.Controls"
+             x:Class="Wortoles.App.Pages.Inventory.ItemSkillView" x:DataType="inventory:ItemDetails">
+  <!-- What an item lets its owner do, then the effects this names -->
+  <StackPanel Spacing="12">
+    <ctl:IconTile Icon="{Binding SkillIcon}" Title="{Binding SkillName}">
+      <TextBlock TextWrapping="Wrap" Text="{Binding SkillDescription}" />
+    </ctl:IconTile>
+    <Separator IsVisible="{Binding HasSkillNotes}" />
+    <ItemsControl ItemsSource="{Binding SkillNotes}" IsVisible="{Binding HasSkillNotes}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="inventory:SkillNoteRow">
+          <Grid ColumnDefinitions="24,*" ColumnSpacing="12">
+            <Image Source="{Binding Icon}" Width="24" Height="24" VerticalAlignment="Top" />
+            <ui:FASymbolIcon Symbol="Important" VerticalAlignment="Top" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}" />
+            <StackPanel Grid.Column="1">
+              <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" TextWrapping="Wrap" />
+              <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Description}" />
+            </StackPanel>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>

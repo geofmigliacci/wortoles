@@ -16,13 +16,18 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
 {
     /// <summary>Three square tiles side by side: uncommon, rare, legendary.</summary>
     private const string RarityStrip = "ui/elements/RarityBackground.png";
+    private const string Interface = "ui/Icons/TXT_OW_UI_ICONS_48PX.png";
+
+    /// <summary>One, two and three stars, as the rows QualityStar_1 to 3 of the game's <c>icon</c> sheet give them.</summary>
+    private static readonly IconRef[] Stars = [new(Interface, 780, 531, 24, 42), new(Interface, 816, 528, 48, 48), new(Interface, 864, 528, 48, 48)];
 
     private readonly object gate = new();
     private readonly Dictionary<IconRef, IImage?> tiles = [];
     private IImage?[]? rarities;
 
     public Task PreloadAsync(GameCatalog catalog) => Task.Run(() => Cut(catalog.Items.Select(i => i.Icon)
-        .Concat(catalog.Skills.Select(s => s.Icon))
+        .Concat(catalog.Skills.SelectMany(s => s.Notes.Select(n => n.Icon).Prepend(s.Icon)))
+        .Concat(Stars)
         .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
         .OfType<IconRef>()));
 
@@ -61,6 +66,8 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
             return rarities[rarity - 1];
         }
     }
+
+    public IImage? GetStars(int quality) => quality is >= 1 and <= 3 ? GetIcon(Stars[quality - 1]) : null;
 
     private static Bitmap? Copy(Bitmap atlas, PixelRect area)
     {
