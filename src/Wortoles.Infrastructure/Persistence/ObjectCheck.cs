@@ -47,4 +47,22 @@ internal static class ObjectCheck
             }
         }
     }
+
+    /// <summary>After edits that cut objects out (<see cref="Relinker"/>): nothing is new, and only what was inside a cut may be gone.</summary>
+    public static void VerifyCut(WalkResult before, WalkResult after, EditPlan plan)
+    {
+        Dictionary<int, string> left = after.Objects.ToDictionary(o => o.Uid, o => o.Class);
+        foreach (ObjectRecord old in before.Objects)
+        {
+            if (left.Remove(old.Uid, out string? cls) ? cls != old.Class : !plan.Edits.Any(e => new ByteRange(e.Offset, e.Offset + e.OldLength).Contains(old.Range)))
+            {
+                throw new InvalidDataException($"Verify: object {old.Uid} was lost or changed class.");
+            }
+        }
+
+        if (left.Count > 0)
+        {
+            throw new InvalidDataException("Verify: the written save holds objects the edits did not add.");
+        }
+    }
 }

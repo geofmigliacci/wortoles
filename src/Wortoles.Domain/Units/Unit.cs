@@ -51,6 +51,9 @@ public sealed class Unit
 
     public bool InParty { get; internal init; }
 
+    /// <summary>The horse the unit rides; null for a unit on foot.</summary>
+    internal int? MountUid { get; init; }
+
     /// <summary>The values the save keeps for this unit.</summary>
     public UnitField Stored { get; internal init; }
 

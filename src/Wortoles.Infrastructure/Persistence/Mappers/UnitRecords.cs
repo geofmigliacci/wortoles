@@ -6,8 +6,9 @@ using Wortoles.Format.Hxbit;
 namespace Wortoles.Infrastructure.Persistence.Mappers;
 
 /// <summary>
-/// New party members as the save writes them: the unit itself at the end of the host's <c>allUnits</c>, and its uid in the three lists that name
-/// every party member (the order shown in game, the game's list of everything that lives on, the camp).
+/// Who joins and leaves the party, as the save writes it. A new member is written at the end of the host's <c>allUnits</c>, and its uid goes in the
+/// three lists that name every party member (the order shown in game, the game's list of everything that lives on, the camp). One who leaves is
+/// taken off all four.
 /// </summary>
 internal static class UnitRecords
 {
@@ -89,7 +90,7 @@ internal static class UnitRecords
         ["armorDamageEvent"] = Zero,
     };
 
-    /// <summary>Why this save cannot be given a new fighter; null when it can.</summary>
+    /// <summary>Why this save's party cannot change; null when it can.</summary>
     public static string? Refusal(SaveContext save)
     {
         List<ClassSchema> classes = save.Graph.Walk.Header.Classes;
@@ -97,7 +98,7 @@ internal static class UnitRecords
             && unit.Names.Length == FieldWriters.Count && unit.Names.All(n => n is not null && FieldWriters.ContainsKey(n))
             && Layouts.All(l => classes.FirstOrDefault(c => c.Name == l.Key)?.Names.SequenceEqual(l.Value) == true);
         return known && Party.Find(save) is not null ? null
-            : "No fighter can be added to this save: it stores its party differently from what this editor writes. If it is an older save, load it in Wartales, save it there and open it again.";
+            : "Fighters cannot be added to or removed from this save: it stores its party differently from what this editor writes. If it is an older save, load it in Wartales, save it there and open it again.";
     }
 
     /// <summary>Writes the units the save does not have yet; gives the objects that adds.</summary>
@@ -129,6 +130,41 @@ internal static class UnitRecords
         return added;
     }
 
+    /// <summary>The party members of the save that the campaign no longer has.</summary>
+    public static IReadOnlySet<int> Leaving(SaveContext save, Campaign campaign)
+    {
+        HashSet<int> kept = [.. campaign.Units.Select(u => u.Uid)];
+        return save.Graph.OfClass(SaveClasses.Player).FirstOrDefault() is { } host
+            ? save.Graph.FollowAll(host, "allUnits").Select(u => u.Uid).Where(u => !kept.Contains(u)).ToHashSet()
+            : [];
+    }
+
+    /// <summary>
+    /// The edits that take <paramref name="leaving"/> off the party's lists, with the objectives that are theirs. Other mentions stay (a comrade's
+    /// memories, an arena's list), so the edits go through the <see cref="Relinker"/>.
+    /// </summary>
+    public static EditPlan Remove(SaveContext save, IReadOnlySet<int> leaving)
+    {
+        SaveGraph graph = save.Graph;
+        Party party = Party.Find(save) ?? throw new NotSupportedException(Refusal(save));
+        EditPlan plan = new();
+        bool Leaves(object? item) => item is Ref r && leaving.Contains(r.Uid);
+        Cut(save, plan, party.Units, Leaves);
+        Cut(save, plan, party.Lasting, Leaves);
+        if (party.Order is { } order)
+        {
+            Cut(save, plan, order, Leaves);
+        }
+
+        if (graph.OfClass("st.player.GoalManager").FirstOrDefault()?.Field("goals") is { Value: List<object?> } goals)
+        {
+            Cut(save, plan, goals, goal => Leaves(graph.Follow(graph.Follow(goal), "def")?.Field("unit")?.Value));
+        }
+
+        CutCamp(save, plan, party.Camp, leaving);
+        return plan;
+    }
+
     /// <summary>0, false or null.</summary>
     private static byte[] Zero(NewUnit unit) => [0];
 
@@ -140,6 +176,57 @@ internal static class UnitRecords
     {
         plan.Add(new Splice(array.Start, save.VarintLength(array.Start), EditPlan.WInt(((List<object?>)array.Value!).Count + items.Length + 1)));
         plan.Add(new Splice(array.End, 0, [.. items.SelectMany(i => i)]));
+    }
+
+    /// <summary>Takes items out of an array of objects.</summary>
+    private static void Cut(SaveContext save, EditPlan plan, FieldSpan array, Predicate<object?> drop)
+    {
+        List<object?> items = (List<object?>)array.Value!;
+        int at = array.Start + save.VarintLength(array.Start);
+        int kept = items.Count;
+        foreach (object? item in items)
+        {
+            int end = save.Graph.Follow(item) is { } target && target.Begin == at ? target.End : at + save.VarintLength(at); // in full here, or its uid
+            if (drop(item))
+            {
+                plan.Add(new Splice(at, end - at, []));
+                kept--;
+            }
+
+            at = end;
+        }
+
+        if (kept != items.Count)
+        {
+            plan.Add(new Splice(array.Start, save.VarintLength(array.Start), EditPlan.WInt(kept + 1)));
+        }
+    }
+
+    /// <summary>Takes units out of the camp. Its entries are read as <see cref="CampEntry"/> writes them.</summary>
+    private static void CutCamp(SaveContext save, EditPlan plan, FieldSpan camp, IReadOnlySet<int> leaving)
+    {
+        int cut = 0;
+        foreach (BackRef mention in save.Graph.Walk.BackRefs.Where(b => leaving.Contains(b.Uid) && camp.Range.Contains(b.At)))
+        {
+            if (save.Body[mention.At - 2] != 2 || save.Body[mention.At - 1] != 1)
+            {
+                continue; // named by something else in the camp
+            }
+
+            int end = mention.At + mention.Length;
+            for (int i = 1; i < CampFields.Length; i++)
+            {
+                end += save.VarintLength(end);
+            }
+
+            plan.Add(new Splice(mention.At - 2, end - mention.At + 2, []));
+            cut++;
+        }
+
+        if (cut > 0)
+        {
+            plan.Add(new Splice(camp.Start, save.VarintLength(camp.Start), EditPlan.WInt(((List<object?>)camp.Value!).Count - cut + 1)));
+        }
     }
 
     private static byte[] UnitBytes(NewUnit n)

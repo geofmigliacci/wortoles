@@ -34,8 +34,8 @@ public sealed class Campaign
 
     public PartyWallet Wallet { get; }
 
-    /// <summary>Why this save cannot be given a new fighter; null when it can.</summary>
-    public string? WhyNotAddFighter { get; internal set; } = "This save has no party to add a fighter to.";
+    /// <summary>Why fighters cannot be added to or removed from this save; null when they can.</summary>
+    public string? WhyNotChangeParty { get; internal set; } = "This save has no party.";
 
     internal GameCatalog Catalog { get; }
 
@@ -55,14 +55,36 @@ public sealed class Campaign
             throw new ArgumentException($"{unitClass.Id} cannot join the party.", nameof(unitClass));
         }
 
-        if (WhyNotAddFighter is not null)
+        if (WhyNotChangeParty is not null)
         {
-            throw new NotSupportedException(WhyNotAddFighter);
+            throw new NotSupportedException(WhyNotChangeParty);
         }
 
         Unit unit = Unit.Create(this, unitClass, name.Trim(), woman, Units[0].TraitRefusal);
         Units = [.. Units, unit];
         return unit;
+    }
+
+    /// <summary>Why <paramref name="unit"/> cannot be removed from the party; null when it can.</summary>
+    public string? WhyNotRemove(Unit unit)
+    {
+        Unit[] others = [.. Units.Where(u => u.InParty && u != unit)];
+        return WhyNotChangeParty
+            ?? (!unit.InParty || !Units.Contains(unit) ? $"{unit.Name} is not in the party."
+            : others.All(u => u.UnitClass is not { } c || Catalog.WeaponClassOf(c) is null) ? "The party needs at least one fighter who is not an animal."
+            : others.FirstOrDefault(u => u.MountUid == unit.Uid) is { } rider ? $"{rider.Name} rides {unit.Name}. Give {rider.Name} another mount in Wartales first."
+            : null);
+    }
+
+    /// <summary>Takes a fighter or an animal out of the party for good, with what it wears.</summary>
+    public void RemoveFighter(Unit unit)
+    {
+        if (WhyNotRemove(unit) is { } why)
+        {
+            throw new NotSupportedException(why);
+        }
+
+        Units = [.. Units.Where(u => u != unit)];
     }
 
     /// <summary>The uid for a new object; the one place they are handed out.</summary>

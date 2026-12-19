@@ -42,6 +42,7 @@ internal sealed class UnitMapper : ISaveMapper
                 Name = o.Get<string>("name"),
                 Class = o.Get<string>("overrideUnitClass"),
                 InParty = party.Contains(o.Uid),
+                MountUid = ClassData(graph, o).Select(d => graph.Follow(graph.Follow(d, "horseman"), "mount")?.Uid).FirstOrDefault(m => m is not null),
                 Stored = stored,
                 TraitRefusal = refusal,
             };
@@ -65,7 +66,7 @@ internal sealed class UnitMapper : ISaveMapper
         }
 
         campaign.Units = units;
-        campaign.WhyNotAddFighter = UnitRecords.Refusal(save);
+        campaign.WhyNotChangeParty = UnitRecords.Refusal(save);
     }
 
     public ObjectDelta Write(SaveContext save, Campaign campaign, EditPlan plan)

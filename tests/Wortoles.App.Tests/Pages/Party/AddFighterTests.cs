@@ -50,6 +50,26 @@ public class AddFighterTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task RemoveFighter_AsksFirst_ThenSelectsTheNextOne_AndSaves()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        string[] names = [.. vm.Party.VisibleUnits.Select(u => u.Display)];
+        vm.Party.SelectedUnit = vm.Party.VisibleUnits.ElementAt(1);
+
+        await vm.Party.RemoveFighterCommand.ExecuteAsync(null); // the dialog answers no
+        vm.IsDirty.Should().BeFalse();
+
+        Dialogs.ConfirmRemoveFighterAsync(names[1]).Returns(true);
+        await vm.Party.RemoveFighterCommand.ExecuteAsync(null);
+        vm.IsDirty.Should().BeTrue();
+        vm.Party.SelectedUnit!.Display.Should().Be(names[2]);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.IsDirty.Should().BeFalse();
+        vm.Party.VisibleUnits.Select(u => u.Display).Should().Equal(names.Where((_, i) => i != 1));
+    }
+
+    [Fact]
     public void Search_FindsByNameAndByGroup()
     {
         AddFighterViewModel dialog = new(TestGame.Data, Icons);

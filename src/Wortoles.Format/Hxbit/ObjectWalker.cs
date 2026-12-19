@@ -86,16 +86,17 @@ public sealed class ObjectWalker : IObjectWalker
                 return null;
             }
 
+            bool known = byName.TryGetValue(declared, out ClassSchema? d) && d.IsFinal;
             if (seen.Contains(uid))
             {
-                backRefs.Add(new BackRef(uid, beg, r.Pos - beg));
+                backRefs.Add(new BackRef(uid, beg, r.Pos - beg, known ? ClassKey.None : ClassKey.Hash));
                 return new Ref(uid);
             }
 
             ClassSchema c;
-            if (byName.TryGetValue(declared, out ClassSchema? d) && d.IsFinal)
+            if (known)
             {
-                c = d;
+                c = d!;
             }
             else
             {
@@ -119,7 +120,7 @@ public sealed class ObjectWalker : IObjectWalker
 
             if (seen.Contains(uid))
             {
-                backRefs.Add(new BackRef(uid, beg, r.Pos - beg));
+                backRefs.Add(new BackRef(uid, beg, r.Pos - beg, ClassKey.Index));
                 return new Ref(uid);
             }
 

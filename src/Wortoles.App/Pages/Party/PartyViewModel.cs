@@ -74,7 +74,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
             return;
         }
 
-        if (party.WhyNotAddFighter is { } why)
+        if (party.WhyNotChangeParty is { } why)
         {
             Failed?.Invoke(why);
             return;
@@ -91,6 +91,33 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         Units.Add(row);
         UnitsChanged();
         SelectedUnit = row;
+        EditsChanged?.Invoke();
+    }
+
+    [RelayCommand]
+    private async Task RemoveFighterAsync()
+    {
+        if (campaign is not { } party || SelectedUnit is not { } row)
+        {
+            return;
+        }
+
+        if (party.WhyNotRemove(row.Unit) is { } why)
+        {
+            Failed?.Invoke(why);
+            return;
+        }
+
+        if (!await dialogs.ConfirmRemoveFighterAsync(row.Display) || party != campaign) // another save was opened meanwhile
+        {
+            return;
+        }
+
+        int place = VisibleUnits.ToList().IndexOf(row);
+        party.RemoveFighter(row.Unit);
+        Units.Remove(row);
+        UnitsChanged();
+        SelectedUnit = VisibleUnits.ElementAtOrDefault(place) ?? VisibleUnits.LastOrDefault();
         EditsChanged?.Invoke();
     }
 

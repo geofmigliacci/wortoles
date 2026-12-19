@@ -79,6 +79,23 @@ public sealed class DialogService : IDialogService
         return await ShowPickerAsync("Add fighter", view, dialog);
     }
 
+    public async Task<bool> ConfirmRemoveFighterAsync(string name)
+    {
+        FAContentDialog dialog = new()
+        {
+            Title = $"Remove {name}?",
+            Content = new TextBlock
+            {
+                Text = $"{name} leaves the party with everything they wear. To keep the equipment, take it off in Wartales first. The save file only changes when you save.",
+                TextWrapping = TextWrapping.Wrap,
+            },
+            PrimaryButtonText = "Remove",
+            CloseButtonText = "Cancel",
+            DefaultButton = FAContentDialogButton.Close,
+        };
+        return await dialog.ShowAsync(Owner) == FAContentDialogResult.Primary;
+    }
+
     public async Task<string?> BrowseSaveAsync()
     {
         if (Owner is not { } owner)

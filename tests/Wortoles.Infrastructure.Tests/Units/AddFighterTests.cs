@@ -121,7 +121,7 @@ public class AddFighterTests
         plan.Set(prefs, [4, 1, .. EditPlan.WList(leftIsFirst ? [record, .. others] : [.. others, record])]); // mapGoals is empty
         file.Body = plan.Apply(file.Body);
         SaveDocument doc = Fixtures.Load(file);
-        doc.Campaign.WhyNotAddFighter.Should().BeNull();
+        doc.Campaign.WhyNotChangeParty.Should().BeNull();
 
         Add(doc, "Bear");
         Add(doc, "Hunter");

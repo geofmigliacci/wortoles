@@ -44,7 +44,7 @@ public sealed class SaveDocument
         {
             try
             {
-                return Plan(save).Plan.Edits.Count > 0;
+                return Plan(save).Plan.Edits.Count > 0 || UnitRecords.Leaving(save, Campaign).Count > 0;
             }
             catch (Exception e) when (e is NotSupportedException or InvalidDataException)
             {
@@ -60,7 +60,16 @@ public sealed class SaveDocument
         byte[] body = plan.Apply(File.Body);
         SaveContext written = new(body, walker);
         ObjectCheck.Verify(save.Graph.Walk, written.Graph.Walk, plan, deltas);
-        if (Plan(written).Plan.Edits.Count > 0)
+        if (UnitRecords.Leaving(written, Campaign) is { Count: > 0 } leaving) // after the other edits: it can move any object
+        {
+            EditPlan cuts = UnitRecords.Remove(written, leaving);
+            SaveContext full = written;
+            body = Relinker.Apply(body, full.Graph.Walk, cuts);
+            written = new SaveContext(body, walker);
+            ObjectCheck.VerifyCut(full.Graph.Walk, written.Graph.Walk, cuts);
+        }
+
+        if (Plan(written).Plan.Edits.Count > 0 || UnitRecords.Leaving(written, Campaign).Count > 0)
         {
             throw new InvalidDataException("Verify: the written save does not read back as edited.");
         }

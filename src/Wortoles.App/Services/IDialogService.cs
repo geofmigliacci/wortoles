@@ -22,6 +22,9 @@ public interface IDialogService
     /// <summary>Shows the add-fighter dialog; true when the user confirmed.</summary>
     Task<bool> PickFighterAsync(AddFighterViewModel dialog);
 
+    /// <summary>Asks before a fighter is removed from the party; true when the user confirmed.</summary>
+    Task<bool> ConfirmRemoveFighterAsync(string name);
+
     /// <summary>Asks for a save file; null when cancelled.</summary>
     Task<string?> BrowseSaveAsync();
 
