@@ -9,6 +9,6 @@ public sealed record Trait(string Id, string Name, string? Description, int MaxL
     public string? DescriptionAt(int level)
     {
         IReadOnlyDictionary<string, double>? atLevel = LevelVars is { Count: > 0 } v ? v[Math.Clamp(level - 1, 0, v.Count - 1)] : null;
-        return GameText.PlainText(GameText.Fill(Description, k => atLevel?.GetValueOrDefault(k, double.NaN) is { } n && !double.IsNaN(n) ? n : Vars?.GetValueOrDefault(k), NoAttributes));
+        return GameText.PlainText(GameText.Fill(Description, k => GameText.NumbersOf(atLevel)(k) ?? GameText.NumbersOf(Vars)(k), NoAttributes));
     }
 }

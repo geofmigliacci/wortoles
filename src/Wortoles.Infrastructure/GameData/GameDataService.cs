@@ -14,6 +14,16 @@ namespace Wortoles.Infrastructure.GameData;
 
 public sealed class GameDataService(ISaveLocator locator) : IGameData
 {
+    private static readonly Dictionary<string, string> IconWords = new(StringComparer.Ordinal)
+    {
+        ["ap"] = "Valour Points",
+        ["apt"] = "Temporary Valour Points",
+        ["happy"] = "Happiness",
+        ["food"] = "food",
+        ["gold"] = "Krowns",
+        ["TavernPrestige"] = "Prestige",
+    };
+
     private static readonly string[] WayIds = WayRules.Ids;
     private readonly object gate = new();
     private PakArchive? res;
@@ -226,6 +236,24 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
                 AddNumbers(vars, v);
             }
 
+            if (pr.ValueKind == JsonValueKind.Object)
+            {
+                AddAttributes(vars, pr);
+                foreach (JsonElement bonus in pr.TryGetProperty("bonuses", out JsonElement bonuses) && bonuses.ValueKind == JsonValueKind.Array ? bonuses.EnumerateArray().ToList() : [])
+                {
+                    if (Text(bonus, "bonus") is { } bonusId)
+                    {
+                        vars.TryAdd(bonusId, Num(bonus, "value"));
+                    }
+                }
+            }
+
+            if (line.TryGetProperty("range", out JsonElement range) && range.ValueKind == JsonValueKind.Object)
+            {
+                vars["DIST"] = Num(range, "baseDistance");
+                vars["RADIUS"] = Num(range, "radius");
+            }
+
             string name = line.TryGetProperty("name", out JsonElement n) && n.GetString() is { Length: > 0 } nm ? nm : skillId;
             string? desc = line.TryGetProperty("desc", out JsonElement d) ? Clean(d.GetString()) : null;
             IconRef? icon = line.TryGetProperty("icon", out JsonElement ic) ? ParseIcon(ic) : null;
@@ -260,7 +288,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
                 if (skills.TryGetValue(e.Name.LocalName, out Skill? sk))
                 {
                     string? desc = Clean(TextWithBreaks(e.Element("desc"))) ?? sk.Description;
-                    skills[sk.Id] = sk with { Name = Clean(e.Element("name")?.Value) ?? sk.Name, Description = GameText.Fill(desc, k => sk.Vars?.GetValueOrDefault(k), names) };
+                    skills[sk.Id] = sk with { Name = GameText.Fill(Clean(e.Element("name")?.Value), _ => null, names) ?? sk.Name, Description = GameText.Fill(desc, GameText.NumbersOf(sk.Vars), names) };
                 }
             }
 
@@ -293,10 +321,13 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             IsFixed = Flag(a, "noScaling"),
         };
 
+        Dictionary<string, double> values = Lines(doc, "item").Where(l => Text(l, "id") is not null && l.TryGetProperty("props", out JsonElement p) && p.ValueKind == JsonValueKind.Object)
+            .ToDictionary(l => Text(l, "id")!, l => Num(l.GetProperty("props"), "value"), StringComparer.Ordinal);
         foreach (Item item in items.Values.ToList())
         {
             items[item.Kind] = item with
             {
+                Description = GameText.PlainText(GameText.Fill(item.Description, k => k == "value" && values.GetValueOrDefault(item.Kind) is > 0 and double v ? v : null, english)),
                 Stats = [.. (item.Stats ?? []).Select(Describe)],
                 TypeName = item.TypeName is null ? null : types.GetValueOrDefault(item.TypeName),
                 Skill = item.SkillId is null ? null : skills.GetValueOrDefault(item.SkillId),
@@ -613,7 +644,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             {
                 if (traits.TryGetValue(e.Name.LocalName, out Trait? def))
                 {
-                    traits[def.Id] = def with { Name = Clean(e.Element("name")?.Value) ?? def.Name, Description = GameText.Fill(Clean(e.Element("desc")?.Value) ?? def.Description, k => def.LevelVars is null ? def.Vars?.GetValueOrDefault(k) : null, attrs) };
+                    traits[def.Id] = def with { Name = Clean(e.Element("name")?.Value) ?? def.Name, Description = GameText.Fill(Clean(e.Element("desc")?.Value) ?? def.Description, GameText.NumbersOf(def.LevelVars is null ? def.Vars : null), attrs) };
                 }
             }
         }
@@ -714,13 +745,14 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             if (Text(line, "id") is { } id && line.TryGetProperty("props", out JsonElement props) && props.ValueKind == JsonValueKind.Object)
             {
                 AddNumbers(numbers[id] = [], props);
+                AddAttributes(numbers[id], line);
                 icons[id] = line.TryGetProperty("icon", out JsonElement icon) ? ParseIcon(icon) : null;
             }
         }
 
         Dictionary<string, XElement> statuses = Sheet(xml, "status").ToDictionary(e => e.Name.LocalName, StringComparer.Ordinal);
         SkillNote? Note(XElement? e) => e is not null && Clean(e.Element("name")?.Value ?? e.Element("text")?.Value) is { } name && Clean(TextWithBreaks(e.Element("desc"))) is { } desc
-            ? new SkillNote(name, GameText.PlainText(GameText.Fill(desc, k => numbers.GetValueOrDefault(e.Name.LocalName)?.GetValueOrDefault(k), names))!, icons.GetValueOrDefault(e.Name.LocalName))
+            ? new SkillNote(GameText.Fill(name, _ => null, names)!, GameText.PlainText(GameText.Fill(desc, GameText.NumbersOf(numbers.GetValueOrDefault(e.Name.LocalName)), names))!, icons.GetValueOrDefault(e.Name.LocalName))
             : null;
         SkillNote? vigilance = Note(Sheet(xml, "icon").FirstOrDefault(e => e.Name.LocalName == "Vigilance"));
 
@@ -754,6 +786,23 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         }
     }
 
+    /// <summary>The attribute changes a text calls <c>[ATTR_0]</c>, <c>[ATTR_1]</c>... (<c>[ATTR]</c> is the first). The text itself says whether they go up or down.</summary>
+    private static void AddAttributes(Dictionary<string, double> numbers, JsonElement row)
+    {
+        if (!row.TryGetProperty("attributes", out JsonElement attributes) || attributes.ValueKind != JsonValueKind.Array)
+        {
+            return;
+        }
+
+        foreach ((int i, JsonElement attribute) in attributes.EnumerateArray().Index())
+        {
+            double value = Math.Abs(Num(attribute, "value"));
+            numbers[$"ATTR_{i}"] = value;
+            numbers[$"ATTR_{i}_stack"] = value; // what one application gives
+            numbers.TryAdd("ATTR", value);
+        }
+    }
+
     private static IEnumerable<XElement> Sheet(XDocument? xml, string name) =>
         xml?.Descendants("sheet").FirstOrDefault(s => (string?)s.Attribute("name") == name)?.Elements() ?? [];
 
@@ -765,19 +814,38 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         {
             foreach (XElement e in xml.Descendants("sheet").FirstOrDefault(x => (string?)x.Attribute("name") == sheet)?.Elements() ?? [])
             {
-                if (Clean(e.Element(field)?.Value) is { } n)
+                if (Clean(e.Element(field)?.Value) is { } n && n != $"[{e.Name.LocalName}]")
                 {
                     names.TryAdd(e.Name.LocalName, n);
                 }
             }
         }
 
+        // A name can be built on another one, as "[OilBrave] Concentrate".
+        foreach ((string id, string name) in names.Where(n => n.Value.Contains('[', StringComparison.Ordinal)).ToList())
+        {
+            names[id] = GameText.Fill(name, _ => null, names)!;
+        }
+
         return names;
+    }
+
+    /// <summary>The game draws some words as an icon, "gain (icon) 1": they are written out, unless the text says them itself right after.</summary>
+    private static string NameIcons(string text)
+    {
+        text = Regex.Replace(text, @"<(ap|apt|happy|food|gold|TavernPrestige)>(.*?)</\1>(?!\s*(?:\w+\s+)?\[?(?:Valour|ActionPoint|Happiness|food))", m =>
+        {
+            string amount = m.Groups[2].Value.Trim();
+            bool isNumber = !Regex.Replace(amount, "<[^>]+>|::.*?::", string.Empty).Any(char.IsLetter);
+            return isNumber ? $"{amount} {IconWords[m.Groups[1].Value]}".TrimStart() : amount;
+        });
+        text = Regex.Replace(text, @"<img src=""/?(?:icon|item)/(\w+)""/>\s*(::\w+::|\d+)(?!\s*(?:[\[A-Z-]|patrons))", "$2 [$1]");
+        return Regex.Replace(text, @"<(item|skill)>(\w+)</\1>", "[$2]");
     }
 
     private static string? Clean(string? text)
     {
-        string? plain = text is null ? null : Regex.Replace(text, "<[^>]+>", string.Empty).Trim();
+        string? plain = text is null ? null : Regex.Replace(NameIcons(text), @"\s*<extra>.*?</extra>|<[^>]+>", string.Empty, RegexOptions.Singleline).Trim(); // extra: the damage the game works out in a fight
         return string.IsNullOrEmpty(plain) ? null : plain;
     }
 

@@ -5,7 +5,7 @@ namespace Wortoles.Domain.GameData;
 
 public static partial class GameText
 {
-    /// <summary>Game text for a tooltip: leftover <c>::value::</c> tokens become X, <c>[DMG]</c>-style markers lose their brackets, the "(Current: N)" tail is dropped.</summary>
+    /// <summary>Game text for a tooltip: leftover <c>::value::</c> tokens become X, <c>[DMG]</c>-style markers lose their brackets, what only a fight decides, "(maximum 50%, currently N)", is dropped.</summary>
     public static string? PlainText(string? text)
     {
         if (text is null)
@@ -23,7 +23,7 @@ public static partial class GameText
         Fill(text, k => k == "value" ? value : null, names);
 
     /// <summary>
-    /// Fills <c>::name::</c> from <paramref name="number"/> (<c>percent</c> and <c>percent_value</c> look up <c>value</c> and add %) and <c>[Tag]</c> from <paramref name="names"/>.
+    /// Fills <c>::name::</c> from <paramref name="number"/> (<c>percent</c> and <c>percent_value</c> look up <c>value</c> and add %, <c>percent_value2</c> looks up <c>value2</c>) and <c>[Tag]</c> from <paramref name="names"/>, else from <paramref name="number"/>.
     /// Tokens without a known source stay as written, except the two the game decides per unit (<c>werewolfKind</c>, <c>target</c>).
     /// </summary>
     public static string? Fill(string? text, Func<string, double?> number, IReadOnlyDictionary<string, string> names)
@@ -38,8 +38,8 @@ public static partial class GameText
         {
             string token = m.Groups[1].Value;
             string[] args = m.Groups[2].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-            bool percent = token is "percent" or "percent_value" || args.Contains("%");
-            string key = token == "levelAttribute" && args.Length > 0 ? "attr:" + args[0] : token is "percent" or "percent_value" ? "value" : token;
+            bool percent = token == "percent" || token.StartsWith("percent_", StringComparison.Ordinal) || args.Contains("%");
+            string key = token == "levelAttribute" && args.Length > 0 ? "attr:" + args[0] : token == "percent" ? "value" : token.StartsWith("percent_", StringComparison.Ordinal) ? token["percent_".Length..] : token;
             if (token == "levelAttribute" && args.Length == 0 || number(key) is not { } v)
             {
                 return m.Value;
@@ -49,13 +49,18 @@ public static partial class GameText
             string n = (args.Contains("s") && v >= 0 ? "+" : string.Empty) + v.ToString("0.##", CultureInfo.InvariantCulture);
             return percent ? n + "%" : n;
         });
-        return Regex.Replace(text, @"\[(\w+)\]", m => names.TryGetValue(m.Groups[1].Value, out string? name) ? name : m.Value);
+        text = Regex.Replace(text, @"\[(\w+)\]", m => names.TryGetValue(m.Groups[1].Value, out string? name) ? name
+            : number(m.Groups[1].Value)?.ToString("0.##", CultureInfo.InvariantCulture) ?? m.Value);
+        return Regex.Replace(text, @"(?<![\d.,])1 ((?:\w+ )?)(Valour Point|Krown)s\b", "1 $1$2");
     }
+
+    /// <summary>A lookup that knows when a number is missing, which <c>GetValueOrDefault</c> would show as 0.</summary>
+    public static Func<string, double?> NumbersOf(IReadOnlyDictionary<string, double>? vars) => k => vars is not null && vars.TryGetValue(k, out double v) ? v : null;
 
     [GeneratedRegex(@"::\w+::")]
     private static partial Regex Value();
 
-    [GeneratedRegex(@"\s*\(Current:[^)]*\)")]
+    [GeneratedRegex(@"\s*\([^()]*\b[Cc]urrent(?:ly)?\b[^()]*\)")]
     private static partial Regex Current();
 
     [GeneratedRegex(@"\[(\w+)\]")]

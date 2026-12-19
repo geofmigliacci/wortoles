@@ -117,6 +117,27 @@ public sealed class GameDataTests : IDisposable
         data.FindClass("Brute")!.BaseAttributes.Should().ContainKey("Strength");
     }
 
+    [Theory]
+    [InlineData("BraveVictory", "Every time this unit kills an enemy, you gain 1 Temporary Valour Point.")] // an icon stands for the words
+    [InlineData("ArenaGritBonusOnKill", "The death of an enemy generates ")]
+    [InlineData("AnimAccFriendship", "The animal wearing it generates ")]
+    [InlineData("SteelAndHoof", "Hoof Strike")] // a skill named by its id
+    [InlineData("FugitiveDaggerBandits", "to the nearest 3 enemies within 4 metres")] // the range
+    public async Task Snapshot_SkillTextsSayWhatTheGameDraws(string id, string expected)
+    {
+        string text = GameText.PlainText((await TestGame.LoadAsync()).FindSkill(id)!.Description)!;
+        text.Should().Contain(expected).And.NotContain("Happiness Happiness").And.NotContain("Points Valour");
+    }
+
+    [Fact]
+    public async Task Snapshot_EffectsAndOilsHaveTheirNumbersAndNames()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+        data.Skills.SelectMany(s => s.Notes).Should().NotContain(n => n.Description.Contains("ATTR_") || n.Description.Contains("0%)"));
+        data.Skills.Should().NotContain(s => s.Name.StartsWith("OilProc", StringComparison.Ordinal) && s.Name != s.Id, "only a skill without a name shows its id");
+        data.FindSkill("BeltAccOilProcPoison")!.Name.Should().Be("Poisonous Oil I Concentrate");
+    }
+
     [Fact]
     public async Task Snapshot_RecipeItemsAreNamedAfterWhatTheyTeach()
     {

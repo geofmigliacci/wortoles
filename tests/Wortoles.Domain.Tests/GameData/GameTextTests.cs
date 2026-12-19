@@ -22,6 +22,7 @@ public class GameTextTests
     {
         GameText.PlainText("Deals [DMG] to the target. (Current: 0)").Should().Be("Deals damage to the target.");
         GameText.PlainText("Up by ::value::, [Burning] too").Should().Be("Up by X, Burning too");
+        GameText.PlainText("Stackable (maximum ::max::%, currently ::value_stack::%).").Should().Be("Stackable.");
         GameText.PlainText(null).Should().BeNull();
     }
 }
