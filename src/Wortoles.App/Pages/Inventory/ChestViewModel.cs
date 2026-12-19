@@ -90,13 +90,14 @@ public partial class ChestViewModel(IItemIconProvider icons, IDialogService dial
         return Task.CompletedTask;
     }
 
-    public object? CaptureView() => SelectedPlayer?.PlayerUid;
+    public object? CaptureView() => SelectedPlayer is { } p ? (p.PlayerUid, SelectedTile?.Item.ItemUid) : null;
 
     public void RestoreView(object? state)
     {
-        if (state is int uid && Players.FirstOrDefault(p => p.PlayerUid == uid) is { } player)
+        if (state is (int player, var item) && Players.FirstOrDefault(p => p.PlayerUid == player) is { } same)
         {
-            SelectedPlayer = player;
+            SelectedPlayer = same;
+            SelectedTile = item is int uid ? Tiles.FirstOrDefault(t => t.Item.ItemUid == uid) : null;
         }
     }
 

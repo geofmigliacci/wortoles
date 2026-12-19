@@ -299,6 +299,27 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task Save_KeepsTheSelectedItem_OfTheShownPlayer_EvenANewOne()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        vm.Chest.SelectedPlayer = vm.Chest.Players[1];
+        ChestTileRow old = vm.Chest.Tiles[1];
+        vm.Chest.SelectedTile = old;
+        AddGold(vm);
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Chest.SelectedTile!.Item.ItemUid.Should().Be(old.Item.ItemUid);
+        vm.Chest.Tiles.Should().Contain(vm.Chest.SelectedTile).And.NotContain(old, "the save was re-read");
+
+        Pick("TestArmor");
+        await vm.Chest.AddCommand.ExecuteAsync(null);
+        ChestTileRow added = vm.Chest.Tiles.Single(t => t.IsNew);
+        vm.Chest.SelectedTile = added;
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Chest.SelectedTile!.Item.ItemUid.Should().Be(added.Item.ItemUid);
+        vm.Chest.SelectedTile.Item.Kind.Should().Be("TestArmor");
+    }
+
+    [Fact]
     public async Task Add_Cancelled_OrOfAnItemThatCannotBePlaced_ChangesNothing()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
