@@ -47,6 +47,19 @@ public class ChestTests
     }
 
     [Fact]
+    public void Add_EveryAnimalCollar_RoundTrips()
+    {
+        Item[] collars = [.. TestGame.Data.Items.Where(i => i.Type == "CollarAccessory")];
+        collars.Should().Contain(i => i.Name == "Beast Collar").And.OnlyContain(i => i.CanBeAdded && !i.IsGear);
+        SaveDocument doc = Fixtures.Open(Fixtures.ThreePlayers);
+
+        int[] added = [.. collars.Select(c => doc.Campaign.Host.Chest!.Add(c, 1).ItemUid)];
+
+        Fixtures.RoundTrip(doc).Campaign.Host.Chest!.Items.Where(i => added.Contains(i.ItemUid)).Select(i => i.Kind)
+            .Should().BeEquivalentTo(collars.Select(c => c.Kind));
+    }
+
+    [Fact]
     public void Move_PastTheEndOfTheArray_GrowsIt()
     {
         using TempSave save = new(Fixtures.ThreePlayers);

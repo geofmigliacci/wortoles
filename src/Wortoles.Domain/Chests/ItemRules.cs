@@ -53,7 +53,7 @@ public static class ItemRules
             m[t] = ItemCategory.Helmet;
         }
 
-        foreach (string t in ("A2Fuel Alcohol AnimalAccessory ArmorLayer BackPackAccessory BeltAccessory BigAntiquity Codex Component "
+        foreach (string t in ("A2Fuel Alcohol ArmorLayer BackPackAccessory BeltAccessory BigAntiquity Codex CollarAccessory Component "
             + "Consumable CookedFish CookedMeal CookedMeat Dessert DriedFish DriedMeat Feast Fish Flowers Food FreshwaterFish Fruits "
             + "Injection LeftHand Luxuries Map Meat Miscellaneous Oil Other Plants Recipe Remedy SeaFish SkillManual SmallAntiquity "
             + "Specialty Tisane TrackMap TradeGoods Trinket Vegetables").Split(' '))
