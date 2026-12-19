@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
 
 using Wortoles.Domain;
 using Wortoles.Domain.GameData;
@@ -9,8 +10,7 @@ using Wortoles.Infrastructure.GameData;
 namespace Wortoles.App.Services;
 
 /// <summary>
-/// Cuts item icons out of the game's PNG atlases and keeps them in memory. <see cref="PreloadAsync"/> decodes every atlas once, off the UI thread, when a save opens;
-/// <see cref="GetIcon(string, IconRef?)"/> then only crops a tile (and decodes the atlas itself if it was never preloaded). It creates a thread-affine <see cref="CroppedBitmap"/>, so it runs on the UI thread.
+/// Copies item icons out of the game's PNG atlases. An atlas is decoded, cut and released: kept whole, they are 250 MB of mostly unused pixels.
 /// </summary>
 public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
 {
@@ -18,34 +18,17 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
     private const string RarityStrip = "ui/elements/RarityBackground.png";
 
     private readonly object gate = new();
-    private readonly Dictionary<string, Bitmap?> atlases = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, IImage?> tiles = new(StringComparer.Ordinal);
+    private readonly Dictionary<IconRef, IImage?> tiles = [];
+    private IImage?[]? rarities;
 
-    public async Task PreloadAsync(GameCatalog catalog)
-    {
-        string[] files = [.. catalog.Items.Select(i => i.Icon)
-            .Concat(catalog.Classes.SelectMany(c => c.Skills).Select(s => catalog.FindSkill(s.Skill)?.Icon))
-            .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
-            .OfType<IconRef>()
-            .Select(i => i.File)
-            .Append(RarityStrip)
-            .Distinct()];
-        await Task.Run(() =>
-        {
-            foreach (string file in files)
-            {
-                lock (gate)
-                {
-                    Atlas(file);
-                }
-            }
-        });
-    }
+    public Task PreloadAsync(GameCatalog catalog) => Task.Run(() => Cut(catalog.Items.Select(i => i.Icon)
+        .Concat(catalog.Skills.Select(s => s.Icon))
+        .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
+        .OfType<IconRef>()));
 
-    public IImage? GetIcon(Item def) => GetIcon(def.Kind, def.Icon);
+    public IImage? GetIcon(Item def) => GetIcon(def.Icon);
 
-    /// <summary>The tile of <paramref name="icon"/>, cached under <paramref name="key"/> (an item kind, or any other unique name).</summary>
-    public IImage? GetIcon(string key, IconRef? icon)
+    public IImage? GetIcon(IconRef? icon)
     {
         if (icon is null)
         {
@@ -54,20 +37,8 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
 
         lock (gate)
         {
-            if (tiles.TryGetValue(key, out IImage? cached))
-            {
-                return cached;
-            }
-
-            Bitmap? atlas = Atlas(icon.File);
-            IImage? tile = null;
-            if (atlas is not null && icon.X + icon.Width <= atlas.PixelSize.Width && icon.Y + icon.Height <= atlas.PixelSize.Height)
-            {
-                tile = new CroppedBitmap(atlas, new PixelRect(icon.X, icon.Y, icon.Width, icon.Height));
-            }
-
-            tiles[key] = tile;
-            return tile;
+            Cut([icon]);
+            return tiles[icon];
         }
     }
 
@@ -80,31 +51,68 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
 
         lock (gate)
         {
-            if (Atlas(RarityStrip) is not { } strip)
+            if (rarities is null)
             {
-                return null;
+                using Bitmap? strip = Decode(RarityStrip);
+                int width = (strip?.PixelSize.Width ?? 0) / 3;
+                rarities = [.. Enumerable.Range(0, 3).Select(i => strip is null ? null : Copy(strip, new PixelRect(i * width, 0, width, strip.PixelSize.Height)))];
             }
 
-            int width = strip.PixelSize.Width / 3;
-            return GetIcon("rarity:" + rarity, new IconRef(RarityStrip, (rarity - 1) * width, 0, width, strip.PixelSize.Height));
+            return rarities[rarity - 1];
         }
     }
 
-    private Bitmap? Atlas(string file)
+    private static Bitmap? Copy(Bitmap atlas, PixelRect area)
     {
-        if (atlases.TryGetValue(file, out Bitmap? bmp))
+        if (area.Width <= 0 || area.Height <= 0 || !new PixelRect(atlas.PixelSize).Contains(area))
         {
-            return bmp;
+            return null;
         }
 
-        byte[]? png = data.ReadAtlas(file);
-        if (png is not null)
+        using WriteableBitmap tile = new(area.Size, atlas.Dpi, atlas.Format, atlas.AlphaFormat);
+        using ILockedFramebuffer pixels = tile.Lock();
+        atlas.CopyPixels(area, pixels.Address, pixels.RowBytes * area.Height, pixels.RowBytes);
+        return new Bitmap(pixels.Format, atlas.AlphaFormat ?? AlphaFormat.Premul, pixels.Address, area.Size, atlas.Dpi, pixels.RowBytes); // a WriteableBitmap cannot be scaled
+    }
+
+    /// <summary>The atlases draw 96 px per chest cell and the pages show at most 64: the smaller copy takes less than half the memory.</summary>
+    private static Bitmap? Shrink(Bitmap? tile)
+    {
+        if (tile is null || tile.PixelSize.Width < 96)
         {
-            using MemoryStream ms = new(png);
-            bmp = new Bitmap(ms);
+            return tile;
         }
 
-        atlases[file] = bmp;
-        return bmp;
+        using (tile)
+        {
+            return tile.CreateScaledBitmap(new PixelSize(tile.PixelSize.Width * 2 / 3, tile.PixelSize.Height * 2 / 3), BitmapInterpolationMode.HighQuality);
+        }
+    }
+
+    /// <summary>Cuts the icons not cut yet, decoding each atlas once.</summary>
+    private void Cut(IEnumerable<IconRef> icons)
+    {
+        lock (gate)
+        {
+            foreach (IGrouping<string, IconRef> file in icons.Where(i => !tiles.ContainsKey(i)).Distinct().ToLookup(i => i.File))
+            {
+                using Bitmap? atlas = Decode(file.Key);
+                foreach (IconRef icon in file)
+                {
+                    tiles[icon] = atlas is null ? null : Shrink(Copy(atlas, new PixelRect(icon.X, icon.Y, icon.Width, icon.Height)));
+                }
+            }
+        }
+    }
+
+    private Bitmap? Decode(string file)
+    {
+        if (data.ReadAtlas(file) is not { } png)
+        {
+            return null;
+        }
+
+        using MemoryStream stream = new(png);
+        return new Bitmap(stream);
     }
 }

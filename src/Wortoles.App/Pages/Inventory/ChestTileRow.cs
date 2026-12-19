@@ -37,7 +37,7 @@ public sealed partial class ChestTileRow : ObservableObject
         this.layerItems = layerItems;
         this.addLayer = addLayer;
         this.edited = edited;
-        Icon = icons.GetIcon(item.Kind, item.Icon);
+        Icon = icons.GetIcon(item.Icon);
         RarityBackground = icons.GetRarityBackground(item.Rarity);
         Stats = [.. item.Stats.Select(ItemStatText.Format)];
     }

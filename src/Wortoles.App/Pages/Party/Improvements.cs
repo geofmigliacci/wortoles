@@ -13,7 +13,7 @@ public sealed partial class Improvements(SkillImprovements model, Func<IReadOnly
 
     public void Refresh()
     {
-        List<SkillTile> tiles = [.. skills().Select(d => new SkillTile(d, Toggle) { IsSelected = model.IsImproved(d.Id), Icon = icons?.GetIcon("skill:" + d.Id, d.Icon) })];
+        List<SkillTile> tiles = [.. skills().Select(d => new SkillTile(d, Toggle) { IsSelected = model.IsImproved(d.Id), Icon = icons?.GetIcon(d.Icon) })];
         Groups = tiles.Count == 0 ? [] : [new SkillGroup(0, tiles, "Improved")];
     }
 

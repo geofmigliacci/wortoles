@@ -30,12 +30,12 @@ public sealed class UnitSkills : ObservableObject
         {
             foreach (SkillTile t in Groups.SelectMany(g => g.Tiles))
             {
-                t.Icon = icons.GetIcon("skill:" + t.Skill.Id, t.Skill.Icon);
+                t.Icon = icons.GetIcon(t.Skill.Icon);
             }
 
             foreach (SpecTile s in Specs)
             {
-                s.Icon = icons.GetIcon("skill:" + s.Skill?.Id, s.Skill?.Icon);
+                s.Icon = icons.GetIcon(s.Skill?.Icon);
             }
         }
 

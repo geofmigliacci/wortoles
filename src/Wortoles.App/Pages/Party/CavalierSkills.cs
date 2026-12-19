@@ -18,7 +18,7 @@ public sealed class CavalierSkills
         Improvements = new Improvements(unit.Improvements, () => unit.Improvements.ForRider, icons, attempt);
         Show();
 
-        SkillTile Tile(Skill def) => new(def, Toggle) { Icon = icons?.GetIcon("skill:" + def.Id, def.Icon) };
+        SkillTile Tile(Skill def) => new(def, Toggle) { Icon = icons?.GetIcon(def.Icon) };
     }
 
     public IReadOnlyList<SkillGroup> Groups { get; }

@@ -108,10 +108,10 @@ public partial class WayRow : ObservableObject
     /// <summary>Sets the banner and knowledge icons; must be called on the UI thread.</summary>
     public void ApplyIcons(IItemIconProvider icons)
     {
-        Icon = icons.GetIcon("way:" + Way.Id, Way.Icon);
+        Icon = icons.GetIcon(Way.Icon);
         foreach (KnowledgeRow k in Knowledge)
         {
-            k.Icon = icons.GetIcon(k.Knowledge.Id, k.Knowledge.Icon);
+            k.Icon = icons.GetIcon(k.Knowledge.Icon);
         }
     }
 
