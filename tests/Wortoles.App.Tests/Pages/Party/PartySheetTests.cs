@@ -49,6 +49,26 @@ public sealed class PartySheetTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task Lycanthropy_IsChosenOnTheSheet_WithItsTrait_AndSaves()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
+        UnitRow wolf = vm.Party.Units.Single(u => u.InParty && u.Display == "Thierthert");
+        UnitRow other = vm.Party.Units.First(u => u.InParty && u.HasLycanthropy && u != wolf);
+        (wolf.Lycanthropy!.Form, other.Lycanthropy!.Form).Should().Be(("Werewolf", null));
+
+        other.Lycanthropy = wolf.Lycanthropy; // what a drop-down writes while it switches fighters
+        other.Lycanthropy = null;
+        vm.IsDirty.Should().BeFalse();
+        other.Lycanthropy = other.LycanthropyChoices.Single(c => c.Form == "WerewolfBear");
+        other.Traits.Should().ContainSingle(t => t.Kind == "Werewolf");
+        wolf.Traits.Single(t => t.Kind == "Werewolf").RemoveCommand.Execute(null);
+        wolf.Lycanthropy.Form.Should().BeNull();
+
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Party.Units.Where(u => u.Unit.LycanthropeForm is not null).Should().ContainSingle().Which.Display.Should().Be(other.Display);
+    }
+
+    [Fact]
     public async Task Sheet_ShowsAttributeTotals_AndEditingThemSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());

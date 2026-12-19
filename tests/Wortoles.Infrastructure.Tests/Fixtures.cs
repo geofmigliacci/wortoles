@@ -23,10 +23,16 @@ internal static partial class Fixtures
     public const string Cavalier = "v1.0.build27230233_1player.dat";
 
     /// <summary>
+    /// Steam build 27409922, one player. A lycanthrope in the party (Thierthert, a Swordsman who turns into a wolf), infected in game, with the
+    /// traits Werewolf and Carnivorous.
+    /// </summary>
+    public const string Lycanthrope = "v1.0.build27409922_1player.dat";
+
+    /// <summary>
     /// Every save. Add a new one here: theories over it assume nothing about a save's content
     /// (<c>[MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]</c>).
     /// </summary>
-    public static TheoryData<string> All => [ThreePlayers, Cavalier];
+    public static TheoryData<string> All => [ThreePlayers, Cavalier, Lycanthrope];
 
     public static string Path(string name)
     {

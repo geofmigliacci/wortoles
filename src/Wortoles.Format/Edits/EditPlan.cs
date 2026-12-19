@@ -72,10 +72,10 @@ public sealed class EditPlan
     public int Shift(int oldOffset) =>
         oldOffset + edits.Where(e => e.Offset + e.OldLength <= oldOffset).Sum(e => e.NewBytes.Length - e.OldLength);
 
-    /// <summary>Replace a byte range, dropping any smaller edit already queued inside it.</summary>
+    /// <summary>Replace a byte range, dropping any smaller edit already queued inside it. What is inserted just before the range stays.</summary>
     public void Replace(int offset, int oldLength, byte[] newBytes)
     {
-        edits.RemoveAll(e => e.Offset >= offset && e.Offset + e.OldLength <= offset + oldLength);
+        edits.RemoveAll(e => e.Offset >= offset && e.Offset + e.OldLength <= offset + oldLength && (e.Offset > offset || e.OldLength > 0));
         edits.Add(new Splice(offset, oldLength, newBytes));
     }
 }

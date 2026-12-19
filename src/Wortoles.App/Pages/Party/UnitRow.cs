@@ -35,6 +35,7 @@ public partial class UnitRow : ObservableObject
         this.report = report;
         TraitChoices = [.. traits.Where(t => !t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
         JobChoices = [.. traits.Where(t => t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
+        LycanthropyChoices = [new(null, "None"), .. unit.LycanthropeForms.Select(f => new LycanthropyChoice(f.Id, f.Name))];
         LoadTraitsAndJobs();
 
         if (unit.Skills is { } tree)
@@ -102,6 +103,24 @@ public partial class UnitRow : ObservableObject
         }
     }
 
+    /// <summary>What the fighter turns into; choosing another one also brings or takes the trait.</summary>
+    public LycanthropyChoice? Lycanthropy
+    {
+        get => LycanthropyChoices.FirstOrDefault(c => c.Form == Unit.LycanthropeForm);
+        set
+        {
+            // A drop-down that is switching units writes null, or a line of the unit it showed before.
+            if (value is null || !LycanthropyChoices.Contains(value) || value.Form == Unit.LycanthropeForm)
+            {
+                return;
+            }
+
+            _ = Try(() => Unit.SetLycanthropeForm(value.Form));
+            LoadTraitsAndJobs();
+            OnPropertyChanged();
+        }
+    }
+
     public string PaidSalaryText => Unit.PaidSalary == 0 ? "Unpaid" : $"{Unit.PaidSalary} in game";
 
     public bool HasSalary => Unit.Stored.HasFlag(UnitField.Salary);
@@ -111,6 +130,7 @@ public partial class UnitRow : ObservableObject
 
     public int MaxLevel { get; } = Unit.MaxLevel;
     public IReadOnlyList<Trait> TraitChoices { get; }
+    public IReadOnlyList<LycanthropyChoice> LycanthropyChoices { get; }
     public ObservableCollection<AttributeRow> Attributes { get; } = [];
     public ObservableCollection<TraitRow> Traits { get; } = [];
     public ObservableCollection<JobRow> Jobs { get; } = [];
@@ -118,6 +138,7 @@ public partial class UnitRow : ObservableObject
     public UnitSkills? Skills { get; }
     public CavalierSkills? Cavalier { get; }
     public bool HasAttributes => Attributes.Count > 0;
+    public bool HasLycanthropy => LycanthropyChoices.Count > 1;
     public bool HasTraitChoices => TraitChoices.Count > 0;
     public bool HasJobChoices => JobChoices.Count > 0;
 
@@ -214,6 +235,7 @@ public partial class UnitRow : ObservableObject
         TraitMessage = null;
         _ = Traits.Remove(row);
         OnPropertyChanged(nameof(PaidSalaryText));
+        OnPropertyChanged(nameof(Lycanthropy)); // it goes with its trait
         Edited?.Invoke();
     }
 

@@ -7,6 +7,8 @@ public static class SaveClasses
     public const string Unit = "st.Unit";
     public const string UnitTrait = "st.UnitTrait";
     public const string UnitClassesData = "st.unit.UnitClassesData";
+    public const string LycanthropeData = "st.unit.UnitClassDataWerewolf";
+    public const string Status = "st.Status";
     public const string GameState = "st.GameState";
     public const string Player = "ent.Player";
 

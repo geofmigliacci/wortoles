@@ -5,6 +5,8 @@ namespace Wortoles.Domain;
 /// <summary>What the game defines, whatever any save holds: the items, traits, classes, Ways and recipes to find and choose from. It only answers lookups.</summary>
 public sealed class GameCatalog
 {
+    private static readonly string[] LycanthropeClasses = ["Werewolf", "WerewolfBear"];
+
     private readonly Dictionary<string, Item> items = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Trait> traits = new(StringComparer.Ordinal);
     private readonly Dictionary<string, UnitClass> classes = new(StringComparer.Ordinal);
@@ -81,6 +83,9 @@ public sealed class GameCatalog
     /// <summary>The weapon class that <paramref name="unitClass"/> is or specializes; null for an animal.</summary>
     public UnitClass? WeaponClassOf(UnitClass unitClass) =>
         unitClass.WeaponType is null ? null : classes.Values.FirstOrDefault(c => c.IsWeaponClass && c.WeaponType == unitClass.WeaponType);
+
+    /// <summary>What a lycanthrope can turn into: the wolf and the bear.</summary>
+    public IReadOnlyList<UnitClass> LycanthropeForms => [.. LycanthropeClasses.Select(FindClass).OfType<UnitClass>()];
 
     public Goal? FindGoal(string id) => goals.GetValueOrDefault(id);
 

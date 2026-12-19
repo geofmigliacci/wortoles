@@ -20,6 +20,7 @@ internal sealed class UnitMapper : ISaveMapper
             ? [.. graph.FollowAll(player, "allUnits").Select(u => u.Uid)]
             : [];
         string? refusal = TraitRefusal(graph.Walk.Header);
+        bool knownLycanthropy = LycanthropyRecords.IsKnown(graph.Walk.Header);
         List<Unit> units = [];
         foreach (ObjectRecord o in graph.OfClass(SaveClasses.Unit))
         {
@@ -37,6 +38,13 @@ internal sealed class UnitMapper : ISaveMapper
                 | (o.Field("kind") is null && classBase is null ? UnitField.None : UnitField.Class)
                 | (o.Field("traits") is null ? UnitField.None : UnitField.Traits)
                 | (o.Field("baseSalary") is null ? UnitField.None : UnitField.Salary);
+            string? kind = o.Get<string>("kind") ?? classBase?.Get<string>("kind");
+            FieldSpan? form = LycanthropyRecords.FormField(graph, o);
+            if (knownLycanthropy && form is not null && party.Contains(o.Uid) && campaign.Catalog.FindClass(kind ?? string.Empty)?.WeaponType is not null)
+            {
+                stored |= UnitField.Lycanthropy;
+            }
+
             Unit unit = new(campaign, o.Uid)
             {
                 Name = o.Get<string>("name"),
@@ -48,7 +56,7 @@ internal sealed class UnitMapper : ISaveMapper
             };
             List<ObjectRecord> traits = graph.FollowAll(o, "traits");
             unit.Load(
-                o.Get<string>("kind") ?? classBase?.Get<string>("kind"),
+                kind,
                 holder.Get<int>("level"),
                 o.Get<int>("aptitudePoints"),
                 holder.Get<int>("xp"),
@@ -61,6 +69,11 @@ internal sealed class UnitMapper : ISaveMapper
                     IsPinned = graph.WouldDangle([t.Range], JobPointingAt(o, [t])?.Range),
                 }),
                 o.Get<int>("baseSalary"));
+            if (stored.HasFlag(UnitField.Lycanthropy))
+            {
+                unit.LoadLycanthropeForm(graph.Follow(form!.Value)?.Get<string>("kind"));
+            }
+
             unit.Skills = SkillTree.Create(unit, campaign.Catalog);
             units.Add(unit);
         }
@@ -85,6 +98,7 @@ internal sealed class UnitMapper : ISaveMapper
             WriteUpgrades(plan, o, unit);
             WriteSkills(save.Graph, plan, o, unit);
             WriteTraits(save, plan, o, unit, gone, added);
+            LycanthropyRecords.Write(save, plan, o, unit, gone, added);
         }
 
         return new ObjectDelta(gone, added);
@@ -172,7 +186,7 @@ internal sealed class UnitMapper : ISaveMapper
             : [0])]));
     }
 
-    /// <summary>Rewrites the unit's trait array as one splice when it differs.</summary>
+    /// <summary>Edits the trait array item by item: a relationship can hold other units, which have edits of their own.</summary>
     private static void WriteTraits(SaveContext save, EditPlan plan, ObjectRecord o, Unit unit, List<ByteRange> gone, List<(int Uid, string Class)> added)
     {
         List<ObjectRecord> old = save.Graph.FollowAll(o, "traits");
@@ -190,32 +204,23 @@ internal sealed class UnitMapper : ISaveMapper
         }
 
         FieldSpan field = o.Field("traits")!;
-        byte[] body = save.Body;
-        byte[]? persist = old.Count > 0 ? body[old[0].Field("persist")!.Start..old[0].Field("persist")!.End] : null;
-        List<byte[]> items = [];
-        foreach (UnitTrait trait in unit.Traits)
+        if (dropped.Any(t => !field.Range.Contains(t.Range)))
         {
-            if (save.Graph.Contains(trait.Uid))
-            {
-                ObjectRecord kept = save.Graph[trait.Uid];
-                if (kept.Begin < field.Start || kept.End > field.End)
-                {
-                    throw new NotSupportedException("A trait is stored outside its unit; it cannot be edited.");
-                }
-
-                FieldSpan level = kept.Field("level")!;
-                FieldSpan xp = kept.Field("xp")!;
-                items.Add([.. body[kept.Begin..level.Start], .. EditPlan.WInt(trait.Level), .. EditPlan.WInt(trait.Xp), .. body[xp.End..kept.End]]);
-                continue;
-            }
-
-            added.Add((trait.Uid, TraitClass));
-            items.Add(TraitBytes(trait, persist ?? OwnedBy(unit)));
+            throw new NotSupportedException("A trait is stored outside its unit; it cannot be removed.");
         }
 
-        gone.AddRange(dropped.Select(t => t.Range)); // a job field pointing at one is rewritten by the JobMapper
+        foreach (UnitTrait trait in unit.Traits.Where(t => save.Graph.Contains(t.Uid)))
+        {
+            WriteInt(plan, save.Graph[trait.Uid].Field("level"), trait.Level);
+            WriteInt(plan, save.Graph[trait.Uid].Field("xp"), trait.Xp);
+        }
 
-        plan.Set(field, EditPlan.WList(items));
+        FieldSpan? owner = old.FirstOrDefault()?.Field("persist");
+        byte[] persist = owner is null ? OwnedBy(unit) : save.Body[owner.Start..owner.End];
+        List<UnitTrait> fresh = [.. unit.Traits.Where(t => !save.Graph.Contains(t.Uid))];
+        UnitRecords.EditList(save, plan, field, item => item is Ref r && dropped.Any(d => d.Uid == r.Uid), [.. fresh.Select(t => TraitBytes(t, persist))]);
+        added.AddRange(fresh.Select(t => (t.Uid, TraitClass)));
+        gone.AddRange(dropped.Select(t => t.Range)); // a job field pointing at one is rewritten by the JobMapper
     }
 
     /// <summary>The unit's <c>job</c> field when it points at one of <paramref name="traits"/>: the job is one of the unit's traits (the JobMapper writes the field).</summary>

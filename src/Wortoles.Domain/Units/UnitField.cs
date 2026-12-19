@@ -15,4 +15,5 @@ public enum UnitField
     UsedUpgrades = 128,
     Traits = 256,
     Salary = 512,
+    Lycanthropy = 1024,
 }

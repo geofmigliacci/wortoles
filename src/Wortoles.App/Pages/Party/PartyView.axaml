@@ -106,6 +106,16 @@
                   </StackPanel>
                 </ui:FANumberBox.Header>
               </ui:FANumberBox>
+              <StackPanel Spacing="8" IsVisible="{Binding HasLycanthropy}">
+                <TextBlock Text="Lycanthropy" />
+                <ui:FAComboBox ItemsSource="{Binding LycanthropyChoices}" SelectedItem="{Binding Lycanthropy, Mode=TwoWay}" MinWidth="220">
+                  <ui:FAComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="party:LycanthropyChoice">
+                      <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                  </ui:FAComboBox.ItemTemplate>
+                </ui:FAComboBox>
+              </StackPanel>
             </WrapPanel>
             <StackPanel Spacing="8">
               <ProgressBar Maximum="100" Value="{Binding XpPercent}" />

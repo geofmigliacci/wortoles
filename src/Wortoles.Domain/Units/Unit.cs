@@ -16,6 +16,9 @@ public sealed class Unit
     /// <summary>The largest attribute bonus, either way.</summary>
     public const int MaxBonus = 999;
 
+    /// <summary>The trait every lycanthrope has, whatever its form.</summary>
+    private const string LycanthropeTrait = "Werewolf";
+
     /// <summary>The wage the game's own starting fighters are hired at.</summary>
     private const int StartingSalary = 14;
 
@@ -115,6 +118,12 @@ public sealed class Unit
     /// <summary>Every profession the unit has practised, the current one included; empty when the save does not keep them.</summary>
     public IReadOnlyList<UnitJob> Jobs => jobs;
 
+    /// <summary>The class id of what the unit turns into, one of <see cref="LycanthropeForms"/>; null when it is no lycanthrope.</summary>
+    public string? LycanthropeForm { get; private set; }
+
+    /// <summary>What the unit can be made to turn into; empty when it cannot be a lycanthrope (an animal, someone outside the party).</summary>
+    public IReadOnlyList<UnitClass> LycanthropeForms => Stored.HasFlag(UnitField.Lycanthropy) ? campaign.Catalog.LycanthropeForms : [];
+
     public IReadOnlyList<string> LearntSkills { get; private set; } = [];
 
     /// <summary>Improved skills: skill id to level, 2 for the improved version.</summary>
@@ -151,6 +160,9 @@ public sealed class Unit
     public SkillImprovements Improvements { get; }
 
     internal UnitClass? UnitClass => Kind is null ? null : campaign.Catalog.FindClass(Kind);
+
+    /// <summary>The uids of the two objects that make a unit a lycanthrope, for a save that does not have them yet.</summary>
+    internal (int Status, int Form) LycanthropeUids { get; private set; }
 
     /// <summary>Why no trait can be added to any unit of this save; null when one can.</summary>
     internal string? TraitRefusal { get; init; }
@@ -209,6 +221,52 @@ public sealed class Unit
         {
             Job = null;
         }
+
+        if (trait.Kind == LycanthropeTrait)
+        {
+            LycanthropeForm = null;
+        }
+    }
+
+    /// <summary>Makes the unit a lycanthrope that turns into <paramref name="form"/>, or cures it (null). The trait comes and goes with it.</summary>
+    public void SetLycanthropeForm(string? form)
+    {
+        if (form == LycanthropeForm)
+        {
+            return;
+        }
+
+        Require(UnitField.Lycanthropy, "lycanthropy");
+        UnitTrait? trait = traits.FirstOrDefault(t => t.Kind == LycanthropeTrait);
+        if (form is null)
+        {
+            if (trait is not null)
+            {
+                RemoveTrait(trait);
+            }
+
+            LycanthropeForm = null;
+            return;
+        }
+
+        if (LycanthropeForms.All(f => f.Id != form))
+        {
+            throw new ArgumentException($"{form} is not a form of lycanthropy.", nameof(form));
+        }
+
+        if (trait is null)
+        {
+            Require(UnitField.Traits, "traits");
+            if (TraitRefusal is not null)
+            {
+                throw new NotSupportedException(TraitRefusal);
+            }
+
+            traits.Add(new UnitTrait(campaign.NewUid(), LycanthropeTrait, 0, 0, campaign.Catalog.FindTrait(LycanthropeTrait)));
+        }
+
+        LycanthropeUids = (campaign.NewUid(), campaign.NewUid());
+        LycanthropeForm = form;
     }
 
     /// <summary>
@@ -257,9 +315,20 @@ public sealed class Unit
     }
 
     /// <summary>Why <paramref name="trait"/> cannot go on this unit, or null when it can.</summary>
-    public string? WhyNotAddTrait(Trait trait) => trait.IsJob
-        ? "A profession is given under Professions, not as a trait."
-        : UnitRules.TraitProblem(trait, [.. traits.Select(t => t.Kind)], campaign.Catalog.FindTrait);
+    public string? WhyNotAddTrait(Trait trait)
+    {
+        if (trait.IsJob)
+        {
+            return "A profession is given under Professions, not as a trait.";
+        }
+
+        if (trait.Id == LycanthropeTrait)
+        {
+            return "Lycanthropy is chosen at the top of a fighter's sheet, not added as a trait.";
+        }
+
+        return UnitRules.TraitProblem(trait, [.. traits.Select(t => t.Kind)], campaign.Catalog.FindTrait);
+    }
 
     /// <summary>Improves skills (or takes the improvement back).</summary>
     public void SetSkillLevels(IReadOnlyDictionary<string, int> levels)
@@ -311,7 +380,7 @@ public sealed class Unit
         {
             Name = name,
             InParty = true,
-            Stored = AllFields,
+            Stored = unitClass.WeaponType is null ? AllFields : AllFields | UnitField.Lycanthropy,
             TraitRefusal = traitRefusal,
             Recruit = new Recruit(woman, unitClass.IsMount, start.IsWeaponClass ? start.Gear : null, [.. Enumerable.Range(0, Recruit.UidCount).Select(_ => campaign.NewUid())]),
         };
@@ -346,6 +415,9 @@ public sealed class Unit
         jobsStored = levels is not null;
         jobs.AddRange((levels ?? []).Select(l => new UnitJob(this, l.Kind, l.Level, campaign.Catalog.FindTrait(l.Kind))));
     }
+
+    /// <summary>Called by the mapper for a unit whose save keeps <see cref="UnitField.Lycanthropy"/>.</summary>
+    internal void LoadLycanthropeForm(string? form) => LycanthropeForm = form;
 
     internal void Load(string? kind, int level, int aptitudePoints, int xp, int usedUpgrades, IReadOnlyList<UnitUpgrade> upgrades,
         IReadOnlyList<string> learnt, IReadOnlyDictionary<string, int> skillLevels, IEnumerable<UnitTrait> saved, int salary = 0)

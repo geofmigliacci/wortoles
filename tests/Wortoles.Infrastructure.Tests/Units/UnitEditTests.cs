@@ -1,4 +1,5 @@
 using Wortoles.Domain.Units;
+using Wortoles.Format.Hxbit;
 using Wortoles.Infrastructure.Persistence;
 
 namespace Wortoles.Infrastructure.Tests.Units;
@@ -189,6 +190,24 @@ public class UnitEditTests
     private static Unit WithTraits(SaveDocument d) => d.Campaign.Units.First(u => u.InParty && u.Traits.Count >= 3);
 
     private static Unit Find(SaveDocument d, int uid) => d.Campaign.Units.First(u => u.Uid == uid);
+
+    /// <summary>Auren's relationship holds most of the party, so an edit of its trait list must not undo theirs.</summary>
+    [Fact]
+    public void TraitsOfSeveralUnits_OneHoldingTheOthers_AreAllSaved()
+    {
+        SaveDocument doc = new(Fixtures.Read(Fixtures.ThreePlayers), new ObjectWalker(), TestGame.Data);
+        Unit[] party = [.. doc.Campaign.Units.Where(u => u.InParty && u.WhyNotAddTrait(TestGame.Data.FindTrait("Strong")!) is null)];
+        party.Length.Should().BeGreaterThan(5);
+        foreach (Unit unit in party)
+        {
+            unit.AddTrait("Strong");
+            unit.Level = 9;
+        }
+
+        SaveDocument after = new(doc.Build(), new ObjectWalker(), TestGame.Data);
+
+        after.Campaign.Units.Where(u => party.Any(p => p.Uid == u.Uid)).Should().OnlyContain(u => u.Level == 9 && u.Traits.Any(t => t.Kind == "Strong"));
+    }
 
     private static IEnumerable<(string, int, int)> Values(Unit unit) => unit.Traits.Select(t => (t.Kind, t.Level, t.Xp));
 }

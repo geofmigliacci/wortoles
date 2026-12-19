@@ -45,7 +45,7 @@ internal static class UnitRecords
         ["learntSkills"] = n => EditPlan.WStrings(n.Unit.LearntSkills),
         ["skillLevels"] = n => EditPlan.WList([.. n.Unit.SkillLevels.Select(e => (byte[])[.. EditPlan.WStr(e.Key), .. EditPlan.WInt(e.Value)])]),
         ["upgrades"] = n => UnitMapper.UpgradeBytes(n.Unit),
-        ["status"] = Empty,
+        ["status"] = n => n.Unit.LycanthropeForm is null ? [1] : EditPlan.WList([LycanthropyRecords.StatusBytes(n.Save, n.Unit, n.Added)]),
         ["skinData"] = n => n.Skin,
         ["originRegion"] = _ => EditPlan.WStr("Worldwide"),
         ["skinTextureIndex"] = Zero,
@@ -97,7 +97,7 @@ internal static class UnitRecords
         bool known = classes.FirstOrDefault(c => c.Name == SaveClasses.Unit) is { } unit
             && unit.Names.Length == FieldWriters.Count && unit.Names.All(n => n is not null && FieldWriters.ContainsKey(n))
             && Layouts.All(l => classes.FirstOrDefault(c => c.Name == l.Key)?.Names.SequenceEqual(l.Value) == true);
-        return known && Party.Find(save) is not null ? null
+        return known && LycanthropyRecords.IsKnown(save.Graph.Walk.Header) && Party.Find(save) is not null ? null
             : "Fighters cannot be added to or removed from this save: it stores its party differently from what this editor writes. If it is an older save, load it in Wartales, save it there and open it again.";
     }
 
@@ -165,42 +165,57 @@ internal static class UnitRecords
         return plan;
     }
 
-    /// <summary>0, false or null.</summary>
-    private static byte[] Zero(NewUnit unit) => [0];
-
-    /// <summary>A list with nothing in it.</summary>
-    private static byte[] Empty(NewUnit unit) => [1];
-
     /// <summary>Adds items at the end of an array field.</summary>
-    private static void Append(SaveContext save, EditPlan plan, FieldSpan array, byte[][] items)
-    {
-        plan.Add(new Splice(array.Start, save.VarintLength(array.Start), EditPlan.WInt(((List<object?>)array.Value!).Count + items.Length + 1)));
-        plan.Add(new Splice(array.End, 0, [.. items.SelectMany(i => i)]));
-    }
+    internal static void Append(SaveContext save, EditPlan plan, FieldSpan array, byte[][] items) => EditList(save, plan, array, _ => false, items);
 
     /// <summary>Takes items out of an array of objects.</summary>
-    private static void Cut(SaveContext save, EditPlan plan, FieldSpan array, Predicate<object?> drop)
+    internal static void Cut(SaveContext save, EditPlan plan, FieldSpan array, Predicate<object?> drop) => EditList(save, plan, array, drop, []);
+
+    /// <summary>Takes items out of an array of objects and adds others at its end, leaving the bytes of those that stay to other edits.</summary>
+    internal static void EditList(SaveContext save, EditPlan plan, FieldSpan array, Predicate<object?> drop, byte[][] items)
     {
-        List<object?> items = (List<object?>)array.Value!;
+        List<object?> old = (List<object?>)array.Value!;
         int at = array.Start + save.VarintLength(array.Start);
-        int kept = items.Count;
-        foreach (object? item in items)
+        int count = old.Count + items.Length;
+        foreach (object? item in old)
         {
             int end = save.Graph.Follow(item) is { } target && target.Begin == at ? target.End : at + save.VarintLength(at); // in full here, or its uid
             if (drop(item))
             {
                 plan.Add(new Splice(at, end - at, []));
-                kept--;
+                count--;
             }
 
             at = end;
         }
 
-        if (kept != items.Count)
+        if (items.Length > 0)
         {
-            plan.Add(new Splice(array.Start, save.VarintLength(array.Start), EditPlan.WInt(kept + 1)));
+            plan.Add(new Splice(array.End, 0, [.. items.SelectMany(i => i)]));
+        }
+
+        if (count != old.Count)
+        {
+            plan.Add(new Splice(array.Start, save.VarintLength(array.Start), EditPlan.WInt(count + 1)));
         }
     }
+
+    /// <summary>
+    /// The start of a new object: its uid, then its class key. The key is left out when the field can hold no other class, which the save marks on
+    /// the class <paramref name="declared"/> for the field (the object's own class, unless given).
+    /// </summary>
+    internal static byte[] Head(SaveContext save, List<(int Uid, string Class)> added, int uid, string cls, string? declared = null)
+    {
+        added.Add((uid, cls));
+        bool final = save.Graph.Walk.Header.Classes.FirstOrDefault(c => c.Name == (declared ?? cls))?.IsFinal == true;
+        return final ? EditPlan.WInt(uid) : [.. EditPlan.WInt(uid), .. BitConverter.GetBytes((ushort)HxbitHeader.ClassHash(cls)).Reverse()];
+    }
+
+    /// <summary>0, false or null.</summary>
+    private static byte[] Zero(NewUnit unit) => [0];
+
+    /// <summary>A list with nothing in it.</summary>
+    private static byte[] Empty(NewUnit unit) => [1];
 
     /// <summary>Takes units out of the camp. Its entries are read as <see cref="CampEntry"/> writes them.</summary>
     private static void CutCamp(SaveContext save, EditPlan plan, FieldSpan camp, IReadOnlySet<int> leaving)
@@ -235,16 +250,7 @@ internal static class UnitRecords
         return [.. Head(n, n.Unit.Uid, SaveClasses.Unit), .. schema.Names.SelectMany(f => FieldWriters[f!](n))];
     }
 
-    /// <summary>
-    /// The start of a new object: its uid, then its class key. The key is left out when the field can hold no other class, which the save marks on
-    /// the class <paramref name="declared"/> for the field (the object's own class, unless given).
-    /// </summary>
-    private static byte[] Head(NewUnit n, int uid, string cls, string? declared = null)
-    {
-        n.Added.Add((uid, cls));
-        bool final = n.Save.Graph.Walk.Header.Classes.FirstOrDefault(c => c.Name == (declared ?? cls))?.IsFinal == true;
-        return final ? EditPlan.WInt(uid) : [.. EditPlan.WInt(uid), .. BitConverter.GetBytes((ushort)HxbitHeader.ClassHash(cls)).Reverse()];
-    }
+    private static byte[] Head(NewUnit n, int uid, string cls, string? declared = null) => Head(n.Save, n.Added, uid, cls, declared);
 
     private static byte[] Gear(NewUnit n, int uid, string? kind, string cls)
     {
@@ -281,7 +287,7 @@ internal static class UnitRecords
             .. Head(n, classBase, ClassBase), .. unit, .. EditPlan.WStr(n.Unit.Kind!),
             .. Head(n, n.Recruit.Uids[3], ClassProgress), .. EditPlan.WInt(classBase),
             .. EditPlan.WInt(n.Unit.Xp), .. EditPlan.WInt(n.Unit.Level), .. EditPlan.WInt(n.Unit.UsedUpgrades),
-            0, 0, 0, // plagued, werewolf, horseman
+            0, .. n.Unit.LycanthropeForm is null ? [0] : LycanthropyRecords.FormBytes(n.Save, n.Unit, n.Added), 0, // plagued, werewolf, horseman
         ];
     }
 
