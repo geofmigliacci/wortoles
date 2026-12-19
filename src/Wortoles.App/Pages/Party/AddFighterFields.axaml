@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:party="using:Wortoles.App.Pages.Party"
+             x:Class="Wortoles.App.Pages.Party.AddFighterFields" x:DataType="party:AddFighterViewModel">
+  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" IsEnabled="{Binding HasSelection}">
+    <TextBlock Text="Name" />
+    <TextBox Grid.Row="1" MaxLength="{Binding MaxNameLength}" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Binding DefaultName}" />
+    <TextBlock Grid.Column="1" Text="Sex" />
+    <ui:FAComboBox Grid.Row="1" Grid.Column="1" MinWidth="120" SelectedIndex="{Binding Sex, Mode=TwoWay}">
+      <ui:FAComboBoxItem Content="Male" />
+      <ui:FAComboBoxItem Content="Female" />
+    </ui:FAComboBox>
+  </Grid>
+</UserControl>

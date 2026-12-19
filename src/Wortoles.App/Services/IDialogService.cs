@@ -19,6 +19,9 @@ public interface IDialogService
     /// <summary>Shows the add-trait dialog; the chosen trait, or null when the user cancelled.</summary>
     Task<Trait?> PickTraitAsync(AddTraitViewModel dialog);
 
+    /// <summary>Shows the add-fighter dialog; true when the user confirmed.</summary>
+    Task<bool> PickFighterAsync(AddFighterViewModel dialog);
+
     /// <summary>Asks for a save file; null when cancelled.</summary>
     Task<string?> BrowseSaveAsync();
 

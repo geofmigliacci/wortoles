@@ -22,12 +22,12 @@ internal sealed class JobMapper : ISaveMapper
 
     public ObjectDelta Write(SaveContext save, Campaign campaign, EditPlan plan)
     {
-        foreach (Unit unit in campaign.Units)
+        foreach (Unit unit in campaign.Units.Where(u => save.Graph.Contains(u.Uid))) // a new unit is written whole
         {
             ObjectRecord o = save.Graph[unit.Uid];
             if (unit.CanHaveJobs && !Levels(o).SequenceEqual(unit.Jobs.Select(j => (j.Kind, j.Level))))
             {
-                plan.Set(o.Field("jobsLevel")!, EditPlan.WList([.. unit.Jobs.Select(j => (byte[])[.. EditPlan.WStr(j.Kind), .. EditPlan.WInt(j.Level)])]));
+                plan.Set(o.Field("jobsLevel")!, LevelBytes(unit));
             }
 
             if (o.Field("job") is { } job && JobUid(job) != unit.Job?.Uid)
@@ -38,6 +38,8 @@ internal sealed class JobMapper : ISaveMapper
 
         return ObjectDelta.Empty;
     }
+
+    internal static byte[] LevelBytes(Unit unit) => EditPlan.WList([.. unit.Jobs.Select(j => (byte[])[.. EditPlan.WStr(j.Kind), .. EditPlan.WInt(j.Level)])]);
 
     private static int? JobUid(FieldSpan job) => job.Value is Ref r ? r.Uid : null;
 

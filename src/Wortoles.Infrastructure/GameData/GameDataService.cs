@@ -177,7 +177,20 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             }
 
             string name = line.TryGetProperty("name", out JsonElement n) && n.GetString() is { Length: > 0 } nm ? nm : classId;
-            result[classId] = new UnitClass(classId, name, Int(line, "tier", 0), weapon, flags, list) { Requires = requires, Goals = goalIds, BaseAttributes = ReadStats(line) };
+            result[classId] = new UnitClass(classId, name, Int(line, "tier", 0), weapon, flags, list)
+            {
+                Requires = requires,
+                Goals = goalIds,
+                BaseAttributes = ReadStats(line),
+                Gear = line.TryGetProperty("equipment", out JsonElement eq) && eq.ValueKind == JsonValueKind.Array && eq.GetArrayLength() > 0
+                    ? new StartingGear(Text(eq[0], "weapon"), Text(eq[0], "armor"), Text(eq[0], "leftHand"))
+                    : null,
+                IsTameable = pr.ValueKind == JsonValueKind.Object && pr.TryGetProperty("captureCost", out _),
+                IsMount = pr.ValueKind == JsonValueKind.Object && pr.TryGetProperty("mountData", out _),
+                Family = Text(pr, "parentCategory"),
+                InnateTrait = Text(pr, "trait"),
+                Content = Text(pr, "feature"),
+            };
         }
 
         return result;
@@ -591,6 +604,9 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             ? [.. list.EnumerateArray().Select(c => new GoalCond(c.TryGetProperty("cond", out JsonElement k) ? k.GetString() ?? string.Empty : string.Empty,
                 c.TryGetProperty("val", out JsonElement v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : null, ReadConds(c, "subCond")))]
             : [];
+
+    private static string? Text(JsonElement row, string name) =>
+        row.ValueKind == JsonValueKind.Object && row.TryGetProperty(name, out JsonElement v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
     private static Dictionary<string, int>? ReadStats(JsonElement unitClass) =>
         unitClass.TryGetProperty("stats", out JsonElement stats) && stats.ValueKind == JsonValueKind.Array

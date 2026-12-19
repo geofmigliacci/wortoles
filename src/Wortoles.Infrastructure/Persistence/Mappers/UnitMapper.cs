@@ -65,13 +65,14 @@ internal sealed class UnitMapper : ISaveMapper
         }
 
         campaign.Units = units;
+        campaign.WhyNotAddFighter = UnitRecords.Refusal(save);
     }
 
     public ObjectDelta Write(SaveContext save, Campaign campaign, EditPlan plan)
     {
         List<ByteRange> gone = [];
-        List<(int Uid, string Class)> added = [];
-        foreach (Unit unit in campaign.Units)
+        List<(int Uid, string Class)> added = [.. UnitRecords.Write(save, campaign, plan)];
+        foreach (Unit unit in campaign.Units.Where(u => save.Graph.Contains(u.Uid)))
         {
             ObjectRecord o = save.Graph[unit.Uid];
             ObjectRecord holder = ProgressOf(save.Graph, o) ?? o;
@@ -93,6 +94,24 @@ internal sealed class UnitMapper : ISaveMapper
         (unit.Get<List<MapEntry>>("systemData") ?? [])
             .Select(e => graph.Follow(e.Value)).OfType<ObjectRecord>().Where(d => d.Class == SaveClasses.UnitClassesData);
 
+    internal static byte[] UpgradeBytes(Unit unit) =>
+        EditPlan.WList([.. unit.Upgrades.Select(u => (byte[])[2, .. EditPlan.WStr(u.Attribute), (byte)(u.Base ? 1 : 0), .. EditPlan.WInt(u.Value)])]);
+
+    /// <summary>The <c>persist</c> field of a trait that lives with its unit.</summary>
+    internal static byte[] OwnedBy(Unit unit) => [6, .. EditPlan.WInt(unit.Uid)];
+
+    /// <summary>A trait the save does not have yet.</summary>
+    internal static byte[] TraitBytes(UnitTrait trait, byte[] persist) =>
+    [
+        .. EditPlan.WInt(trait.Uid),
+        .. BitConverter.GetBytes((ushort)HxbitHeader.ClassHash(TraitClass)).Reverse(),
+        .. persist,
+        .. EditPlan.WStr(trait.Kind),
+        .. EditPlan.WInt(trait.Level),
+        .. EditPlan.WInt(trait.Xp),
+        1, 0, 0, // hidden = false, target = null
+    ];
+
     private static void WriteInt(EditPlan plan, FieldSpan? field, int value)
     {
         if (field is not null && (field.Value as int? ?? 0) != value)
@@ -105,7 +124,7 @@ internal sealed class UnitMapper : ISaveMapper
     {
         if (o.Field("upgrades") is { } field && !Upgrades(o).SequenceEqual(unit.Upgrades))
         {
-            plan.Set(field, EditPlan.WList([.. unit.Upgrades.Select(u => (byte[])[2, .. EditPlan.WStr(u.Attribute), (byte)(u.Base ? 1 : 0), .. EditPlan.WInt(u.Value)])]));
+            plan.Set(field, UpgradeBytes(unit));
         }
     }
 
@@ -190,16 +209,7 @@ internal sealed class UnitMapper : ISaveMapper
             }
 
             added.Add((trait.Uid, TraitClass));
-            items.Add(
-            [
-                .. EditPlan.WInt(trait.Uid),
-                .. BitConverter.GetBytes((ushort)HxbitHeader.ClassHash(TraitClass)).Reverse(),
-                .. persist ?? [6, .. EditPlan.WInt(unit.Uid)],
-                .. EditPlan.WStr(trait.Kind),
-                .. EditPlan.WInt(trait.Level),
-                .. EditPlan.WInt(trait.Xp),
-                1, 0, 0, // hidden = false, target = null
-            ]);
+            items.Add(TraitBytes(trait, persist ?? OwnedBy(unit)));
         }
 
         gone.AddRange(dropped.Select(t => t.Range)); // a job field pointing at one is rewritten by the JobMapper

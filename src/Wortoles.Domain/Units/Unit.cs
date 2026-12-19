@@ -11,9 +11,16 @@ public sealed class Unit
     public const int MaxAptitudePoints = 999;
     public const int MaxXp = 1_000_000;
     public const int MaxSalary = 9_999;
+    public const int MaxNameLength = 24;
 
     /// <summary>The largest attribute bonus, either way.</summary>
     public const int MaxBonus = 999;
+
+    /// <summary>The wage the game's own starting fighters are hired at.</summary>
+    private const int StartingSalary = 14;
+
+    private const UnitField AllFields = UnitField.Level | UnitField.Xp | UnitField.AptitudePoints | UnitField.Upgrades | UnitField.LearntSkills
+        | UnitField.SkillLevels | UnitField.Class | UnitField.UsedUpgrades | UnitField.Traits | UnitField.Salary;
 
     private readonly Campaign campaign;
     private readonly List<UnitTrait> traits = [];
@@ -144,6 +151,9 @@ public sealed class Unit
 
     /// <summary>Why no trait can be added to any unit of this save; null when one can.</summary>
     internal string? TraitRefusal { get; init; }
+
+    /// <summary>Set for a unit that was added in the editor; null for one read from the save.</summary>
+    internal Recruit? Recruit { get; init; }
 
     public void SetUpgrades(IReadOnlyList<UnitUpgrade> upgrades)
     {
@@ -288,6 +298,39 @@ public sealed class Unit
         {
             UsedUpgrades = used;
         }
+    }
+
+    /// <summary>A new party member, as <see cref="Campaign.AddFighter"/> describes.</summary>
+    internal static Unit Create(Campaign campaign, UnitClass unitClass, string name, bool woman, string? traitRefusal)
+    {
+        UnitClass start = campaign.Catalog.WeaponClassOf(unitClass) ?? unitClass; // a specialization is picked on its weapon class
+        Unit unit = new(campaign, campaign.NewUid())
+        {
+            Name = name,
+            InParty = true,
+            Stored = AllFields,
+            TraitRefusal = traitRefusal,
+            Recruit = new Recruit(woman, unitClass.IsMount, start.IsWeaponClass ? start.Gear : null, [.. Enumerable.Range(0, Recruit.UidCount).Select(_ => campaign.NewUid())]),
+        };
+        unit.Load(start.Id, 1, 0, 0, 0, [], [], new Dictionary<string, int>(), [], StartingSalary);
+        unit.LoadJobs(null, []);
+        unit.Skills = SkillTree.Create(unit, campaign.Catalog);
+        if (unit.Skills?.Tiers.FirstOrDefault(t => t.Level == 0) is { Skills: [Skill first, ..] })
+        {
+            unit.Skills.Toggle(first.Id);
+        }
+
+        if (unitClass.Id != start.Id)
+        {
+            unit.Skills?.Specialize(unitClass.Id);
+        }
+
+        if (unitClass.InnateTrait is { } trait && traitRefusal is null && campaign.Catalog.FindTrait(trait) is not null)
+        {
+            _ = unit.AddTrait(trait);
+        }
+
+        return unit;
     }
 
     /// <summary>

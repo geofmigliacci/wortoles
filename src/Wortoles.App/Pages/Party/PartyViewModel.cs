@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using Avalonia.Media;
 
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 using Wortoles.App.Services;
 using Wortoles.Domain;
@@ -13,6 +14,8 @@ namespace Wortoles.App.Pages.Party;
 /// <summary>The Party tab: the fighters of the save and their character sheets.</summary>
 public partial class PartyViewModel(IItemIconProvider icons, IDialogService dialogs) : ObservableObject, ISaveSection, IPage
 {
+    private Campaign? campaign;
+    private GameCatalog? catalog;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection))] private UnitRow? selectedUnit;
 
     public event Action? EditsChanged;
@@ -36,20 +39,18 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     {
         SelectedUnit = null;
         Units.Clear();
+        this.campaign = campaign;
+        this.catalog = catalog;
         if (campaign is not null && catalog is not null)
         {
-            IImage? gold = catalog.Find("Gold") is { } coin ? icons.GetIcon(coin) : null;
+            IImage? gold = GoldIcon(catalog);
             foreach (Unit unit in campaign.Units)
             {
-                UnitRow row = new(unit, catalog.Traits, icons, dialogs, message => Failed?.Invoke(message)) { GoldIcon = gold };
-                row.Edited += () => EditsChanged?.Invoke();
-                Units.Add(row);
+                Units.Add(Row(unit, catalog, gold));
             }
         }
 
-        OnPropertyChanged(nameof(VisibleUnits));
-        OnPropertyChanged(nameof(UnitCount));
-        OnPropertyChanged(nameof(FighterCount));
+        UnitsChanged();
         SelectedUnit = VisibleUnits.FirstOrDefault();
         EditsChanged?.Invoke();
         return Task.CompletedTask;
@@ -63,5 +64,49 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         {
             SelectedUnit = Units.FirstOrDefault(u => u.Unit.Uid == uid);
         }
+    }
+
+    [RelayCommand]
+    private async Task AddFighterAsync()
+    {
+        if (campaign is not { } party || catalog is not { } game)
+        {
+            return;
+        }
+
+        if (party.WhyNotAddFighter is { } why)
+        {
+            Failed?.Invoke(why);
+            return;
+        }
+
+        AddFighterViewModel dialog = new(game, icons);
+        if (!await dialogs.PickFighterAsync(dialog) || dialog.Selected is not { } choice || party != campaign) // another save was opened meanwhile
+        {
+            return;
+        }
+
+        Unit unit = party.AddFighter(choice.Class, string.IsNullOrWhiteSpace(dialog.Name) ? dialog.DefaultName : dialog.Name, dialog.Sex == 1);
+        UnitRow row = Row(unit, game, GoldIcon(game));
+        Units.Add(row);
+        UnitsChanged();
+        SelectedUnit = row;
+        EditsChanged?.Invoke();
+    }
+
+    private IImage? GoldIcon(GameCatalog game) => game.Find("Gold") is { } coin ? icons.GetIcon(coin) : null;
+
+    private UnitRow Row(Unit unit, GameCatalog game, IImage? gold)
+    {
+        UnitRow row = new(unit, game.Traits, icons, dialogs, message => Failed?.Invoke(message)) { GoldIcon = gold };
+        row.Edited += () => EditsChanged?.Invoke();
+        return row;
+    }
+
+    private void UnitsChanged()
+    {
+        OnPropertyChanged(nameof(VisibleUnits));
+        OnPropertyChanged(nameof(UnitCount));
+        OnPropertyChanged(nameof(FighterCount));
     }
 }

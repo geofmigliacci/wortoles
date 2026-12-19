@@ -58,6 +58,18 @@ public sealed class GameCatalog
     /// <summary>The xp a unit needs to leave each level, by the level the game shows; index 0 is unused.</summary>
     public IReadOnlyList<int> LevelXp { get; init; } = [];
 
+    /// <summary>
+    /// The classes that can join the party: the weapon classes and their specializations, the animals the player can capture and the war horses.
+    /// Bosses, story characters, foes' horses and plague carriers are left out, and so is a story copy of an animal (it has the same name).
+    /// </summary>
+    public IReadOnlyList<UnitClass> Recruits =>
+    [
+        .. classes.Values.Where(c => c.IsWeaponClass || (c.IsSpecialization && WeaponClassOf(c) is not null)),
+        .. classes.Values.Where(c => c.Skills.Count > 0
+            && ((c.IsTameable && (c.Flags & 1) != 0 && (c.Flags & 32768) == 0) || (c.IsMount && (c.IsSpecialization || (c.Family is null && c.Tier == 0)))))
+            .DistinctBy(c => c.Name),
+    ];
+
     public Item? Find(string kind) => items.GetValueOrDefault(kind);
 
     public Trait? FindTrait(string id) => traits.GetValueOrDefault(id);
@@ -65,6 +77,10 @@ public sealed class GameCatalog
     public UnitClass? FindClass(string id) => classes.GetValueOrDefault(id);
 
     public Skill? FindSkill(string id) => skills.GetValueOrDefault(id);
+
+    /// <summary>The weapon class that <paramref name="unitClass"/> is or specializes; null for an animal.</summary>
+    public UnitClass? WeaponClassOf(UnitClass unitClass) =>
+        unitClass.WeaponType is null ? null : classes.Values.FirstOrDefault(c => c.IsWeaponClass && c.WeaponType == unitClass.WeaponType);
 
     public Goal? FindGoal(string id) => goals.GetValueOrDefault(id);
 

@@ -73,6 +73,12 @@ public sealed class DialogService : IDialogService
         return await ShowPickerAsync(dialog.Title, view, dialog) ? dialog.Selected : null;
     }
 
+    public async Task<bool> PickFighterAsync(AddFighterViewModel dialog)
+    {
+        SearchPickerView view = new() { DataContext = dialog, Width = 420, Extra = new AddFighterFields { DataContext = dialog } };
+        return await ShowPickerAsync("Add fighter", view, dialog);
+    }
+
     public async Task<string?> BrowseSaveAsync()
     {
         if (Owner is not { } owner)

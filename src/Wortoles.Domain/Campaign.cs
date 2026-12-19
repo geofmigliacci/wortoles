@@ -34,7 +34,36 @@ public sealed class Campaign
 
     public PartyWallet Wallet { get; }
 
+    /// <summary>Why this save cannot be given a new fighter; null when it can.</summary>
+    public string? WhyNotAddFighter { get; internal set; } = "This save has no party to add a fighter to.";
+
     internal GameCatalog Catalog { get; }
+
+    /// <summary>
+    /// Adds a fighter or an animal to the party: level 1, with the class's first starting skill, its starting gear and the trait the game ties to it.
+    /// <paramref name="unitClass"/> is one of <see cref="GameCatalog.Recruits"/>.
+    /// </summary>
+    public Unit AddFighter(UnitClass unitClass, string name, bool woman)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > Unit.MaxNameLength)
+        {
+            throw new ArgumentException($"A name of 1 to {Unit.MaxNameLength} characters is needed.", nameof(name));
+        }
+
+        if (Catalog.Recruits.All(c => c.Id != unitClass.Id))
+        {
+            throw new ArgumentException($"{unitClass.Id} cannot join the party.", nameof(unitClass));
+        }
+
+        if (WhyNotAddFighter is not null)
+        {
+            throw new NotSupportedException(WhyNotAddFighter);
+        }
+
+        Unit unit = Unit.Create(this, unitClass, name.Trim(), woman, Units[0].TraitRefusal);
+        Units = [.. Units, unit];
+        return unit;
+    }
 
     /// <summary>The uid for a new object; the one place they are handed out.</summary>
     internal int NewUid() => nextUid++;
