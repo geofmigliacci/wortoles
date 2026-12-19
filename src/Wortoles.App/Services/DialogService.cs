@@ -55,15 +55,9 @@ public sealed class DialogService : IDialogService
 
     public async Task<bool> PickItemAsync(AddItemViewModel dialog)
     {
-        SearchPickerView view = new()
-        {
-            DataContext = dialog,
-            Width = 500,
-            ListHeight = 240,
-            DetailHeight = 150,
-            Extra = new AddItemFields { DataContext = dialog },
-        };
-        return await ShowPickerAsync("Add item", view, dialog);
+        // What the title and the buttons leave of a small window.
+        double height = Math.Clamp((Owner?.ClientSize.Height ?? 0) - 208, 280, 520);
+        return await ShowPickerAsync("Add item", new AddItemView { DataContext = dialog, Width = 850, Height = height }, dialog);
     }
 
     public async Task<bool> PickAttachmentAsync(string title, AddItemViewModel dialog)
@@ -149,7 +143,7 @@ public sealed class DialogService : IDialogService
     }
 
     /// <summary>Shows a picker; "Add" only works once something is selected. True when the user confirmed.</summary>
-    private static async Task<bool> ShowPickerAsync<T>(string title, SearchPickerView view, PickerViewModel<T> dialog) where T : class
+    private static async Task<bool> ShowPickerAsync<T>(string title, Control view, PickerViewModel<T> dialog) where T : class
     {
         FAContentDialog picker = new()
         {
@@ -159,6 +153,7 @@ public sealed class DialogService : IDialogService
             CloseButtonText = "Cancel",
             DefaultButton = FAContentDialogButton.Primary,
             IsPrimaryButtonEnabled = false,
+            Resources = { ["ContentDialogMaxWidth"] = 900d },
         };
         dialog.PropertyChanged += (_, e) =>
         {

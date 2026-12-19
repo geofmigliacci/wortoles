@@ -20,7 +20,7 @@
   <!-- A search box over a list, with room for extra fields under it. The list shows whatever the view model's Results hold. -->
   <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
     <TextBox Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
-    <ListBox Grid.Row="1" VerticalAlignment="Top" Height="{Binding ListHeight, ElementName=Root}" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+    <ListBox Grid.Row="1" VerticalAlignment="Top" Height="260" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
     <Border Grid.Row="2">
       <ScrollViewer Height="{Binding DetailHeight, ElementName=Root}">
         <StackPanel Spacing="8">

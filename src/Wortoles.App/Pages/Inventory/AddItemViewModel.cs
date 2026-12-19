@@ -4,7 +4,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 
 using Wortoles.App.Common;
 using Wortoles.App.Services;
-using Wortoles.Domain.Chests;
 using Wortoles.Domain.GameData;
 
 namespace Wortoles.App.Pages.Inventory;
@@ -22,8 +21,8 @@ public partial class AddItemViewModel : PickerViewModel<AddCandidate>
 
     private readonly ObservableCollection<AddCandidate> results = [];
     [ObservableProperty] private int count = 1;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Stats))] private int quality;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Stats))] private int level = 1;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Details))] private int quality;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Details))] private int level = 1;
 
     public AddItemViewModel(IEnumerable<Item> items, IItemIconProvider icons)
     {
@@ -42,11 +41,18 @@ public partial class AddItemViewModel : PickerViewModel<AddCandidate>
     public override string? Description => Selected?.Item.Description;
 
     public override IReadOnlyList<string> Stats =>
-        [.. (Selected is not { Item: { } item } ? [] : item.IsGear ? GearRules.Stats(item, Quality, Level) : item.Stats ?? []).Select(ItemStatText.Format)];
+        [.. (Selected?.Item.Stats ?? []).Select(ItemStatText.Format)];
+
+    /// <summary>The card of the selected item with the stars and level it will be added with.</summary>
+    public ItemDetails? Details => Selected is { Item: { } item } ? new(item.Name, item, item.IsGear, item.IsGear ? Quality : 0, Level, icons) : null;
 
     protected override void OnSearchChanged() => Refilter();
 
-    protected override void OnSelectedChanged() => OnPropertyChanged(nameof(IsGear));
+    protected override void OnSelectedChanged()
+    {
+        OnPropertyChanged(nameof(IsGear));
+        OnPropertyChanged(nameof(Details));
+    }
 
     private void Refilter()
     {
@@ -59,6 +65,7 @@ public partial class AddItemViewModel : PickerViewModel<AddCandidate>
         foreach (AddCandidate c in shown)
         {
             c.Icon ??= icons.GetIcon(c.Item);
+            c.RarityBackground ??= icons.GetRarityBackground(c.Item.Rarity);
             results.Add(c);
         }
     }

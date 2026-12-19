@@ -1,0 +1,51 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:inventory="using:Wortoles.App.Pages.Inventory"
+             x:Class="Wortoles.App.Pages.Inventory.AddItemView" x:DataType="inventory:AddItemViewModel">
+  <!-- The items to choose from, and beside them the card of the chosen one, as in the chest. -->
+  <Grid ColumnDefinitions="304,*" ColumnSpacing="24">
+    <DockPanel>
+      <TextBox DockPanel.Dock="Top" Margin="0,0,0,12" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
+      <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="inventory:AddCandidate">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{Binding Kind}">
+              <Border Classes="slot" Width="40" Height="40" ClipToBounds="True">
+                <Panel>
+                  <Image Source="{Binding RarityBackground}" Stretch="Fill" />
+                  <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2" />
+                </Panel>
+              </Border>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding TypeLine}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+
+    <TextBlock Grid.Column="1" Classes="secondary" TextWrapping="Wrap" Text="Select an item to see its details." IsVisible="{Binding !HasSelection}" />
+    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0" IsVisible="{Binding HasSelection}">
+      <StackPanel Spacing="16">
+        <inventory:ItemCardView Details="{Binding Details}">
+          <inventory:ItemCardView.Fields>
+            <WrapPanel ItemSpacing="16" LineSpacing="8">
+              <ui:FANumberBox Header="{x:Static inventory:ItemLimits.StarsHeader}" IsVisible="{Binding IsGear}"
+                              Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxQuality}" Value="{Binding Quality, Mode=TwoWay}" />
+              <ui:FANumberBox Header="{x:Static inventory:ItemLimits.LevelHeader}" IsVisible="{Binding IsGear}"
+                              Minimum="{x:Static inventory:ItemLimits.MinLevel}" Maximum="{x:Static inventory:ItemLimits.MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
+              <ui:FANumberBox Header="Count" Minimum="1" Maximum="{x:Static inventory:ItemLimits.MaxCount}" Value="{Binding Count, Mode=TwoWay}" />
+            </WrapPanel>
+          </inventory:ItemCardView.Fields>
+        </inventory:ItemCardView>
+        <StackPanel Spacing="16" IsVisible="{Binding Details.HasSkill}">
+          <Separator />
+          <inventory:ItemSkillView DataContext="{Binding Details}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

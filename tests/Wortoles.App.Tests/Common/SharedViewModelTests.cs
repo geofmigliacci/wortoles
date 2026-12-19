@@ -56,6 +56,34 @@ public class SharedViewModelTests
     }
 
     [Fact]
+    public void AddItem_CardFollowsTheSelectionStarsAndLevel()
+    {
+        Item bow = new("Bow1", "Bow", "Bow", new IconRef("icons.png", 0, 0, 32, 32), 1, 3, "A bow.", [new ItemStat("Dexterity", 10, 100)], 3) { TypeName = "Bow", Price = 100 };
+        Item apple = new("Apple", "Apple", "Food", new IconRef("icons.png", 0, 0, 32, 32), 1, 1) { TypeName = "Food" };
+        AddItemViewModel items = new([bow, apple], Substitute.For<IItemIconProvider>());
+        items.Details.Should().BeNull();
+        items.Results.Select(c => c.TypeLine).Should().Equal("Food", "Bow · Legendary");
+        List<string> changed = [];
+        items.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
+
+        items.Selected = items.Results.Last();
+        string plain = items.Details!.Facts[0].Value;
+        changed.Clear();
+        items.Quality = 3;
+        items.Level = 17;
+
+        changed.Count(p => p == nameof(AddItemViewModel.Details)).Should().Be(2);
+        items.Details.Facts[0].Value.Should().NotBe(plain);
+        items.Details.Facts.Select(f => f.Name).Should().Equal("Dexterity", "Required level", "Weight", "Base price");
+
+        double bowHeight = items.Details.IconHeight;
+
+        items.Selected = items.Results.First();
+        items.Details.Facts.Should().BeEmpty("an apple has no stars, level or stats");
+        items.Details.IconHeight.Should().Be(bowHeight / 3, "the pictures keep the sizes of the chest");
+    }
+
+    [Fact]
     public void PlayerScopedPage_OffersTheSwitcherOnlyAboveOnePlayer_AndTellsWhenOneIsPicked()
     {
         Page page = new();
