@@ -59,12 +59,18 @@ public sealed class DialogService : IDialogService
         SearchPickerView view = new()
         {
             DataContext = dialog,
-            Width = 520,
+            Width = 500,
             ListHeight = 240,
             DetailHeight = 150,
             Extra = new AddItemFields { DataContext = dialog },
         };
         return await ShowPickerAsync("Add item", view, dialog);
+    }
+
+    public async Task<bool> PickAttachmentAsync(string title, AddItemViewModel dialog)
+    {
+        SearchPickerView view = new() { DataContext = dialog, Width = 500, DetailHeight = 150 };
+        return await ShowPickerAsync(title, view, dialog);
     }
 
     public async Task<Trait?> PickTraitAsync(AddTraitViewModel dialog)

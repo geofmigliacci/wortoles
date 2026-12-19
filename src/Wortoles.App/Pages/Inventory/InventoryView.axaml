@@ -6,7 +6,7 @@
              xmlns:common="using:Wortoles.App.Common"
              x:Class="Wortoles.App.Pages.Inventory.InventoryView" x:DataType="inventory:InventoryViewModel">
   <UserControl.Resources>
-    <!-- An oil or reinforcement on the selected item, and one to put on it -->
+    <!-- An oil or reinforcement on the selected item -->
     <DataTemplate x:Key="AttachmentRow" x:DataType="inventory:AttachmentEntry">
       <ui:FASettingsExpanderItem>
         <StackPanel Orientation="Horizontal" Spacing="12">
@@ -17,9 +17,6 @@
           <Button Content="Remove" Command="{Binding Command}" />
         </ui:FASettingsExpanderItem.Footer>
       </ui:FASettingsExpanderItem>
-    </DataTemplate>
-    <DataTemplate x:Key="AttachmentChoice" x:DataType="inventory:AttachmentEntry">
-      <ui:FAMenuFlyoutItem Text="{Binding Name}" Command="{Binding Command}" />
     </DataTemplate>
   </UserControl.Resources>
   <Grid Margin="16" MaxWidth="1400" ColumnDefinitions="Auto,*">
@@ -205,11 +202,7 @@
             <ui:FASettingsExpander.Footer>
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Text="No oil." Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding !HasOils}" VerticalAlignment="Center" />
-                <Button Content="Add oil" IsEnabled="{Binding CanAddOil}">
-                  <Button.Flyout>
-                    <ui:FAMenuFlyout ItemsSource="{Binding AddableOils}" ItemTemplate="{StaticResource AttachmentChoice}" Placement="BottomEdgeAlignedRight" />
-                  </Button.Flyout>
-                </Button>
+                <Button Content="Add oil" IsEnabled="{Binding CanAddOil}" Command="{Binding $parent[UserControl].((inventory:InventoryViewModel)DataContext).Chest.AddOilCommand}" />
               </StackPanel>
             </ui:FASettingsExpander.Footer>
           </ui:FASettingsExpander>
@@ -219,11 +212,7 @@
             <ui:FASettingsExpander.Footer>
               <StackPanel Orientation="Horizontal" Spacing="12">
                 <TextBlock Text="No reinforcement." Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding !HasLayers}" VerticalAlignment="Center" />
-                <Button Content="Add reinforcement" IsEnabled="{Binding CanAddLayer}">
-                  <Button.Flyout>
-                    <ui:FAMenuFlyout ItemsSource="{Binding AddableLayers}" ItemTemplate="{StaticResource AttachmentChoice}" Placement="BottomEdgeAlignedRight" />
-                  </Button.Flyout>
-                </Button>
+                <Button Content="Add reinforcement" IsEnabled="{Binding CanAddLayer}" Command="{Binding $parent[UserControl].((inventory:InventoryViewModel)DataContext).Chest.AddLayerCommand}" />
               </StackPanel>
             </ui:FASettingsExpander.Footer>
           </ui:FASettingsExpander>

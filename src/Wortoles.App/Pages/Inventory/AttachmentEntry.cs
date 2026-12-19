@@ -6,11 +6,11 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Wortoles.App.Pages.Inventory;
 
-/// <summary>An oil on a weapon or a reinforcement on an armor, with the command of its place: take it off, or put it on.</summary>
-public sealed class AttachmentEntry(string kind, string name, IImage? icon, Action run)
+/// <summary>An oil on a weapon or a reinforcement on an armor, with the command that takes it off.</summary>
+public sealed class AttachmentEntry(string kind, string name, IImage? icon, Action remove)
 {
     public string Kind { get; } = kind;
     public string Name { get; } = name;
     public IImage? Icon { get; } = icon;
-    public ICommand Command { get; } = new RelayCommand(run);
+    public ICommand Command { get; } = new RelayCommand(remove);
 }

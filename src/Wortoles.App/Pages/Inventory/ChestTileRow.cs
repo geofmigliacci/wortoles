@@ -112,15 +112,15 @@ public sealed partial class ChestTileRow : ObservableObject
     public bool HasOils => OilIds.Count > 0;
 
     /// <summary>The oils not on this weapon yet.</summary>
-    public IReadOnlyList<AttachmentEntry> AddableOils => [.. oilItems.Where(o => !OilIds.Contains(o.Kind)).Select(o => Entry(o.Kind, () => SetOils([.. OilIds, o.Kind])))];
-    public bool CanAddOil => OilIds.Count < ChestItem.MaxOils && oilItems.Any(o => !OilIds.Contains(o.Kind));
+    public IReadOnlyList<Item> AddableOils => [.. oilItems.Where(o => !OilIds.Contains(o.Kind))];
+    public bool CanAddOil => OilIds.Count < ChestItem.MaxOils && AddableOils.Count > 0;
     public string OilsHeader { get; } = $"Oils (up to {ChestItem.MaxOils})";
     public IReadOnlyList<string> OilIds => [.. (Item.Oils ?? []).Select(o => o.Id)];
 
     public IReadOnlyList<AttachmentEntry> Layers => [.. Item.Layers.Select(l => Entry(l.Kind, () => ChangeLayers(() => Item.RemoveLayer(l))))];
     public bool CanHaveLayers => Item.CanHaveLayers;
     public bool HasLayers => Item.Layers.Count > 0;
-    public IReadOnlyList<AttachmentEntry> AddableLayers => [.. layerItems.Select(l => Entry(l.Kind, () => ChangeLayers(() => addLayer(l.Kind))))];
+    public IReadOnlyList<Item> AddableLayers => layerItems;
     public bool CanAddLayer => Item.CanHaveLayers && Item.Layers.Count < ChestItem.MaxLayers && layerItems.Count > 0;
     public string LayersHeader { get; } = $"Reinforcements (up to {ChestItem.MaxLayers})";
 
@@ -134,6 +134,10 @@ public sealed partial class ChestTileRow : ObservableObject
         Edited(nameof(Oils), nameof(HasOils), nameof(OilIds), nameof(AddableOils), nameof(CanAddOil), nameof(Attachments));
     }
 
+    public void AddOil(string kind) => SetOils([.. OilIds, kind]);
+
+    public void AddLayer(string kind) => ChangeLayers(() => addLayer(kind));
+
     /// <summary>Called after the item moved in its chest.</summary>
     public void Moved()
     {
@@ -143,7 +147,7 @@ public sealed partial class ChestTileRow : ObservableObject
         }
     }
 
-    private AttachmentEntry Entry(string kind, Action run) => find(kind) is { } def ? new(kind, def.Name, icons.GetIcon(def), run) : new(kind, kind, null, run);
+    private AttachmentEntry Entry(string kind, Action remove) => find(kind) is { } def ? new(kind, def.Name, icons.GetIcon(def), remove) : new(kind, kind, null, remove);
 
     private void ChangeLayers(Action change)
     {

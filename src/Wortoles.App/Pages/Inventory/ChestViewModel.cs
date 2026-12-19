@@ -275,6 +275,30 @@ public partial class ChestViewModel(IItemIconProvider icons, IDialogService dial
     }
 
     [RelayCommand]
+    private async Task AddOilAsync()
+    {
+        if (SelectedTile is { } tile && await PickAttachmentAsync("Add oil", tile.AddableOils) is { } oil)
+        {
+            tile.AddOil(oil.Kind);
+        }
+    }
+
+    [RelayCommand]
+    private async Task AddLayerAsync()
+    {
+        if (SelectedTile is { } tile && await PickAttachmentAsync("Add reinforcement", tile.AddableLayers) is { } layer)
+        {
+            tile.AddLayer(layer.Kind);
+        }
+    }
+
+    private async Task<Item?> PickAttachmentAsync(string title, IReadOnlyList<Item> choices)
+    {
+        AddItemViewModel dialog = new(choices, icons);
+        return await dialogs.PickAttachmentAsync(title, dialog) ? dialog.Selected?.Item : null;
+    }
+
+    [RelayCommand]
     private async Task AddAsync()
     {
         if (Current is not { } chest)

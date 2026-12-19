@@ -133,9 +133,14 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         int uid = weapon.Item.ItemUid;
         weapon.HasOils.Should().BeFalse();
 
-        weapon.AddableOils.Single(o => o.Kind == "OilDexterityProc1").Command.Execute(null);
+        vm.Chest.SelectedTile = weapon;
+        await vm.Chest.AddOilCommand.ExecuteAsync(null); // the dialog is cancelled
+        weapon.HasOils.Should().BeFalse();
+        PickAttachment("OilDexterityProc1");
+        await vm.Chest.AddOilCommand.ExecuteAsync(null);
         weapon.AddableOils.Should().NotContain(o => o.Kind == "OilDexterityProc1", "an oil on the weapon is not offered again");
-        weapon.AddableOils.Single(o => o.Kind == "OilStrengthProcWeak").Command.Execute(null);
+        PickAttachment("OilStrengthProcWeak");
+        await vm.Chest.AddOilCommand.ExecuteAsync(null);
         weapon.OilIds.Should().Equal("OilDexterityProc1", "OilStrengthProcWeak");
         weapon.CanAddOil.Should().BeFalse($"a weapon takes {ChestItem.MaxOils} oils at most");
         vm.IsDirty.Should().BeTrue();
@@ -161,9 +166,11 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         vm.Chest.Tiles.Where(t => !t.CanHaveLayers).Should().OnlyContain(t => t.Layers.Count == 0 && !t.CanAddLayer);
         ChestTileRow armor = vm.Chest.Tiles.First(t => t.CanHaveLayers);
         int uid = armor.Item.ItemUid;
+        vm.Chest.SelectedTile = armor;
+        PickAttachment("LayerCommonArmor");
         while (armor.CanAddLayer)
         {
-            armor.AddableLayers.Single(l => l.Kind == "LayerCommonArmor").Command.Execute(null);
+            await vm.Chest.AddLayerCommand.ExecuteAsync(null);
         }
 
         List<string> expected = [.. armor.Layers.Skip(1).Select(l => l.Kind)];
@@ -314,6 +321,16 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
             .Select(i => (Col: i % chest.Columns, Row: i / chest.Columns))
             .First(c => (c.Col != tile.Column || c.Row != tile.Row) && chest.CanDrop(tile, c.Col, c.Row));
 
+    /// <summary>Makes the oil and reinforcement dialogs confirm with the given one, found by its name.</summary>
+    private void PickAttachment(string kind) =>
+        Dialogs.PickAttachmentAsync(Arg.Any<string>(), Arg.Any<AddItemViewModel>()).Returns(call =>
+        {
+            AddItemViewModel dialog = call.Arg<AddItemViewModel>();
+            dialog.Search = dialog.Results.First(c => c.Kind == kind).Name;
+            dialog.Selected = dialog.Results.First(c => c.Kind == kind);
+            return true;
+        });
+
     /// <summary>Makes the add-item dialog confirm with the given item and fields.</summary>
     private void Pick(string kind, int count = 1, int quality = 0, int level = 1) =>
         Dialogs.PickItemAsync(Arg.Any<AddItemViewModel>()).Returns(call =>
@@ -352,11 +369,15 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
         int uid = vm.Chest.Tiles.First(t => t.CanHaveLayers && t.Layers.Count == 0).Item.ItemUid;
         ChestTileRow Armor() => vm.Chest.Tiles.Single(t => t.Item.ItemUid == uid);
-        Armor().AddableLayers.Single(l => l.Kind == "LayerCommonArmor").Command.Execute(null);
+        vm.Chest.SelectedTile = Armor();
+        PickAttachment("LayerCommonArmor");
+        await vm.Chest.AddLayerCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
         int first = Armor().Item.Layers.Single().Uid; // the save now holds it
 
-        Armor().AddableLayers.Single(l => l.Kind == "LayerCommonGuard").Command.Execute(null);
+        vm.Chest.SelectedTile = Armor();
+        PickAttachment("LayerCommonGuard");
+        await vm.Chest.AddLayerCommand.ExecuteAsync(null);
         await vm.SaveCommand.ExecuteAsync(null);
 
         ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);

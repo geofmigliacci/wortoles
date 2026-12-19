@@ -16,6 +16,9 @@ public interface IDialogService
     /// <summary>Shows the add-item dialog; true when the user confirmed.</summary>
     Task<bool> PickItemAsync(AddItemViewModel dialog);
 
+    /// <summary>Shows the dialog that picks an oil or a reinforcement; true when the user confirmed.</summary>
+    Task<bool> PickAttachmentAsync(string title, AddItemViewModel dialog);
+
     /// <summary>Shows the add-trait dialog; the chosen trait, or null when the user cancelled.</summary>
     Task<Trait?> PickTraitAsync(AddTraitViewModel dialog);
 

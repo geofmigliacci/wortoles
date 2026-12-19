@@ -8,7 +8,10 @@ using Wortoles.Domain.GameData;
 
 namespace Wortoles.App.Pages.Inventory;
 
-/// <summary>State of the "Add item" dialog: a searchable list of items the game allows in the chest, plus count and gear fields.</summary>
+/// <summary>
+/// State of the "Add item" dialog: a searchable list of items the game allows in the chest, plus count and gear fields. The oil and reinforcement
+/// dialogs use the list alone.
+/// </summary>
 public partial class AddItemViewModel : PickerViewModel<AddCandidate>
 {
     private const int MaxResults = 120;
