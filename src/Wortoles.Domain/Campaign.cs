@@ -68,12 +68,28 @@ public sealed class Campaign
     /// <summary>Why <paramref name="unit"/> cannot be removed from the party; null when it can.</summary>
     public string? WhyNotRemove(Unit unit)
     {
+        if (WhyNotChangeParty is not null)
+        {
+            return WhyNotChangeParty;
+        }
+
+        if (!unit.InParty || !Units.Contains(unit))
+        {
+            return $"{unit.Name} is not in the party.";
+        }
+
         Unit[] others = [.. Units.Where(u => u.InParty && u != unit)];
-        return WhyNotChangeParty
-            ?? (!unit.InParty || !Units.Contains(unit) ? $"{unit.Name} is not in the party."
-            : others.All(u => u.UnitClass is not { } c || Catalog.WeaponClassOf(c) is null) ? "The party needs at least one fighter who is not an animal."
-            : others.FirstOrDefault(u => u.MountUid == unit.Uid) is { } rider ? $"{rider.Name} rides {unit.Name}. Give {rider.Name} another mount in Wartales first."
-            : null);
+        if (others.All(u => u.UnitClass is not { } c || Catalog.WeaponClassOf(c) is null))
+        {
+            return "The party needs at least one fighter who is not an animal.";
+        }
+
+        if (others.FirstOrDefault(u => u.MountUid == unit.Uid) is { } rider)
+        {
+            return $"{rider.Name} rides {unit.Name}. Give {rider.Name} another mount in Wartales first.";
+        }
+
+        return null;
     }
 
     /// <summary>Takes a fighter or an animal out of the party for good, with what it wears.</summary>

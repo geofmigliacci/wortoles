@@ -5,8 +5,24 @@ namespace Wortoles.Domain.Chests;
 /// <summary>Which items the editor may create, and what each one is.</summary>
 public static class ItemRules
 {
-    /// <summary>Item types the game itself stores in the party chest, and as what (as <c>st.$Item.create</c> does).</summary>
-    private static readonly Dictionary<string, ItemCategory> TypeCategory = Build();
+    // The item types the game itself stores in the party chest, by what it creates them as (st.$Item.create).
+    private static readonly HashSet<string> WeaponTypes =
+    [
+        "Axe", "Axe2H", "Bow", "Censer", "Crossbow", "Dagger", "FistWeapon", "Mace", "Mace2H", "Polearm", "Sword", "Sword2H",
+    ];
+
+    private static readonly HashSet<string> ArmorTypes = ["Armor", "ArmorHeavy", "ArmorLight", "ArmorMedium", "Shield"];
+
+    private static readonly HashSet<string> HelmetTypes = ["Helmet", "HelmetHeavy", "HelmetLight", "HelmetMedium"];
+
+    /// <summary>Everything without a quality or a level.</summary>
+    private static readonly HashSet<string> PlainTypes =
+    [
+        "A2Fuel", "Alcohol", "ArmorLayer", "BackPackAccessory", "BeltAccessory", "BigAntiquity", "Codex", "CollarAccessory", "Component", "Consumable",
+        "CookedFish", "CookedMeal", "CookedMeat", "Dessert", "DriedFish", "DriedMeat", "Feast", "Fish", "Flowers", "Food", "FreshwaterFish", "Fruits",
+        "Injection", "LeftHand", "Luxuries", "Map", "Meat", "Miscellaneous", "Oil", "Other", "Plants", "Recipe", "Remedy", "SeaFish", "SkillManual",
+        "SmallAntiquity", "Specialty", "Tisane", "TrackMap", "TradeGoods", "Trinket", "Vegetables",
+    ];
 
     /// <summary>Gear an item can be created as; <see cref="ChestItem.IsGear"/> is wider because it also reads existing items of the quality-only kind.</summary>
     public static bool IsGear(ItemCategory category) => category is ItemCategory.Weapon or ItemCategory.Armor or ItemCategory.Helmet;
@@ -23,7 +39,7 @@ public static class ItemRules
         {
             refusal = "This is a placeholder without an icon; the game crashes on it.";
         }
-        else if (def.Type is null || !TypeCategory.TryGetValue(def.Type, out ItemCategory category))
+        else if (CategoryOf(def.Type) is not { } category)
         {
             refusal = $"The game does not store items of type {def.Type ?? "?"} in the party chest.";
         }
@@ -35,32 +51,33 @@ public static class ItemRules
         return null;
     }
 
-    private static Dictionary<string, ItemCategory> Build()
+    private static ItemCategory? CategoryOf(string? type)
     {
-        Dictionary<string, ItemCategory> m = new(StringComparer.Ordinal);
-        foreach (string t in "Axe Axe2H Bow Censer Crossbow Dagger FistWeapon Mace Mace2H Polearm Sword Sword2H".Split(' '))
+        if (type is null)
         {
-            m[t] = ItemCategory.Weapon;
+            return null;
         }
 
-        foreach (string t in "Armor ArmorHeavy ArmorLight ArmorMedium Shield".Split(' '))
+        if (WeaponTypes.Contains(type))
         {
-            m[t] = ItemCategory.Armor;
+            return ItemCategory.Weapon;
         }
 
-        foreach (string t in "Helmet HelmetHeavy HelmetLight HelmetMedium".Split(' '))
+        if (ArmorTypes.Contains(type))
         {
-            m[t] = ItemCategory.Helmet;
+            return ItemCategory.Armor;
         }
 
-        foreach (string t in ("A2Fuel Alcohol ArmorLayer BackPackAccessory BeltAccessory BigAntiquity Codex CollarAccessory Component "
-            + "Consumable CookedFish CookedMeal CookedMeat Dessert DriedFish DriedMeat Feast Fish Flowers Food FreshwaterFish Fruits "
-            + "Injection LeftHand Luxuries Map Meat Miscellaneous Oil Other Plants Recipe Remedy SeaFish SkillManual SmallAntiquity "
-            + "Specialty Tisane TrackMap TradeGoods Trinket Vegetables").Split(' '))
+        if (HelmetTypes.Contains(type))
         {
-            m[t] = ItemCategory.Plain;
+            return ItemCategory.Helmet;
         }
 
-        return m;
+        if (PlainTypes.Contains(type))
+        {
+            return ItemCategory.Plain;
+        }
+
+        return null;
     }
 }
