@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="using:Wortoles.App.Shell"
+             xmlns:services="using:Wortoles.App.Services"
+             xmlns:ctl="using:Wortoles.App.Controls"
+             x:Class="Wortoles.App.Shell.RestoreBackupView" x:DataType="shell:RestoreBackupViewModel">
+  <StackPanel Spacing="8" Width="460">
+    <TextBlock TextWrapping="Wrap"
+               Text="A backup is the file as it was just before that save. Restoring replaces the open save with the one you pick; the file it replaces is kept as a backup." />
+    <Border Classes="card">
+      <ctl:ListRow Title="{Binding Open.Title}" Subtitle="{Binding Open.Subtitle}" />
+    </Border>
+    <ListBox MaxHeight="320" ItemsSource="{Binding Backups}" SelectedItem="{Binding Selected, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="services:BackupChoice">
+          <ctl:ListRow Title="{Binding Title}" Subtitle="{Binding Subtitle}" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </StackPanel>
+</UserControl>

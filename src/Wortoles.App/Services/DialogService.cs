@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Controls.Templates;
 using Avalonia.Input.Platform;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
@@ -9,9 +8,9 @@ using Avalonia.Platform.Storage;
 using FluentAvalonia.UI.Controls;
 
 using Wortoles.App.Common;
-using Wortoles.App.Controls;
 using Wortoles.App.Pages.Inventory;
 using Wortoles.App.Pages.Party;
+using Wortoles.App.Shell;
 using Wortoles.Domain.GameData;
 using Wortoles.Infrastructure.Persistence.Storage;
 
@@ -127,35 +126,18 @@ public sealed class DialogService : IDialogService
 
     public async Task<SaveBackup?> PickBackupAsync(BackupChoice open, IReadOnlyList<BackupChoice> backups)
     {
-        ListBox list = new()
-        {
-            MaxHeight = 320,
-            ItemsSource = backups,
-            ItemTemplate = new FuncDataTemplate<BackupChoice>((c, _) => new ListRow { Title = c?.Title, Subtitle = c?.Subtitle }),
-        };
-        Border now = new() { Child = new ListRow { Title = open.Title, Subtitle = open.Subtitle } };
-        now.Classes.Add("card");
+        RestoreBackupViewModel choice = new(open, backups);
         FAContentDialog dialog = new()
         {
             Title = "Restore a backup",
-            Content = new StackPanel
-            {
-                Spacing = 8,
-                Width = 460,
-                Children =
-                {
-                    new TextBlock { Text = "A backup is the file as it was just before that save. Restoring replaces the open save with the one you pick; the file it replaces is kept as a backup.", TextWrapping = TextWrapping.Wrap },
-                    now,
-                    list,
-                },
-            },
+            Content = new RestoreBackupView { DataContext = choice },
             PrimaryButtonText = "Restore",
             CloseButtonText = "Cancel",
             DefaultButton = FAContentDialogButton.Primary,
             IsPrimaryButtonEnabled = false,
         };
-        list.SelectionChanged += (_, _) => dialog.IsPrimaryButtonEnabled = list.SelectedIndex >= 0;
-        return await dialog.ShowAsync(Owner) == FAContentDialogResult.Primary ? backups[list.SelectedIndex].Backup : null;
+        choice.PropertyChanged += (_, _) => dialog.IsPrimaryButtonEnabled = choice.HasSelection;
+        return await dialog.ShowAsync(Owner) == FAContentDialogResult.Primary ? choice.Selected?.Backup : null;
     }
 
     public async Task CopyTextAsync(string text)
