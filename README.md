@@ -11,6 +11,7 @@
   <a href="https://codecov.io/gh/geofmigliacci/wortoles"><img src="https://codecov.io/gh/geofmigliacci/wortoles/graph/badge.svg" alt="Coverage"></a>
   <a href="https://github.com/geofmigliacci/wortoles/releases/latest"><img src="https://img.shields.io/github/v/release/geofmigliacci/wortoles?include_prereleases&sort=semver" alt="Latest release"></a>
   <a href="https://github.com/geofmigliacci/wortoles/releases"><img src="https://img.shields.io/github/downloads/geofmigliacci/wortoles/total?cacheSeconds=3600" alt="Downloads"></a>
+  <a href="https://github.com/geofmigliacci/wortoles/releases/latest"><img src="https://img.shields.io/badge/VirusTotal-scanned-394EFF?logo=virustotal&logoColor=white" alt="VirusTotal: scanned, report in the release notes"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/geofmigliacci/wortoles?cacheSeconds=86400" alt="Licence"></a>
   <img src="https://img.shields.io/badge/.NET-11-512BD4" alt=".NET 11">
   <img src="https://img.shields.io/badge/platform-Windows%20x64-0078D4" alt="Windows x64">
@@ -30,6 +31,8 @@ Wortoles is an unofficial fan project. It is not affiliated with or endorsed by 
 2. Unzip it anywhere and start `Wortoles.exe`. There is no installer and nothing to install: it is one self-contained executable.
 
 The executable is not signed, so Windows SmartScreen warns the first time. Choose **More info**, then **Run anyway**.
+
+Each release since v0.1.1 links its VirusTotal report in its notes. To check that the zip was built from this repository, use the [GitHub CLI](https://cli.github.com): `gh attestation verify <zip> -R geofmigliacci/wortoles`.
 
 ## What you can edit
 
