@@ -28,7 +28,7 @@ public sealed class PartyWallet
             throw new NotSupportedException("This save's wallet cannot be extended by this editor.");
         }
 
-        if (!WalletRules.Kinds.Contains(kind) || WalletRules.Hidden.Contains(kind))
+        if (!WalletRules.Kinds.Contains(kind))
         {
             throw new ArgumentException($"{kind} is not a resource the editor offers.", nameof(kind));
         }

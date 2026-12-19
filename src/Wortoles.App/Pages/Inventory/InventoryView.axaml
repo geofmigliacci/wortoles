@@ -140,7 +140,7 @@
               <ui:FASettingsExpanderItem>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <Image Source="{Binding Icon}" Width="32" Height="32" />
-                  <TextBlock Text="{Binding Kind}" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                 </StackPanel>
                 <ui:FASettingsExpanderItem.Footer>
                   <ui:FANumberBox Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxCount}" Value="{Binding Count, Mode=TwoWay}" />

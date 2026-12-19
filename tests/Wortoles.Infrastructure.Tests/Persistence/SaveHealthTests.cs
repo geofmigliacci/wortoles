@@ -30,7 +30,7 @@ public class SaveHealthTests
         List<Edit> edits = [.. c.Wallet.Resources.Take(1).Select(r => new Edit($"set {r.Kind}", x => x.Wallet.Find(r.Kind)!.Count++))];
         if (c.Wallet.CanAdd)
         {
-            edits.AddRange(WalletRules.Kinds.Except(WalletRules.Hidden).Except(c.Wallet.Resources.Select(r => r.Kind)).Take(1)
+            edits.AddRange(WalletRules.Kinds.Except(c.Wallet.Resources.Select(r => r.Kind)).Take(1)
                 .Select(kind => new Edit($"add {kind}", x => x.Wallet.Add(kind, 3))));
         }
 

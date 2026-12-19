@@ -11,7 +11,7 @@ namespace Wortoles.App.Tests.Pages.Inventory;
 public class WalletViewModelTests
 {
     [Fact]
-    public async Task Wallet_HidesTheCountersTheEditorDoesNotOffer()
+    public async Task Wallet_ShowsEveryCounterByItsGameName_AndHappinessAndValourAreSaved()
     {
         WalletViewModel wallet = new(Substitute.For<IItemIconProvider>());
 
@@ -19,10 +19,14 @@ public class WalletViewModelTests
 
         await wallet.LoadAsync(doc.Campaign, doc.Catalog);
 
-        wallet.Resources.Select(r => r.Kind).Should().Contain("Gold").And.NotContain(WalletRules.Hidden);
+        wallet.Resources.Select(r => r.Name).Should().Contain(["Krowns", "Happiness", "Valour Point"]);
         doc.HasChanges.Should().BeFalse();
-        wallet.Resources.First(r => r.Kind == "Gold").Count += 1;
-        doc.HasChanges.Should().BeTrue();
+        wallet.Resources.Single(r => r.Kind == "Happiness").Count = 20;
+        wallet.Resources.Single(r => r.Kind == "ActionPoint").Count = 11;
+        PartyWallet back = Fixtures.Load(doc.Build()).Campaign.Wallet;
+
+        (back.Find("Happiness")!.Count, back.Find("ActionPoint")!.Count).Should().Be((20, 11));
+        back.Find("Gold")!.Count.Should().Be(doc.Campaign.Wallet.Find("Gold")!.Count);
     }
 
     [Fact]

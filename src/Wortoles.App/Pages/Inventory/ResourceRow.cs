@@ -11,6 +11,9 @@ public sealed class ResourceRow(PartyWallet wallet, string kind, Action edited) 
 {
     public string Kind { get; } = kind;
 
+    /// <summary>The game's name of the resource: "Valour Point" for <c>ActionPoint</c>.</summary>
+    public string Name { get; init; } = kind;
+
     /// <summary>The game's picture of the resource; null when the game data is not there.</summary>
     public IImage? Icon { get; init; }
 

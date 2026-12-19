@@ -38,7 +38,7 @@ public class SaveDocumentTests
         PartyWallet wallet = Fixtures.Open(Fixtures.ThreePlayers).Campaign.Wallet;
 
         wallet.Invoking(w => w.Add("Gold", 5)).Should().Throw<InvalidOperationException>();
-        wallet.Invoking(w => w.Add("ActionPoint", 5)).Should().Throw<ArgumentException>();
+        wallet.Invoking(w => w.Add("Bread", 5)).Should().Throw<ArgumentException>();
         wallet.Invoking(w => w.Add("Knowledge", 0)).Should().Throw<ArgumentOutOfRangeException>();
     }
 
