@@ -5,13 +5,18 @@ using Avalonia.Threading;
 
 using Microsoft.Extensions.DependencyInjection;
 
+using Wortoles.App.Controls;
 using Wortoles.App.Shell;
 
 namespace Wortoles.App;
 
 public partial class App : Application
 {
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        SettingsRowRelease.Register();
+        AvaloniaXamlLoader.Load(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
