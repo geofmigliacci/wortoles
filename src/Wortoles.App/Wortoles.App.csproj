@@ -7,7 +7,7 @@
     <AssemblyName>Wortoles</AssemblyName>
     <RootNamespace>Wortoles.App</RootNamespace>
     <Product>Wortoles</Product>
-    <Version>0.1.0</Version>
+    <Version>0.1.1</Version>
   </PropertyGroup>
 
   <PropertyGroup>
