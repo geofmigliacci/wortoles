@@ -37,8 +37,9 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
 
     public SheetTab FighterTab { get; } = new("Fighter") { IsSelected = true };
     public SheetTab SkillsTab { get; } = new("Skills");
+    public SheetTab CavalierTab { get; } = new("Cavalier");
     public SheetTab LycanthropyTab { get; } = new("Lycanthropy");
-    public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, LycanthropyTab];
+    public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, CavalierTab, LycanthropyTab];
 
     /// <summary>A single tab needs no bar.</summary>
     public bool HasTabs => Tabs.Count(t => t.IsShown) > 1;
@@ -150,7 +151,8 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
 
     partial void OnSelectedUnitChanged(UnitRow? value)
     {
-        SkillsTab.IsShown = value?.HasSkillsTab == true;
+        SkillsTab.IsShown = value?.HasSkills == true;
+        CavalierTab.IsShown = value?.HasCavalier == true;
         LycanthropyTab.IsShown = value?.Lycanthropy is not null;
         if (SelectedTab is { IsShown: false })
         {

@@ -45,9 +45,6 @@ public sealed class LycanthropySheet : ObservableObject
     /// <summary>The head of the wolf or the bear; null for a fighter that is not infected.</summary>
     public IImage? Portrait => Forms.FirstOrDefault(f => f.IsSelected)?.Icon;
 
-    /// <summary>The landscape behind the name of a lycanthrope; null for the others.</summary>
-    public IImage? Night => IsInfected ? icons?.GetNight() : null;
-
     /// <summary>Null for a unit that cannot be a lycanthrope.</summary>
     public static LycanthropySheet? Create(Unit unit, IItemIconProvider? icons, Func<Action, bool> attempt, Action changed) =>
         unit.LycanthropeForms.Count == 0 ? null : new LycanthropySheet(unit, icons, attempt, changed);
@@ -73,7 +70,6 @@ public sealed class LycanthropySheet : ObservableObject
 
         OnPropertyChanged(nameof(IsInfected));
         OnPropertyChanged(nameof(Portrait));
-        OnPropertyChanged(nameof(Night));
     }
 
     private static string FormName(string form) => form == "WerewolfBear" ? "Bear" : "Wolf";

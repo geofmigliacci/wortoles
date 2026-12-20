@@ -104,6 +104,11 @@ public class CavalierTests
         rider.Tiers[0].Skills.Select(s => s.Id).Should().Equal("CrucialPrep", "StrategicStrike", "SteelBulwark", "EnragedCruelty", "ArrogantDomination");
         data.FindClass("Cuirassier")!.Goals["SteelBulwark"].Should().Equal("HorsemanSkilltree13", "HorsemanSkilltree13_upgrade");
         data.FindGoal("HorsemanSkilltree13_upgrade")!.Conds.Should().BeEquivalentTo(Upgrade.Conds);
+
+        rider.ObjectiveOf("CrucialPrep").Should().Be("Deal damage when having at least 12 Momentum, 6 times");
+        rider.ObjectiveOf("StrategicStrike").Should().Be("Deal damage when having more than 50% Stability, 8 times");
+        rider.ObjectiveOf("PreciseMomentum").Should().Be("Inflict 12 critical hits");
+        rider.Tiers.SelectMany(t => t.Skills).Select(s => rider.ObjectiveOf(s.Id)).Should().OnlyContain(o => o != null && !o.Contains("::") && !o.Contains('['));
     }
 
     private static SaveDocument Open() => Fixtures.Open(Fixtures.Cavalier);

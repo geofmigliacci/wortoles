@@ -50,6 +50,9 @@ public sealed class Cavalier
     /// <summary>Whether the save already had the skill unlocked.</summary>
     public bool WasUnlocked(string skill) => savedUnlocked.Contains(skill);
 
+    /// <summary>What the game asks for before it unlocks the skill; null when the game data does not say.</summary>
+    public string? ObjectiveOf(string skill) => GoalsOf(skill) is [string goal, ..] ? data.FindGoal(goal)?.Description : null;
+
     public void Unlock(string skill)
     {
         if (!Unlocked.Contains(skill))
@@ -111,7 +114,9 @@ public sealed class Cavalier
     /// <summary>A skill with the objectives the game ties to it.</summary>
     private CavalierSkill Describe(string skill)
     {
-        IReadOnlyList<string> goals = data.Classes.Select(c => c.Goals.GetValueOrDefault(skill)).FirstOrDefault(g => g is not null) ?? [];
+        IReadOnlyList<string> goals = GoalsOf(skill);
         return new CavalierSkill(skill, goals.Count > 0 ? goals[0] : null, goals.Count > 1 ? data.FindGoal(goals[1]) : null);
     }
+
+    private IReadOnlyList<string> GoalsOf(string skill) => data.Classes.Select(c => c.Goals.GetValueOrDefault(skill)).FirstOrDefault(g => g is not null) ?? [];
 }

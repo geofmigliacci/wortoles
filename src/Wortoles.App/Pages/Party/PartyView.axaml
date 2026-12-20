@@ -47,11 +47,22 @@
       <Button Classes="tile" Classes.selected="{Binding IsSelected}" Margin="0" Command="{Binding ChooseCommand}" AutomationProperties.Name="{Binding Name}"
               HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
         <Panel>
-          <StackPanel Spacing="8">
-            <Image Source="{Binding Icon}" Width="64" Height="64" />
-            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Name}" />
+          <ctl:IconTile Theme="{StaticResource TopIconTile}" Icon="{Binding Icon}" Title="{Binding Name}">
             <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Description}" />
-          </StackPanel>
+          </ctl:IconTile>
+          <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsSelected}" />
+        </Panel>
+      </Button>
+    </DataTemplate>
+
+    <!-- A Cavalier skill: its picture above its name, then the objective that unlocks it -->
+    <DataTemplate x:Key="CavalierSkillTemplate" x:DataType="party:SkillTile">
+      <Button Classes="tile" Classes.selected="{Binding IsSelected}" Margin="0" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Description}" AutomationProperties.Name="{Binding Name}"
+              HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Top">
+        <Panel>
+          <ctl:IconTile Theme="{StaticResource TopIconTile}" Icon="{Binding Icon}" Title="{Binding Name}">
+            <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Objective}" />
+          </ctl:IconTile>
           <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{Binding IsSelected}" />
         </Panel>
       </Button>
@@ -84,10 +95,10 @@
     <Grid Grid.Column="1" RowDefinitions="Auto,*" IsVisible="{Binding HasSelection}">
       <Border Classes="card" Padding="0" ClipToBounds="True" DataContext="{Binding SelectedUnit}" x:DataType="party:UnitRow">
         <Panel>
-          <!-- A lycanthrope has the night behind it, faded out under the name -->
-          <Border IsVisible="{Binding Lycanthropy.IsInfected, FallbackValue=False}">
+          <!-- A lycanthrope has the night behind it and a rider a knight on horseback, faded out under the name -->
+          <Border MinHeight="128" IsVisible="{Binding Scenery, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
             <Border.Background>
-              <ImageBrush Source="{Binding Lycanthropy.Night}" Stretch="UniformToFill" />
+              <ImageBrush Source="{Binding Scenery}" Stretch="UniformToFill" AlignmentX="Right" />
             </Border.Background>
             <Border.OpacityMask>
               <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
@@ -97,7 +108,8 @@
             </Border.OpacityMask>
           </Border>
           <DockPanel HorizontalSpacing="12" Margin="16">
-            <Button DockPanel.Dock="Right" Content="Remove fighter" VerticalAlignment="Center"
+            <!-- Solid: the theme's button lets the landscape through -->
+            <Button DockPanel.Dock="Right" Content="Remove fighter" VerticalAlignment="Center" Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
                     Command="{Binding $parent[UserControl].((party:PartyViewModel)DataContext).RemoveFighterCommand}" />
             <Image Source="{Binding Lycanthropy.Portrait}" Width="96" Height="96"
                    IsVisible="{Binding Lycanthropy.Portrait, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
@@ -273,18 +285,53 @@
                   </StackPanel>
                 </ui:FASettingsExpanderItem>
               </ui:FASettingsExpander>
-
-              <ui:FASettingsExpander Header="Cavalier" IsExpanded="True" IsVisible="{Binding HasCavalier}">
-                <ui:FASettingsExpanderItem>
-                  <StackPanel Spacing="8">
-                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
-                               Text="Unlock a skill here to complete its objective: the game then moves on to the skill's upgrade objective. Unlocked skills stay as they are. An improved Cavalier skill is written as a level of the skill; the game's own storage for it is not confirmed, so check it on a copy." />
-                    <ItemsControl ItemsSource="{Binding Cavalier.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
-                    <ItemsControl ItemsSource="{Binding Cavalier.Improvements.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
-                  </StackPanel>
-                </ui:FASettingsExpanderItem>
-              </ui:FASettingsExpander>
             </StackPanel>
+          </ScrollViewer>
+
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding CavalierTab.IsSelected}" Container.Name="rider" Container.Sizing="Width">
+            <ScrollViewer.Styles>
+              <Style Selector="UniformGrid.row">
+                <Setter Property="Columns" Value="5" />
+              </Style>
+              <ContainerQuery Name="rider" Query="max-width:720">
+                <Style Selector="UniformGrid.row">
+                  <Setter Property="Columns" Value="3" />
+                </Style>
+              </ContainerQuery>
+            </ScrollViewer.Styles>
+
+            <Border Classes="card" VerticalAlignment="Top" DataContext="{Binding SelectedUnit.Cavalier}" x:DataType="party:CavalierSkills">
+              <StackPanel Spacing="16">
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                           Text="Unlocking a skill completes its objective: the game then moves on to the skill's upgrade objective. A skill the save already has stays unlocked." />
+                <ItemsControl ItemsSource="{Binding Groups}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="16" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="party:SkillGroup">
+                      <StackPanel Spacing="8">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
+                        <ItemsControl ItemsSource="{Binding Tiles}" ItemTemplate="{StaticResource CavalierSkillTemplate}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <UniformGrid Classes="row" ColumnSpacing="8" RowSpacing="8" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel IsVisible="{Binding Improvements.Groups.Count}">
+                  <ItemsControl ItemsSource="{Binding Improvements.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary"
+                             Text="An improved skill is written as a level of the skill. The game's own storage for it is not confirmed, so check it on a copy." />
+                </StackPanel>
+              </StackPanel>
+            </Border>
           </ScrollViewer>
 
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding LycanthropyTab.IsSelected}" Container.Name="beast" Container.Sizing="Width">

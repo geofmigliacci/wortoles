@@ -12,22 +12,31 @@ namespace Wortoles.App.Services;
 /// <summary>
 /// Copies item icons out of the game's PNG atlases. An atlas is decoded, cut and released: kept whole, they are 250 MB of mostly unused pixels.
 /// </summary>
-public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
+public sealed class ItemIconProvider : IItemIconProvider
 {
     /// <summary>Three square tiles side by side: uncommon, rare, legendary.</summary>
     private const string RarityStrip = "ui/elements/RarityBackground.png";
-    private const string NightScene = "ui/loadingScreen/Keyart_Alazar2.png";
     private const string Interface = "ui/Icons/TXT_OW_UI_ICONS_48PX.png";
 
     /// <summary>One, two and three stars, as the rows QualityStar_1 to 3 of the game's <c>icon</c> sheet give them.</summary>
     private static readonly IconRef[] Stars = [new(Interface, 780, 531, 24, 42), new(Interface, 816, 528, 48, 48), new(Interface, 864, 528, 48, 48)];
 
+    private readonly IGameData data;
+    private readonly Dictionary<Scene, Lazy<IImage?>> scenes;
     private readonly object gate = new();
     private readonly Dictionary<IconRef, IImage?> tiles = [];
     private readonly HashSet<IconRef> portraits = [];
     private IImage?[]? rarities;
-    private IImage? night;
-    private bool nightRead;
+
+    public ItemIconProvider(IGameData data)
+    {
+        this.data = data;
+        scenes = new()
+        {
+            [Scene.Night] = new(() => ReadScene("ui/loadingScreen/Keyart_Alazar2.png", 0.1, 0.4)),
+            [Scene.Ride] = new(() => ReadScene("ui/loadingScreen/Keyart_Gosenberg3.png", 0.4, 0.7)),
+        };
+    }
 
     public Task PreloadAsync(GameCatalog catalog) => Task.Run(() =>
     {
@@ -37,16 +46,14 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
             portraits.UnionWith(beasts);
         }
 
+        Task pictures = Task.WhenAll(scenes.Values.Select(s => Task.Run(() => s.Value)));
         Cut(catalog.Items.Select(i => i.Icon)
             .Concat(catalog.Skills.SelectMany(s => s.Notes.Select(n => n.Icon).Prepend(s.Icon)))
             .Concat(Stars)
             .Concat(beasts)
             .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
             .OfType<IconRef>());
-        if (beasts.Count > 0)
-        {
-            _ = GetNight();
-        }
+        pictures.Wait();
     });
 
     public IImage? GetIcon(Item def) => GetIcon(def.Icon);
@@ -85,19 +92,7 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
         }
     }
 
-    public IImage? GetNight()
-    {
-        lock (gate)
-        {
-            if (!nightRead)
-            {
-                nightRead = true;
-                night = ReadNight();
-            }
-
-            return night;
-        }
-    }
+    public IImage? GetScene(Scene scene) => scenes[scene].Value;
 
     public IImage? GetStars(int quality) => quality is >= 1 and <= 3 ? GetIcon(Stars[quality - 1]) : null;
 
@@ -145,17 +140,18 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
         }
     }
 
-    /// <summary>The sky and the hills of a 4K loading screen, at the width of the widest sheet.</summary>
-    private Bitmap? ReadNight()
+    /// <summary>The part of a 4K loading screen between two heights (0 is the top, 1 the bottom), at the width of the widest sheet.</summary>
+    private Bitmap? ReadScene(string file, double top, double bottom)
     {
-        if (data.ReadAtlas(NightScene) is not { } png)
+        if (data.ReadAtlas(file) is not { } png)
         {
             return null;
         }
 
         using MemoryStream stream = new(png);
         using Bitmap scene = Bitmap.DecodeToWidth(stream, 1100);
-        return Copy(scene, new PixelRect(0, scene.PixelSize.Height / 10, scene.PixelSize.Width, scene.PixelSize.Height * 3 / 10));
+        int height = scene.PixelSize.Height;
+        return Copy(scene, new PixelRect(0, (int)(height * top), scene.PixelSize.Width, (int)(height * (bottom - top))));
     }
 
     private Bitmap? Decode(string file)

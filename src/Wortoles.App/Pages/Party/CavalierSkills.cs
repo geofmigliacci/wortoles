@@ -4,7 +4,7 @@ using Wortoles.Domain.Units;
 
 namespace Wortoles.App.Pages.Party;
 
-/// <summary>A rider's <see cref="Cavalier"/> skills as the game's specialization screen lays them out: rows of skills, each unlocked by an objective.</summary>
+/// <summary>The Cavalier tab: a rider's <see cref="Cavalier"/> skills as the game's specialization screen lays them out: rows of skills, each unlocked by an objective.</summary>
 public sealed class CavalierSkills
 {
     private readonly Cavalier rider;
@@ -18,7 +18,7 @@ public sealed class CavalierSkills
         Improvements = new Improvements(unit.Improvements, () => unit.Improvements.ForRider, icons, attempt);
         Show();
 
-        SkillTile Tile(Skill def) => new(def, Toggle) { Icon = icons?.GetIcon(def.Icon) };
+        SkillTile Tile(Skill def) => new(def, Toggle) { Icon = icons?.GetIcon(def.Icon), Objective = rider.ObjectiveOf(def.Id) };
     }
 
     public IReadOnlyList<SkillGroup> Groups { get; }

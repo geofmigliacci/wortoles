@@ -74,10 +74,13 @@ public sealed class PartySkillsTests : MainViewModelTestBase
         MainViewModel vm = await OpenAsync(Fixtures.Cavalier, TestDoubles.FakeGame());
         UnitRow rider = vm.Party.Units.First(u => u.Unit.Cavalier?.Objective is not null);
         CavalierSkills cavalier = rider.Cavalier.Should().BeOfType<CavalierSkills>().Which;
-        rider.HasSkills.Should().BeFalse("the fake game has no Harpooner class, so only the Cavalier section fills the tab");
-        rider.HasSkillsTab.Should().BeTrue();
+        rider.HasSkills.Should().BeFalse("the fake game has no Harpooner class");
+        vm.Party.SelectedUnit = rider;
+        vm.Party.Tabs.Where(t => t.IsShown).Should().Contain(vm.Party.CavalierTab).And.NotContain(vm.Party.SkillsTab);
         cavalier.Groups.Select(g => g.Level).Should().Equal(1, 2);
         vm.Party.Units.Where(u => u.Unit.Cavalier is null).Should().OnlyContain(u => u.Cavalier == null);
+        vm.Party.SelectedUnit = vm.Party.VisibleUnits.First(u => u.Cavalier is null);
+        vm.Party.CavalierTab.IsShown.Should().BeFalse();
         vm.IsDirty.Should().BeFalse();
 
         SkillTile tile = cavalier.Groups.SelectMany(g => g.Tiles).Single(t => t.Skill.Id == "SteelBulwark");

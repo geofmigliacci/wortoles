@@ -22,6 +22,7 @@ public partial class UnitRow : ObservableObject
         ("Willpower", "Willpower"), ("CritHitPercent", "Critical hit (%)"), ("Movement", "Movement"),
     ];
 
+    private readonly IItemIconProvider? icons;
     private readonly IDialogService dialogs;
     private readonly Action<string> report;
     [ObservableProperty] private string xpText = string.Empty;
@@ -31,6 +32,7 @@ public partial class UnitRow : ObservableObject
     public UnitRow(Unit unit, IReadOnlyCollection<Trait> traits, IItemIconProvider? icons, IDialogService dialogs, Action<string> report)
     {
         Unit = unit;
+        this.icons = icons;
         this.dialogs = dialogs;
         this.report = report;
         TraitChoices = [.. traits.Where(t => !t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
@@ -65,6 +67,20 @@ public partial class UnitRow : ObservableObject
 
     /// <summary>What the list of fighters shows: the beast of a lycanthrope, else the specialization.</summary>
     public IImage? ListIcon => Lycanthropy?.Portrait ?? Emblem;
+
+    /// <summary>The landscape behind the name of a lycanthrope or a rider; null for the others.</summary>
+    public IImage? Scenery
+    {
+        get
+        {
+            if (Lycanthropy?.IsInfected == true)
+            {
+                return icons?.GetScene(Scene.Night);
+            }
+
+            return HasCavalier ? icons?.GetScene(Scene.Ride) : null;
+        }
+    }
 
     public bool InParty => Unit.InParty;
 
@@ -136,7 +152,6 @@ public partial class UnitRow : ObservableObject
     public string JobButton => Unit.Job is null ? "Give profession" : "Change profession";
     public bool HasSkills => Skills is not null;
     public bool HasCavalier => Cavalier is not null;
-    public bool HasSkillsTab => HasSkills || HasCavalier;
 
     [RelayCommand]
     private async Task AddTraitAsync()
@@ -227,6 +242,7 @@ public partial class UnitRow : ObservableObject
             sheet.Refresh(); // the lycanthropy goes with its trait
             Skills?.Improvements.Refresh();
             OnPropertyChanged(nameof(ListIcon));
+            OnPropertyChanged(nameof(Scenery));
         }
 
         Edited?.Invoke();
@@ -238,6 +254,7 @@ public partial class UnitRow : ObservableObject
         LoadTraitsAndJobs();
         Skills?.Improvements.Refresh();
         OnPropertyChanged(nameof(ListIcon));
+        OnPropertyChanged(nameof(Scenery));
     }
 
     /// <summary>A specialization is a class of its own: its name, picture and base attributes come with it.</summary>

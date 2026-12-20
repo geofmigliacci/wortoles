@@ -18,6 +18,9 @@ public sealed partial class SkillTile(Skill skill, Action<SkillTile> toggle) : O
     public string Name => Skill.Name;
     public string? Description => GameText.PlainText(Skill.Description);
 
+    /// <summary>What unlocks a Cavalier skill in the game; null for the others.</summary>
+    public string? Objective { get; init; }
+
     [RelayCommand]
     private void Toggle() => toggle(this);
 }

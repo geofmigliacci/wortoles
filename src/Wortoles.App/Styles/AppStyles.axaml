@@ -21,6 +21,19 @@
                 </ControlTemplate>
             </Setter>
         </ControlTheme>
+        <!-- The same in a narrow tile: the picture above the name, all centred -->
+        <ControlTheme x:Key="TopIconTile" TargetType="controls:IconTile">
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <StackPanel Spacing="8">
+                        <Image Source="{TemplateBinding Icon}" Width="64" Height="64" />
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" Text="{TemplateBinding Title}" />
+                        <ContentPresenter Content="{TemplateBinding Content}" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
     </Styles.Resources>
 
     <!-- The theme's text styles set no colour: this is the hint grey. -->

@@ -38,7 +38,7 @@ Each release since v0.1.1 links its VirusTotal report in its notes. To check tha
 
 | Page | What it does |
 | --- | --- |
-| **Party** | Each fighter's level, XP, attributes, traits, skills and specialization. Their base wage, with the wage the game pays at their level. Their profession and its level. Lycanthropy, as a wolf or a bear, with its injection and mutations. The cavalier's skills. |
+| **Party** | Each fighter's level, XP, attributes, traits, skills and specialization. Their base wage, with the wage the game pays at their level. Their profession and its level. Lycanthropy, as a wolf or a bear, with its injection and mutations. The cavalier's skills, with the objective that unlocks each one. |
 | **Inventory** | The chest of each player in coop: add, delete and move items, change counts, stars and levels, find an item by name. A weapon or an armour shows its stats as in the game, the level it requires, its weight, base price and skill. Oils on weapons (up to 2) and reinforcements on armours (up to 3), shown as small icons on the tiles. The wallet: gold, influence, happiness, valour, Knowledge and Discovery, when the save has it. |
 | **Ways** | Levels, XP, challenges and completion of each Way, and its Knowledge, with how much of it is learned. |
 | **Compendium** | Unlock and learn recipes: search, hide the unknown, see your progress per tab, learn, unlock or reset a whole tab at once, reveal the hidden tabs. |
