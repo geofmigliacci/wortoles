@@ -7,16 +7,17 @@
              x:Class="Wortoles.App.Pages.Compendium.CompendiumView" x:DataType="compendium:CompendiumViewModel">
   <Grid Margin="16" MaxWidth="1400">
     <ui:FAInfoBar IsOpen="True" IsClosable="False" VerticalAlignment="Top" Message="{Binding Message}" IsVisible="{Binding !HasCompendium}" />
+    <!-- The list's card: the navigation's own pane cannot have round corners -->
+    <Border Classes="card" Width="268" HorizontalAlignment="Left" IsVisible="{Binding HasCompendium}" />
+    <!-- Reaches 12 into the page's margin: the scroll bar sits there, as on every page. -->
     <!-- One item per tool, under whose Compendium it is (the Knowledge points are in the wallet: learning here is free) -->
-    <ui:FANavigationView IsVisible="{Binding HasCompendium}" PaneDisplayMode="Left" IsSettingsVisible="False" IsBackButtonVisible="False"
+    <ui:FANavigationView Margin="0,0,-12,0" IsVisible="{Binding HasCompendium}" PaneDisplayMode="Left" IsSettingsVisible="False" IsBackButtonVisible="False"
                          IsPaneToggleButtonVisible="False" OpenPaneLength="268"
                          MenuItemsSource="{Binding SelectedPlayer.Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}">
       <!-- As in Party: the list on a card, the recipe cards straight on the page's layer (not on a second layer) -->
       <ui:FANavigationView.Resources>
-        <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
-        <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
-        <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="{DynamicResource CardBackgroundFillColorDefault}" />
-        <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="{DynamicResource CardBackgroundFillColorDefault}" />
+        <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="Transparent" />
+        <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="Transparent" />
       </ui:FANavigationView.Resources>
       <ui:FANavigationView.PaneCustomContent>
         <StackPanel Spacing="8" Margin="12,0,12,8">
@@ -48,7 +49,7 @@
       </ui:FANavigationView.MenuItemTemplate>
 
       <!-- The selected tab: bulk actions and filters, then its sections of recipes -->
-      <DockPanel Margin="16" DataContext="{Binding SelectedTab}" x:DataType="compendium:CompendiumTab">
+      <DockPanel Margin="16,0,12,0" DataContext="{Binding SelectedTab}" x:DataType="compendium:CompendiumTab">
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
           <DockPanel>
             <ui:FACommandBar DockPanel.Dock="Right" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed">

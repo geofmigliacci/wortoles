@@ -140,7 +140,7 @@
               <ui:FASettingsExpanderItem>
                 <StackPanel Orientation="Horizontal" Spacing="12">
                   <Image Source="{Binding Icon}" Width="32" Height="32" />
-                  <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" VerticalAlignment="Center" />
                 </StackPanel>
                 <ui:FASettingsExpanderItem.Footer>
                   <ui:FANumberBox Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxCount}" Value="{Binding Count, Mode=TwoWay}" />
@@ -180,7 +180,7 @@
           <ui:FASettingsExpander Header="{Binding OilsHeader}" IsExpanded="True" IsVisible="{Binding IsWeapon}" IsEnabled="{Binding IsEditable}"
                                  ItemsSource="{Binding Oils}" ItemTemplate="{StaticResource AttachmentRow}">
             <ui:FASettingsExpander.Footer>
-              <StackPanel Orientation="Horizontal" Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="No oil." Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding !HasOils}" VerticalAlignment="Center" />
                 <Button Content="Add oil" IsEnabled="{Binding CanAddOil}" Command="{Binding $parent[UserControl].((inventory:InventoryViewModel)DataContext).Chest.AddOilCommand}" />
               </StackPanel>
@@ -190,7 +190,7 @@
           <ui:FASettingsExpander Header="{Binding LayersHeader}" IsExpanded="True" IsVisible="{Binding CanHaveLayers}"
                                  ItemsSource="{Binding Layers}" ItemTemplate="{StaticResource AttachmentRow}">
             <ui:FASettingsExpander.Footer>
-              <StackPanel Orientation="Horizontal" Spacing="12">
+              <StackPanel Orientation="Horizontal" Spacing="8">
                 <TextBlock Text="No reinforcement." Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding !HasLayers}" VerticalAlignment="Center" />
                 <Button Content="Add reinforcement" IsEnabled="{Binding CanAddLayer}" Command="{Binding $parent[UserControl].((inventory:InventoryViewModel)DataContext).Chest.AddLayerCommand}" />
               </StackPanel>

@@ -1,3 +1,4 @@
+using FluentAvalonia.UI.Controls;
 
 namespace Wortoles.App.Pages;
 
@@ -6,4 +7,7 @@ public interface IPage
 {
     /// <summary>The tab's header.</summary>
     string Title { get; }
+
+    /// <summary>Shown before the title.</summary>
+    FASymbol Icon { get; }
 }

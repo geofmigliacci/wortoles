@@ -119,7 +119,7 @@
                       </StackPanel>
                     </Grid>
                     <ui:FASettingsExpanderItem.Footer>
-                      <StackPanel Orientation="Horizontal" Spacing="12">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
                         <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" IsVisible="{Binding IsLearned}" />
                         <Button Content="{Binding ActionText}" Command="{Binding ToggleCommand}" IsEnabled="{Binding !IsBlocked}" ToolTip.Tip="{Binding Why}" ToolTip.ShowOnDisabled="True" />
                       </StackPanel>

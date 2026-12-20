@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 
+using FluentAvalonia.UI.Controls;
+
 using Wortoles.App.Common;
 using Wortoles.App.Services;
 using Wortoles.Domain;
@@ -16,6 +18,7 @@ public partial class WaysViewModel(IItemIconProvider icons) : PlayerScopedViewMo
     public event Action? EditsChanged;
 
     public string Title => "Ways";
+    public FASymbol Icon => FASymbol.Map;
 
     public string Message => HasWays ? string.Empty : "This save has no Ways data.";
 

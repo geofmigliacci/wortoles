@@ -1,9 +1,14 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:ui="using:FluentAvalonia.UI.Controls"
+        xmlns:primitives="using:FluentAvalonia.UI.Controls.Primitives"
         xmlns:controls="using:Wortoles.App.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Only what FluentAvalonia has nothing for. Text, colours and corners come from the theme; spacing is written in the views. -->
     <Styles.Resources>
+        <!-- Menus sit straight on the page's layer, not on a second one -->
+        <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
+        <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
+        <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="Transparent" />
         <!-- A skill tile: picture and name. -->
         <ControlTheme x:Key="{x:Type controls:IconTile}" TargetType="controls:IconTile">
             <Setter Property="VerticalAlignment" Value="Top" />
@@ -135,5 +140,26 @@
     </Style>
     <Style Selector="ui|FASymbolIcon.learned">
         <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+    </Style>
+
+    <!-- Menus: the theme shows nothing under the mouse or behind the open tab. Same look as a row of the fighters' list: a rounded fill and a short gold line on its edge. -->
+    <Style Selector="primitives|FANavigationViewItemPresenter:topnav /template/ Border#LayoutRoot">
+        <Setter Property="Margin" Value="0,6,4,6" />
+        <Setter Property="CornerRadius" Value="{DynamicResource ControlCornerRadius}" />
+    </Style>
+    <Style Selector="primitives|FANavigationViewItemPresenter:topnav:pointerover /template/ Border#LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="primitives|FANavigationViewItemPresenter:topnav:pressed /template/ Border#LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorTertiaryBrush}" />
+    </Style>
+    <Style Selector="primitives|FANavigationViewItemPresenter:topnav:selected /template/ Border#LayoutRoot">
+        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+    </Style>
+    <Style Selector="primitives|FANavigationViewItemPresenter:topnav /template/ Panel#SelectionIndicatorGrid">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="primitives|FANavigationViewItemPresenter:topnav:iconleft /template/ ContentPresenter#ContentPresenter">
+        <Setter Property="Margin" Value="8,-1,16,0" />
     </Style>
 </Styles>

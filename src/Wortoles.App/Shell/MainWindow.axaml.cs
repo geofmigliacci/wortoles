@@ -2,7 +2,6 @@ using Avalonia.Controls;
 using Avalonia.Data.Converters;
 using Avalonia.Threading;
 
-using FluentAvalonia.UI.Controls;
 using FluentAvalonia.UI.Windowing;
 
 namespace Wortoles.App.Shell;
@@ -51,6 +50,4 @@ public partial class MainWindow : FAAppWindow
             CloseWithoutSaving();
         }
     }
-
-    private void Navigation_BackRequested(object? sender, FANavigationViewBackRequestedEventArgs e) => (DataContext as MainViewModel)?.CloseCommand.Execute(null);
 }

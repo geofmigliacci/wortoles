@@ -21,6 +21,7 @@ public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScoped
     public event Action? EditsChanged;
 
     public string Title => "Compendium";
+    public FASymbol Icon => FASymbol.Library;
 
     /// <summary>Why the search and the "hide unknown" switch leave nothing of the tab; null when something is shown.</summary>
     public EmptyNotice? Notice => SelectedTab is not { Total: > 0, Items.Count: 0 } ? null : new(

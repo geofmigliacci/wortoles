@@ -24,31 +24,43 @@
     <KeyBinding Gesture="Ctrl+S" Command="{Binding SaveCommand}" />
   </win:FAAppWindow.KeyBindings>
   <Grid RowDefinitions="Auto,*,Auto,Auto">
-    <!-- Top bar: lives in the title bar, so the window has no dead strip -->
-    <Grid Grid.Row="0" Height="48" Margin="16,0,162,0">
-      <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
-        <Image Source="/Assets/wortoles.ico" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality" />
-        <TextBlock Text="{Binding WindowTitle}" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding CurrentSummary.FileName}" />
-      </StackPanel>
-    </Grid>
+    <!-- Title bar: the same on both screens; only the page under it changes -->
+    <StackPanel Orientation="Horizontal" Spacing="12" Height="48" Margin="16,0" IsHitTestVisible="False">
+      <Image Source="/Assets/wortoles.ico" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality" />
+      <TextBlock Text="Wortoles" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" VerticalAlignment="Center" />
+    </StackPanel>
+    <Border Grid.Row="1" Background="{DynamicResource LayerFillColorDefaultBrush}" />
 
     <!-- Launcher: shown until a save is loaded -->
-    <!-- On the same layer as the editor's pages, under the title bar -->
-    <Border Grid.Row="1" IsVisible="{Binding IsLauncher}" Background="{DynamicResource LayerFillColorDefaultBrush}">
-      <saves:SavesView />
-    </Border>
+    <saves:SavesView Grid.Row="1" IsVisible="{Binding IsLauncher}" />
 
-    <!-- Editor: one navigation item per page, only while a save is loaded; the view model decides the view (see DataTemplates above) -->
-    <ui:FANavigationView Grid.Row="1" PaneDisplayMode="Top" IsSettingsVisible="False" IsBackButtonVisible="True" IsBackEnabled="True"
-                         BackRequested="Navigation_BackRequested" IsVisible="{Binding IsLoaded}" IsEnabled="{Binding !IsBusy}"
+    <!-- Editor: one navigation item per page, only while a save is loaded; the view model decides the view (see DataTemplates above).
+         Its header matches the launcher's: the title on the left, the menu where the launcher has its commands. -->
+    <ui:FANavigationView x:Name="Menu" Grid.Row="1" Margin="0,16,0,0" PaneDisplayMode="Top" IsSettingsVisible="False" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False"
+                         IsVisible="{Binding IsLoaded}" IsEnabled="{Binding !IsBusy}"
                          MenuItemsSource="{Binding Pages}" SelectedItem="{Binding CurrentPage, Mode=TwoWay}">
+      <ui:FANavigationView.Resources>
+        <!-- Else the theme keeps an empty column after the last tab -->
+        <x:Double x:Key="TopNavigationViewPaneCustomContentMinWidth">0</x:Double>
+      </ui:FANavigationView.Resources>
+      <ui:FANavigationView.Styles>
+        <Style Selector="ui|FANavigationView#Menu /template/ Grid#TopNavGrid">
+          <Setter Property="HorizontalAlignment" Value="Right" />
+          <Setter Property="Margin" Value="0,0,8,0" />
+        </Style>
+      </ui:FANavigationView.Styles>
       <ui:FANavigationView.MenuItemTemplate>
         <DataTemplate x:DataType="pages:IPage">
-          <ui:FANavigationViewItem Content="{Binding Title}" />
+          <ui:FANavigationViewItem Content="{Binding Title}">
+            <ui:FANavigationViewItem.IconSource>
+              <ui:FASymbolIconSource Symbol="{Binding Icon}" />
+            </ui:FANavigationViewItem.IconSource>
+          </ui:FANavigationViewItem>
         </DataTemplate>
       </ui:FANavigationView.MenuItemTemplate>
+      <!-- Moved up 5, so the cards start where the launcher's do -->
       <!-- Every page stays alive and only the current one shows, so each keeps its scroll position and selection -->
-      <ItemsControl ItemsSource="{Binding Pages}">
+      <ItemsControl ItemsSource="{Binding Pages}" Margin="0,-5,0,0">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <Panel />
@@ -68,6 +80,13 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </ui:FANavigationView>
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Height="48" Margin="8,16" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding IsLoaded}">
+      <Button Background="Transparent" BorderBrush="Transparent" Padding="8" VerticalAlignment="Center" Command="{Binding CloseCommand}" ToolTip.Tip="Back to the saves" AutomationProperties.Name="Back to the saves">
+        <ui:FASymbolIcon Symbol="Back" />
+      </Button>
+      <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="{Binding CurrentSummary.GameName}" MaxWidth="400" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                 ToolTip.Tip="{Binding CurrentSummary.FileName}" />
+    </StackPanel>
 
     <!-- Toast: result of an action; fades unless it is a warning or error -->
     <ui:FAInfoBar Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" MaxWidth="520"

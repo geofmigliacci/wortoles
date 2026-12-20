@@ -5,6 +5,8 @@ using Avalonia.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
+using FluentAvalonia.UI.Controls;
+
 using Wortoles.App.Services;
 using Wortoles.Domain;
 using Wortoles.Domain.Units;
@@ -24,6 +26,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     public event Action<string>? Failed;
 
     public string Title => "Party";
+    public FASymbol Icon => FASymbol.People;
 
     public ObservableCollection<UnitRow> Units { get; } = [];
 
@@ -40,9 +43,6 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     public SheetTab CavalierTab { get; } = new("Cavalier");
     public SheetTab LycanthropyTab { get; } = new("Lycanthropy");
     public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, CavalierTab, LycanthropyTab];
-
-    /// <summary>A single tab needs no bar.</summary>
-    public bool HasTabs => Tabs.Count(t => t.IsShown) > 1;
 
     /// <summary>The tab shown; it stays from one fighter to the next when the other has it too.</summary>
     public SheetTab? SelectedTab
@@ -158,8 +158,6 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         {
             SelectedTab = FighterTab;
         }
-
-        OnPropertyChanged(nameof(HasTabs));
     }
 
     private IImage? GoldIcon(GameCatalog game) => game.Find("Gold") is { } coin ? icons.GetIcon(coin) : null;

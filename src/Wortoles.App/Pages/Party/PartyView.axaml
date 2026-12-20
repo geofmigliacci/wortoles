@@ -4,20 +4,30 @@
              xmlns:party="using:Wortoles.App.Pages.Party"
              xmlns:ctl="using:Wortoles.App.Controls"
              x:Class="Wortoles.App.Pages.Party.PartyView" x:DataType="party:PartyViewModel">
+  <UserControl.Styles>
+    <Style Selector="UniformGrid.skills">
+      <Setter Property="Columns" Value="3" />
+    </Style>
+    <ContainerQuery Name="skills" Query="max-width:720">
+      <Style Selector="UniformGrid.skills">
+        <Setter Property="Columns" Value="2" />
+      </Style>
+    </ContainerQuery>
+  </UserControl.Styles>
   <UserControl.Resources>
     <DataTemplate x:Key="SkillGroupTemplate" x:DataType="party:SkillGroup">
-      <StackPanel Spacing="8" Margin="0,8,0,0">
-        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Title}" />
+      <StackPanel Spacing="8" Margin="0,16,0,0">
+        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
         <ItemsControl ItemsSource="{Binding Tiles}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate>
-              <WrapPanel />
+              <UniformGrid Classes="skills" ColumnSpacing="8" RowSpacing="8" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="party:SkillTile">
-              <Button Classes="tile" Classes.locked="{Binding IsLocked}" Width="220"
-                      HorizontalContentAlignment="Stretch" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Description}">
+              <Button Classes="tile" Classes.locked="{Binding IsLocked}" Classes.selected="{Binding IsSelected}" Margin="0"
+                      HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Description}">
                 <Grid ColumnDefinitions="*,Auto">
                   <ctl:IconTile Icon="{Binding Icon}" Title="{Binding Name}" />
                   <ui:FASymbolIcon Grid.Column="1" Classes="learned" Symbol="Checkmark" VerticalAlignment="Top" IsVisible="{Binding IsSelected}" />
@@ -91,12 +101,12 @@
       </DockPanel>
     </Border>
 
-    <!-- The selected fighter's sheet: its name above the tabs. Each tab keeps its own scroll; the scroll bar sits in the page's margin, beside the cards (as on every page). -->
+    <!-- The selected fighter's sheet: its name, then the tabs on the foot of its picture. Each tab keeps its own scroll; the scroll bar sits in the page's margin, beside the cards (as on every page). -->
     <Grid Grid.Column="1" RowDefinitions="Auto,*" IsVisible="{Binding HasSelection}">
       <Border Classes="card" Padding="0" ClipToBounds="True" DataContext="{Binding SelectedUnit}" x:DataType="party:UnitRow">
-        <Panel>
+        <Panel MinHeight="160">
           <!-- A picture of the game, faded out under the name -->
-          <Border MinHeight="128" IsVisible="{Binding Scenery, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+          <Border IsVisible="{Binding Scenery, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
             <Border.Background>
               <ImageBrush Source="{Binding Scenery}" Stretch="UniformToFill" AlignmentX="Right" />
             </Border.Background>
@@ -107,10 +117,13 @@
               </LinearGradientBrush>
             </Border.OpacityMask>
           </Border>
-          <DockPanel HorizontalSpacing="12" Margin="16">
-            <!-- Solid: the theme's button lets the landscape through -->
-            <Button DockPanel.Dock="Right" Content="Remove fighter" VerticalAlignment="Center" Background="{DynamicResource SolidBackgroundFillColorTertiaryBrush}"
-                    Command="{Binding $parent[UserControl].((party:PartyViewModel)DataContext).RemoveFighterCommand}" />
+          <!-- Darkens the picture behind the tabs, which are drawn over it -->
+          <Border Height="48" VerticalAlignment="Bottom">
+            <Border.Background>
+              <SolidColorBrush Color="{DynamicResource SolidBackgroundFillColorBase}" Opacity="0.8" />
+            </Border.Background>
+          </Border>
+          <DockPanel HorizontalSpacing="12" Margin="16,8,16,56">
             <Image Source="{Binding Lycanthropy.Portrait}" Width="96" Height="96"
                    IsVisible="{Binding Lycanthropy.Portrait, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}" />
             <Image Source="{Binding Emblem}" Width="48" Height="48"
@@ -130,19 +143,23 @@
         </Panel>
       </Border>
 
-      <ui:FANavigationView Grid.Row="1" PaneDisplayMode="Top" IsSettingsVisible="False" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False"
-                           IsPaneVisible="{Binding HasTabs}" MenuItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}">
-        <!-- The cards sit straight on the page's layer, not on a second one -->
-        <ui:FANavigationView.Resources>
-          <SolidColorBrush x:Key="NavigationViewContentBackground" Color="Transparent" />
-          <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="Transparent" />
-          <SolidColorBrush x:Key="NavigationViewTopPaneBackground" Color="Transparent" />
-        </ui:FANavigationView.Resources>
+      <!-- Starts over the dark foot of the picture -->
+      <ui:FANavigationView Grid.Row="1" Margin="0,-48,0,0" PaneDisplayMode="Top" IsSettingsVisible="False" IsBackButtonVisible="False" IsPaneToggleButtonVisible="False"
+                           MenuItemsSource="{Binding Tabs}" SelectedItem="{Binding SelectedTab, Mode=TwoWay}">
         <ui:FANavigationView.MenuItemTemplate>
           <DataTemplate x:DataType="party:SheetTab">
             <ui:FANavigationViewItem Content="{Binding Title}" IsVisible="{Binding IsShown}" />
           </DataTemplate>
         </ui:FANavigationView.MenuItemTemplate>
+        <ui:FANavigationView.PaneFooter>
+          <Button Background="Transparent" BorderBrush="Transparent" VerticalAlignment="Center" Margin="0,0,8,0" Command="{Binding RemoveFighterCommand}"
+                  ToolTip.Tip="Remove this fighter from the party" AutomationProperties.Name="Remove fighter">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <ui:FASymbolIcon Symbol="Delete" />
+              <TextBlock Text="Remove" VerticalAlignment="Center" />
+            </StackPanel>
+          </Button>
+        </ui:FANavigationView.PaneFooter>
         <Panel Margin="0,8,0,0">
           <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding FighterTab.IsSelected}" Container.Name="sheet" Container.Sizing="Width">
             <ScrollViewer.Styles>
@@ -196,7 +213,8 @@
                                        VerticalAlignment="Top" ItemsSource="{Binding Attributes}" IsVisible="{Binding HasAttributes}">
                   <ui:FASettingsExpander.ItemTemplate>
                     <DataTemplate x:DataType="party:AttributeRow">
-                      <ui:FASettingsExpanderItem Content="{Binding Name}" Description="{Binding BaseText}">
+                      <ui:FASettingsExpanderItem Description="{Binding BaseText}">
+                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
                         <ui:FASettingsExpanderItem.Footer>
                           <ui:FANumberBox Minimum="-99" Maximum="999" Value="{Binding Total, Mode=TwoWay}" />
                         </ui:FASettingsExpanderItem.Footer>
@@ -259,12 +277,11 @@
             </StackPanel>
           </ScrollViewer>
 
-          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding SkillsTab.IsSelected}">
-            <StackPanel Spacing="8" DataContext="{Binding SelectedUnit}" x:DataType="party:UnitRow">
-              <ui:FASettingsExpander Header="{Binding Skills.ClassName, StringFormat='Skills · {0}'}" IsExpanded="True"
-                                     Description="Free edit: no points are spent. One skill per level; a new specialization changes the class." IsVisible="{Binding HasSkills}">
-                <ui:FASettingsExpander.Footer>
-                  <ui:FAComboBox ItemsSource="{Binding Skills.Specs}" SelectedItem="{Binding Skills.CurrentSpec, Mode=TwoWay}" PlaceholderText="Specialization"
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding SkillsTab.IsSelected}" Container.Name="skills" Container.Sizing="Width">
+            <Border Classes="card" VerticalAlignment="Top" DataContext="{Binding SelectedUnit}" x:DataType="party:UnitRow" IsVisible="{Binding HasSkills, FallbackValue=False}">
+              <StackPanel>
+                <DockPanel HorizontalSpacing="12">
+                  <ui:FAComboBox DockPanel.Dock="Right" VerticalAlignment="Center" ItemsSource="{Binding Skills.Specs}" SelectedItem="{Binding Skills.CurrentSpec, Mode=TwoWay}" PlaceholderText="Specialization"
                                  IsVisible="{Binding Skills.HasSpecs}" MinWidth="220">
                     <ui:FAComboBox.ItemTemplate>
                       <DataTemplate x:DataType="party:SpecTile">
@@ -276,24 +293,24 @@
                       </DataTemplate>
                     </ui:FAComboBox.ItemTemplate>
                   </ui:FAComboBox>
-                </ui:FASettingsExpander.Footer>
-                <ui:FASettingsExpanderItem>
-                  <StackPanel Spacing="8">
-                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Text="Class Specialisation: pick a second skill on one earlier level." IsVisible="{Binding Skills.HasExtraPick}" />
-                    <ItemsControl ItemsSource="{Binding Skills.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
-                    <ItemsControl ItemsSource="{Binding Skills.Improvements.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Skills.ClassName}" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextWrapping="Wrap" Text="Free edit: no points are spent. One skill per level; a new specialization changes the class." />
                   </StackPanel>
-                </ui:FASettingsExpanderItem>
-              </ui:FASettingsExpander>
-            </StackPanel>
+                </DockPanel>
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Class Specialisation: pick a second skill on one earlier level." IsVisible="{Binding Skills.HasExtraPick}" />
+                <ItemsControl ItemsSource="{Binding Skills.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+                <ItemsControl ItemsSource="{Binding Skills.Improvements.Groups}" ItemTemplate="{StaticResource SkillGroupTemplate}" />
+              </StackPanel>
+            </Border>
           </ScrollViewer>
 
-          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding CavalierTab.IsSelected}" Container.Name="rider" Container.Sizing="Width">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding CavalierTab.IsSelected}" Container.Name="skills" Container.Sizing="Width">
             <ScrollViewer.Styles>
               <Style Selector="UniformGrid.row">
                 <Setter Property="Columns" Value="5" />
               </Style>
-              <ContainerQuery Name="rider" Query="max-width:720">
+              <ContainerQuery Name="skills" Query="max-width:720">
                 <Style Selector="UniformGrid.row">
                   <Setter Property="Columns" Value="3" />
                 </Style>
@@ -373,7 +390,10 @@
                   </ItemsControl.ItemsPanel>
                 </ItemsControl>
                 <StackPanel Spacing="8" Margin="0,8,0,0" IsVisible="{Binding IsInfected}">
-                  <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Injection: one at a time" />
+                  <StackPanel>
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Injection" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="One at a time." />
+                  </StackPanel>
                   <ItemsControl ItemsSource="{Binding Injections}" ItemTemplate="{StaticResource InjectionTemplate}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
@@ -381,7 +401,10 @@
                       </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                   </ItemsControl>
-                  <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Mutations: each one teaches a skill" Margin="0,8,0,0" />
+                  <StackPanel Margin="0,8,0,0">
+                    <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Mutations" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Each one teaches a skill." />
+                  </StackPanel>
                   <ItemsControl Classes="mutations" ItemsSource="{Binding Mutations}" ItemTemplate="{StaticResource LycanthropyTileTemplate}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
