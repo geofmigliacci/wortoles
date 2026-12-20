@@ -124,6 +124,29 @@ public class CompendiumViewModelTests
     }
 
     [Fact]
+    public async Task HideLearned_ShowsWhatIsLeftToLearn_AndFollowsAnEdit()
+    {
+        CompendiumViewModel vm = await Loaded(Open());
+        CompendiumTab tab = vm.SelectedTab!;
+        tab.ResetAllCommand.Execute(null);
+        vm.HideLearned = true;
+        tab.Items.OfType<RecipeRow>().Select(r => r.Recipe.Item).Should().Equal("RunAbility", "EnduranceTraining");
+
+        Row(tab, "RunAbility").LearnCommand.Execute(null);
+        tab.Items.OfType<RecipeRow>().Select(r => r.Recipe.Item).Should().Equal("EnduranceTraining");
+
+        vm.HideUnknown = true;
+        (vm.Notice!.Title, vm.Notice.Message).Should().Be(("Nothing to learn among what is known", "Unknown and learned recipes are hidden."));
+        vm.HideUnknown = false;
+
+        tab.LearnAllCommand.Execute(null);
+        (vm.Notice!.Title, vm.Notice.Message).Should().Be(("Everything in this tab is learned", "Learned recipes are hidden."));
+        vm.Notice.Command.Execute(null);
+        vm.HideLearned.Should().BeFalse();
+        tab.Items.OfType<RecipeRow>().Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task Filters_ThatLeaveNothing_SaySo_AndTheButtonShowsEverythingAgain()
     {
         CompendiumViewModel vm = await Loaded(Open());

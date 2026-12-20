@@ -74,15 +74,15 @@ public partial class CompendiumTab : ObservableObject
     /// <summary>The built rows, or none before the tab was shown.</summary>
     public IReadOnlyList<RecipeRow> BuiltRows => rows ?? [];
 
-    /// <summary>Shows the rows for a search text and the "hide unknown" switch, which hides the dimmed recipes and keeps the ones known from the start.</summary>
-    public void Filter(string search, bool hideUnknown)
+    /// <summary>Shows the rows for a search text and the two "hide" switches; "hide unknown" hides the dimmed recipes and keeps the ones known from the start.</summary>
+    public void Filter(string search, bool hideUnknown, bool hideLearned)
     {
         string text = search.Trim();
         sections ??= [.. Rows.GroupBy(r => r.Recipe.Group).Select(g => new RecipeSection(g.Key is null ? "Other" : catalog.GroupName(g.Key), [.. g]))];
         List<CompendiumEntry> shown = [];
         foreach (RecipeSection section in sections)
         {
-            RecipeRow[] cards = [.. section.Rows.Where(r => (!hideUnknown || !r.IsDimmed) && (text.Length == 0 || r.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)))];
+            RecipeRow[] cards = [.. section.Rows.Where(r => (!hideUnknown || !r.IsDimmed) && (!hideLearned || !r.IsLearned) && (text.Length == 0 || r.Name.Contains(text, StringComparison.CurrentCultureIgnoreCase)))];
             if (cards.Length > 0)
             {
                 shown.Add(section);

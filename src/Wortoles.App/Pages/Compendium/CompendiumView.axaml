@@ -70,6 +70,7 @@
             <CheckBox Content="Discovered in the game" VerticalAlignment="Center" IsVisible="{Binding CanDiscover}" IsChecked="{Binding IsDiscovered, Mode=TwoWay}"
                       ToolTip.Tip="The game shows a tab as a ? until its tool is discovered, whatever its recipes' state" />
             <CheckBox Content="Hide unknown" VerticalAlignment="Center" IsChecked="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).HideUnknown, Mode=TwoWay}" />
+            <CheckBox Content="Hide learned" VerticalAlignment="Center" IsChecked="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).HideLearned, Mode=TwoWay}" />
           </WrapPanel>
           <ProgressBar Maximum="100" Value="{Binding Percent}" />
           <common:EmptyNoticeView DataContext="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).Notice}" />

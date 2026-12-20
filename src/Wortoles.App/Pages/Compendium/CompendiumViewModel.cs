@@ -17,21 +17,25 @@ public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScoped
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Message))] private bool hasCompendium;
     [ObservableProperty] private string search = string.Empty;
     [ObservableProperty] private bool hideUnknown;
+    [ObservableProperty] private bool hideLearned;
 
     public event Action? EditsChanged;
 
     public string Title => "Compendium";
     public FASymbol Icon => FASymbol.Library;
 
-    /// <summary>Why the search and the "hide unknown" switch leave nothing of the tab; null when something is shown.</summary>
+    /// <summary>Why the search and the two "hide" switches leave nothing of the tab; null when something is shown.</summary>
     public EmptyNotice? Notice => SelectedTab is not { Total: > 0, Items.Count: 0 } ? null : new(
         FASymbol.Find,
-        Search.Trim() is { Length: > 0 } text ? $"No result for \"{text}\"" : "Nothing known in this tab",
-        HideUnknown ? "Unknown recipes are hidden." : "No recipe of this tab has this name.",
-        HideUnknown ? "Show all" : "Clear search",
+        Search.Trim() is { Length: > 0 } text ? $"No result for \"{text}\"" : NothingLeft(),
+        IsFiltered ? HiddenText() : "No recipe of this tab has this name.",
+        IsFiltered ? "Show all" : "Clear search",
         ShowAllCommand);
 
     public string Message => HasCompendium ? string.Empty : "This save has no Compendium data.";
+
+    /// <summary>Whether an edit can make a recipe appear or disappear.</summary>
+    private bool IsFiltered => HideUnknown || HideLearned;
 
     public Task LoadAsync(Campaign? campaign, GameCatalog? catalog)
     {
@@ -73,7 +77,7 @@ public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScoped
             player.Refresh();
         }
 
-        if (HideUnknown)
+        if (IsFiltered)
         {
             Filter();
         }
@@ -87,15 +91,37 @@ public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScoped
 
     partial void OnHideUnknownChanged(bool value) => Filter();
 
+    partial void OnHideLearnedChanged(bool value) => Filter();
+
+    private string NothingLeft()
+    {
+        if (!HideLearned)
+        {
+            return "Nothing known in this tab";
+        }
+
+        return HideUnknown ? "Nothing to learn among what is known" : "Everything in this tab is learned";
+    }
+
+    private string HiddenText()
+    {
+        if (HideUnknown && HideLearned)
+        {
+            return "Unknown and learned recipes are hidden.";
+        }
+
+        return HideLearned ? "Learned recipes are hidden." : "Unknown recipes are hidden.";
+    }
+
     private void Filter()
     {
-        SelectedTab?.Filter(Search, HideUnknown);
+        SelectedTab?.Filter(Search, HideUnknown, HideLearned);
         OnPropertyChanged(nameof(Notice));
     }
 
     private void Changed()
     {
-        if (HideUnknown)
+        if (IsFiltered)
         {
             Filter();
         }
@@ -108,6 +134,7 @@ public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScoped
     {
         Search = string.Empty;
         HideUnknown = false;
+        HideLearned = false;
     }
 
     /// <summary>Opens every tab in the game for the selected player.</summary>
