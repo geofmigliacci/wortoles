@@ -49,8 +49,8 @@ public class ServiceTests
         };
         ItemIconProvider icons = new(data);
 
-        await icons.PreloadAsync(game);
-        await icons.PreloadAsync(game);
+        await icons.PreloadAsync(game, []);
+        await icons.PreloadAsync(game, []);
 
         data.Received(1).ReadAtlas("ui/a.png");
         data.Received(1).ReadAtlas("ui/b.png");

@@ -16,6 +16,9 @@ public sealed class ItemIconProvider : IItemIconProvider
 {
     /// <summary>Three square tiles side by side: uncommon, rare, legendary.</summary>
     private const string RarityStrip = "ui/elements/RarityBackground.png";
+
+    /// <summary>Five landscapes, one above the other.</summary>
+    private const string Regions = "ui/elements/newGame/regions.png";
     private const string Interface = "ui/Icons/TXT_OW_UI_ICONS_48PX.png";
 
     /// <summary>One, two and three stars, as the rows QualityStar_1 to 3 of the game's <c>icon</c> sheet give them.</summary>
@@ -33,12 +36,24 @@ public sealed class ItemIconProvider : IItemIconProvider
         this.data = data;
         scenes = new()
         {
+            [Scene.Countryside] = new(() => ReadScene(Regions, 0.01, 0.15)),
+            [Scene.SnowyCastle] = new(() => ReadScene(Regions, 0.61, 0.75)),
+            [Scene.Farm] = new(() => ReadScene(Regions, 0.81, 0.95)),
             [Scene.Night] = new(() => ReadScene("ui/loadingScreen/Keyart_Alazar2.png", 0.1, 0.4)),
             [Scene.Ride] = new(() => ReadScene("ui/loadingScreen/Keyart_Gosenberg3.png", 0.4, 0.7)),
+            [Scene.Cliff] = new(() => ReadScene("ui/loadingScreen/keyart.jpg", 0.12, 0.42)),
+            [Scene.WalledTown] = new(() => ReadScene("ui/loadingScreen/keyart_Gosenberg.jpg", 0.45, 0.75)),
+            [Scene.Hood] = new(() => ReadScene("ui/elements/paths/crime.jpg", 0.28, 0.52, 0.8)),
+            [Scene.Bay] = new(() => ReadScene("ui/loadingScreen/Keyart_Belerion.jpg", 0.42, 0.72)),
+            [Scene.Swamp] = new(() => ReadScene("ui/loadingScreen/keyart_Harag.jpg", 0.32, 0.62)),
+            [Scene.Mace] = new(() => ReadScene("ui/elements/paths/might.jpg", 0.32, 0.56, 0.8)),
+            [Scene.Mountain] = new(() => ReadScene("ui/loadingScreen/Keyart_Alazar.jpg", 0.42, 0.72)),
+            [Scene.BurningFields] = new(() => ReadScene("ui/loadingScreen/Keyart_Ormance.png", 0.35, 0.65)),
+            [Scene.Cave] = new(() => ReadScene("ui/elements/paths/knowledge.jpg", 0.34, 0.6, 0.85)),
         };
     }
 
-    public Task PreloadAsync(GameCatalog catalog) => Task.Run(() =>
+    public Task PreloadAsync(GameCatalog catalog, IEnumerable<Scene> scenes) => Task.Run(() =>
     {
         List<IconRef> beasts = [.. catalog.LycanthropeForms.Select(f => f.Icon).OfType<IconRef>()];
         lock (gate)
@@ -46,7 +61,13 @@ public sealed class ItemIconProvider : IItemIconProvider
             portraits.UnionWith(beasts);
         }
 
-        Task pictures = Task.WhenAll(scenes.Values.Select(s => Task.Run(() => s.Value)));
+        Task pictures = Task.Run(() =>
+        {
+            foreach (Scene scene in scenes.Distinct()) // one at a time: a 4K picture takes 30 MB while it is decoded
+            {
+                _ = GetScene(scene);
+            }
+        });
         Cut(catalog.Items.Select(i => i.Icon)
             .Concat(catalog.Skills.SelectMany(s => s.Notes.Select(n => n.Icon).Prepend(s.Icon)))
             .Concat(Stars)
@@ -140,8 +161,8 @@ public sealed class ItemIconProvider : IItemIconProvider
         }
     }
 
-    /// <summary>The part of a 4K loading screen between two heights (0 is the top, 1 the bottom), at the width of the widest sheet.</summary>
-    private Bitmap? ReadScene(string file, double top, double bottom)
+    /// <summary>The part of a picture between two heights (0 is the top, 1 the bottom), at about the width of the widest sheet. <paramref name="right"/> below 1 leaves out an empty right side.</summary>
+    private Bitmap? ReadScene(string file, double top, double bottom, double right = 1)
     {
         if (data.ReadAtlas(file) is not { } png)
         {
@@ -149,9 +170,9 @@ public sealed class ItemIconProvider : IItemIconProvider
         }
 
         using MemoryStream stream = new(png);
-        using Bitmap scene = Bitmap.DecodeToWidth(stream, 1100);
+        using Bitmap scene = Bitmap.DecodeToWidth(stream, (int)(1100 / right));
         int height = scene.PixelSize.Height;
-        return Copy(scene, new PixelRect(0, (int)(height * top), scene.PixelSize.Width, (int)(height * (bottom - top))));
+        return Copy(scene, new PixelRect(0, (int)(height * top), (int)(scene.PixelSize.Width * right), (int)(height * (bottom - top))));
     }
 
     private Bitmap? Decode(string file)

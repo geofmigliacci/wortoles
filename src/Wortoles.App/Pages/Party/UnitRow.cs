@@ -68,19 +68,8 @@ public partial class UnitRow : ObservableObject
     /// <summary>What the list of fighters shows: the beast of a lycanthrope, else the specialization.</summary>
     public IImage? ListIcon => Lycanthropy?.Portrait ?? Emblem;
 
-    /// <summary>The landscape behind the name of a lycanthrope or a rider; null for the others.</summary>
-    public IImage? Scenery
-    {
-        get
-        {
-            if (Lycanthropy?.IsInfected == true)
-            {
-                return icons?.GetScene(Scene.Night);
-            }
-
-            return HasCavalier ? icons?.GetScene(Scene.Ride) : null;
-        }
-    }
+    /// <summary>The picture behind the unit's name; null without the game.</summary>
+    public IImage? Scenery => icons?.GetScene(FighterScene.Of(Unit));
 
     public bool InParty => Unit.InParty;
 

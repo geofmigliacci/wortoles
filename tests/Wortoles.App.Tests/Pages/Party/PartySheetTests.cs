@@ -1,4 +1,5 @@
 using Wortoles.App.Pages.Party;
+using Wortoles.App.Services;
 using Wortoles.App.Shell;
 using Wortoles.Domain.Units;
 using Wortoles.Infrastructure.Tests;
@@ -107,6 +108,23 @@ public sealed class PartySheetTests : MainViewModelTestBase
         party.SelectedUnit = party.VisibleUnits.First(u => u.Lycanthropy is null);
         party.LycanthropyTab.IsShown.Should().BeFalse();
         party.SelectedTab.Should().Be(party.FighterTab);
+    }
+
+    [Fact]
+    public async Task EveryFighter_HasAPictureBehindItsName()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope, await TestGame.LoadAsync());
+        FighterScene.Of(Fighter(vm, "Thierthert").Unit).Should().Be(Scene.Night);
+        FighterScene.Of(Fighter(vm, "Antras").Unit).Should().Be(Scene.WalledTown);
+        FighterScene.Of(Fighter(vm, "Cheval").Unit).Should().Be(Scene.Farm);
+        FighterScene.Of(Fighter(vm, "Poney").Unit).Should().Be(Scene.Farm);
+
+        UnitRow fighter = Fighter(vm, "Thierthert");
+        List<string?> changed = [];
+        fighter.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+        fighter.Lycanthropy!.Forms[0].ChooseCommand.Execute(null);
+        FighterScene.Of(fighter.Unit).Should().Be(Scene.Cliff, "a cured fighter gets the picture of its class");
+        changed.Should().Contain(nameof(UnitRow.Scenery));
     }
 
     [Fact]

@@ -182,7 +182,7 @@ public partial class MainViewModel : ObservableObject
         {
             // Opening loads the game's catalog and builds the campaign; then the icon sheets, so every tab is complete when the editor appears.
             LoadedSave read = await session.OpenAsync(path);
-            await icons.PreloadAsync(read.Doc.Catalog);
+            await icons.PreloadAsync(read.Doc.Catalog, read.Doc.Campaign.Units.Where(u => u.InParty).Select(FighterScene.Of));
             await Fill(read);
             Finish(path);
             logger.LogInformation("Opened {File} (game build {Build})", Path.GetFileName(path), session.GameBuild);

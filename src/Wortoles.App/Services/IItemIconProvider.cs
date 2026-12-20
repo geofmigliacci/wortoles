@@ -8,8 +8,9 @@ namespace Wortoles.App.Services;
 /// <summary>Item and skill icons cut from the game's atlases, kept in memory.</summary>
 public interface IItemIconProvider
 {
-    /// <summary>Cuts every icon the pages draw (items, skills, effects, stars, Ways), once. Done when a save opens, after its catalog is loaded, so the pages never decode an atlas.</summary>
-    Task PreloadAsync(GameCatalog catalog);
+    /// <summary>Cuts every icon the pages draw (items, skills, effects, stars, Ways), once. Done when a save opens, after its catalog is loaded, so the pages never decode an atlas.
+    /// Also reads the pictures of <paramref name="scenes"/>; any other one is read when a page first asks for it.</summary>
+    Task PreloadAsync(GameCatalog catalog, IEnumerable<Scene> scenes);
 
     IImage? GetIcon(Item def);
 

@@ -66,6 +66,9 @@ public sealed class Unit
     /// <summary>The class as the game names it (Scorpion), or its id when the game data does not know it.</summary>
     public string ClassName => UnitClass?.Name ?? ClassId;
 
+    /// <summary>A horse a fighter can ride.</summary>
+    public bool IsMount => UnitClass?.IsMount == true;
+
     /// <summary>Starting attribute values of the unit's class; null when the class is unknown.</summary>
     public IReadOnlyDictionary<string, int>? BaseAttributes => campaign.Catalog.FindClass(ClassId)?.BaseAttributes;
 

@@ -95,7 +95,7 @@
     <Grid Grid.Column="1" RowDefinitions="Auto,*" IsVisible="{Binding HasSelection}">
       <Border Classes="card" Padding="0" ClipToBounds="True" DataContext="{Binding SelectedUnit}" x:DataType="party:UnitRow">
         <Panel>
-          <!-- A lycanthrope has the night behind it and a rider a knight on horseback, faded out under the name -->
+          <!-- A picture of the game, faded out under the name -->
           <Border MinHeight="128" IsVisible="{Binding Scenery, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
             <Border.Background>
               <ImageBrush Source="{Binding Scenery}" Stretch="UniformToFill" AlignmentX="Right" />
