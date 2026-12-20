@@ -54,6 +54,8 @@ Each release since v0.1.1 links its VirusTotal report in its notes. To check tha
   </tr>
 </table>
 
+Shortcuts: `Ctrl+1` to `Ctrl+4` for the pages, `Ctrl+F` to search, `Delete` to remove the selected item, `Ctrl+S` to save.
+
 ## How to use it
 
 1. Close Wartales. While it runs, a banner warns you and Save and Restore are off, because the game rewrites its save when it exits.

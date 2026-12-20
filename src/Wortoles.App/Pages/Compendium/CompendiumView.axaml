@@ -65,7 +65,7 @@
             </WrapPanel>
           </DockPanel>
           <WrapPanel ItemSpacing="12" LineSpacing="8">
-            <TextBox Width="240" PlaceholderText="Search..." VerticalAlignment="Center"
+            <TextBox x:Name="SearchBox" Width="240" PlaceholderText="Search... (Ctrl+F)" VerticalAlignment="Center"
                      Text="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).Search, Mode=TwoWay}" />
             <CheckBox Content="Discovered in the game" VerticalAlignment="Center" IsVisible="{Binding CanDiscover}" IsChecked="{Binding IsDiscovered, Mode=TwoWay}"
                       ToolTip.Tip="The game shows a tab as a ? until its tool is discovered, whatever its recipes' state" />

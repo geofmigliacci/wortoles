@@ -33,7 +33,7 @@
           </StackPanel>
         </DockPanel>
         <!-- On its own line, as wide as the grid: in coop the player picker leaves it no room beside the title -->
-        <TextBox DockPanel.Dock="Top" Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left" Margin="0,0,0,12" PlaceholderText="Search..."
+        <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left" Margin="0,0,0,12" PlaceholderText="Search... (Ctrl+F)"
                  Text="{Binding Chest.Search, Mode=TwoWay}" ToolTip.Tip="Fades the items whose name does not match" />
         <Panel DockPanel.Dock="Top" Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left">
           <common:EmptyNoticeView DataContext="{Binding Chest.Notice}" Margin="0,0,0,12" />
@@ -156,7 +156,7 @@
           <Border Classes="card">
             <inventory:ItemCardView Details="{Binding Details}">
               <inventory:ItemCardView.Action>
-                <Button Content="Remove" Command="{Binding $parent[inventory:InventoryView].((inventory:InventoryViewModel)DataContext).Chest.DeleteSelectedCommand}" />
+                <Button Content="Remove" ToolTip.Tip="Or press Delete" Command="{Binding $parent[inventory:InventoryView].((inventory:InventoryViewModel)DataContext).Chest.DeleteSelectedCommand}" />
               </inventory:ItemCardView.Action>
               <inventory:ItemCardView.Fields>
                 <WrapPanel ItemSpacing="16" LineSpacing="8" IsEnabled="{Binding IsEditable}">

@@ -50,6 +50,17 @@ public partial class InventoryView : UserControl
         base.OnDetachedFromVisualTree(e);
     }
 
+    // Delete removes the selected item, unless it is meant for the text of a box.
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if (e is { Handled: false, Key: Key.Delete, KeyModifiers: KeyModifiers.None, Source: not TextBox } && !dragging && Chest is { SelectedTile: not null } chest)
+        {
+            chest.DeleteSelectedCommand.Execute(null);
+            e.Handled = true;
+        }
+    }
+
     private void Window_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape)
