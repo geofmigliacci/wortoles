@@ -124,6 +124,15 @@ public sealed class Unit
     /// <summary>What the unit can be made to turn into; empty when it cannot be a lycanthrope (an animal, someone outside the party).</summary>
     public IReadOnlyList<UnitClass> LycanthropeForms => Stored.HasFlag(UnitField.Lycanthropy) ? campaign.Catalog.LycanthropeForms : [];
 
+    /// <summary>The skill id of the injection a lycanthrope got, one of <see cref="LycanthropeInjections"/>; null for none.</summary>
+    public string? LycanthropeInjection { get; private set; }
+
+    /// <summary>What the unit can be injected with once it is a lycanthrope; empty when it cannot be one.</summary>
+    public IReadOnlyList<Item> LycanthropeInjections => LycanthropeForms.Count == 0 ? [] : campaign.Catalog.LycanthropeInjections;
+
+    /// <summary>The mutations a lycanthrope of this form can get; empty when the unit is none. The unit has those whose skill is in <see cref="LearntSkills"/>.</summary>
+    public IReadOnlyList<Item> LycanthropeMutations => LycanthropeForm is { } form ? [.. campaign.Catalog.LycanthropeMutations.Where(m => m.ForClasses.Count == 0 || m.ForClasses.Contains(form))] : [];
+
     public IReadOnlyList<string> LearntSkills { get; private set; } = [];
 
     /// <summary>Improved skills: skill id to level, 2 for the improved version.</summary>
@@ -163,6 +172,9 @@ public sealed class Unit
 
     /// <summary>The uids of the two objects that make a unit a lycanthrope, for a save that does not have them yet.</summary>
     internal (int Status, int Form) LycanthropeUids { get; private set; }
+
+    /// <summary>The uid of the injection, for a save that does not have one on this unit yet.</summary>
+    internal int InjectionUid { get; private set; }
 
     /// <summary>Why no trait can be added to any unit of this save; null when one can.</summary>
     internal string? TraitRefusal { get; init; }
@@ -224,11 +236,11 @@ public sealed class Unit
 
         if (trait.Kind == LycanthropeTrait)
         {
-            LycanthropeForm = null;
+            Cure();
         }
     }
 
-    /// <summary>Makes the unit a lycanthrope that turns into <paramref name="form"/>, or cures it (null). The trait comes and goes with it.</summary>
+    /// <summary>Makes the unit a lycanthrope that turns into <paramref name="form"/>, or cures it (null). The trait comes and goes with it, and the cure takes the injection and the mutations away as in the game.</summary>
     public void SetLycanthropeForm(string? form)
     {
         if (form == LycanthropeForm)
@@ -245,7 +257,7 @@ public sealed class Unit
                 RemoveTrait(trait);
             }
 
-            LycanthropeForm = null;
+            Cure();
             return;
         }
 
@@ -267,6 +279,47 @@ public sealed class Unit
 
         LycanthropeUids = (campaign.NewUid(), campaign.NewUid());
         LycanthropeForm = form;
+        ForgetMutations(); // those of the other form
+    }
+
+    /// <summary>Gives a lycanthrope an injection in place of the one it had, or takes it away (null).</summary>
+    public void SetLycanthropeInjection(string? injection)
+    {
+        if (injection == LycanthropeInjection)
+        {
+            return;
+        }
+
+        if (LycanthropeForm is null)
+        {
+            throw new InvalidOperationException("Only a lycanthrope can get an injection.");
+        }
+
+        if (injection is not null && LycanthropeInjections.All(i => i.SkillId != injection))
+        {
+            throw new ArgumentException($"{injection} is not an injection.", nameof(injection));
+        }
+
+        InjectionUid = campaign.NewUid();
+        LycanthropeInjection = injection;
+    }
+
+    /// <summary>Gives a lycanthrope the mutation that teaches <paramref name="skill"/>, or takes it back. The game sets no limit to their number.</summary>
+    public void SetMutation(string skill, bool has)
+    {
+        if (LycanthropeMutations.All(m => m.SkillId != skill))
+        {
+            throw new ArgumentException($"{skill} is not a mutation this unit can get.", nameof(skill));
+        }
+
+        List<string> learnt = [.. LearntSkills.Where(s => s != skill)];
+        if (has)
+        {
+            learnt.Add(skill);
+        }
+
+        SetSkills(learnt);
+        Improvements.Sync();
     }
 
     /// <summary>
@@ -324,7 +377,7 @@ public sealed class Unit
 
         if (trait.Id == LycanthropeTrait)
         {
-            return "Lycanthropy is chosen at the top of a fighter's sheet, not added as a trait.";
+            return "Lycanthropy is chosen on its own tab, not added as a trait.";
         }
 
         return UnitRules.TraitProblem(trait, [.. traits.Select(t => t.Kind)], campaign.Catalog.FindTrait);
@@ -417,7 +470,7 @@ public sealed class Unit
     }
 
     /// <summary>Called by the mapper for a unit whose save keeps <see cref="UnitField.Lycanthropy"/>.</summary>
-    internal void LoadLycanthropeForm(string? form) => LycanthropeForm = form;
+    internal void LoadLycanthropy(string? form, string? injection) => (LycanthropeForm, LycanthropeInjection) = (form, injection);
 
     internal void Load(string? kind, int level, int aptitudePoints, int xp, int usedUpgrades, IReadOnlyList<UnitUpgrade> upgrades,
         IReadOnlyList<string> learnt, IReadOnlyDictionary<string, int> skillLevels, IEnumerable<UnitTrait> saved, int salary = 0)
@@ -433,6 +486,24 @@ public sealed class Unit
         SkillLevels = skillLevels;
         Improvements.Load(skillLevels);
         traits.AddRange(saved);
+    }
+
+    private void Cure()
+    {
+        LycanthropeForm = null;
+        LycanthropeInjection = null;
+        ForgetMutations();
+    }
+
+    /// <summary>Drops the mutations the unit can no longer have.</summary>
+    private void ForgetMutations()
+    {
+        HashSet<string> lost = [.. campaign.Catalog.LycanthropeMutations.Except(LycanthropeMutations).Select(m => m.SkillId!)];
+        if (LearntSkills.Any(lost.Contains))
+        {
+            SetSkills([.. LearntSkills.Where(s => !lost.Contains(s))]);
+            Improvements.Sync();
+        }
     }
 
     private void Require(UnitField field, string name)

@@ -6,6 +6,9 @@ public sealed record UnitClass(string Id, string Name, int Tier, string? WeaponT
     /// <summary>Starting attribute values (Strength, Dexterity, ...); null when the game gives none.</summary>
     public IReadOnlyDictionary<string, int>? BaseAttributes { get; init; }
 
+    /// <summary>The picture of the class; null for one the game gives none.</summary>
+    public IconRef? Icon { get; init; }
+
     /// <summary>What a new fighter of this class carries; null when the game gives nothing.</summary>
     public StartingGear? Gear { get; init; }
 

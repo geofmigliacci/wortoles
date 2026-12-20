@@ -35,6 +35,32 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
 
     public IEnumerable<UnitRow> VisibleUnits => Units.Where(u => u.InParty);
 
+    public SheetTab FighterTab { get; } = new("Fighter") { IsSelected = true };
+    public SheetTab SkillsTab { get; } = new("Skills");
+    public SheetTab LycanthropyTab { get; } = new("Lycanthropy");
+    public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, LycanthropyTab];
+
+    /// <summary>A single tab needs no bar.</summary>
+    public bool HasTabs => Tabs.Count(t => t.IsShown) > 1;
+
+    /// <summary>The tab shown; it stays from one fighter to the next when the other has it too.</summary>
+    public SheetTab? SelectedTab
+    {
+        get => Tabs.First(t => t.IsSelected);
+        set
+        {
+            if (value is { IsShown: true })
+            {
+                foreach (SheetTab tab in Tabs)
+                {
+                    tab.IsSelected = tab == value;
+                }
+            }
+
+            OnPropertyChanged();
+        }
+    }
+
     public Task LoadAsync(Campaign? campaign, GameCatalog? catalog)
     {
         SelectedUnit = null;
@@ -56,13 +82,14 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         return Task.CompletedTask;
     }
 
-    public object? CaptureView() => SelectedUnit?.Unit.Uid;
+    public object? CaptureView() => (SelectedUnit?.Unit.Uid, SelectedTab);
 
     public void RestoreView(object? state)
     {
-        if (state is int uid)
+        if (state is (int uid, SheetTab tab))
         {
             SelectedUnit = Units.FirstOrDefault(u => u.Unit.Uid == uid);
+            SelectedTab = tab;
         }
     }
 
@@ -119,6 +146,18 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         UnitsChanged();
         SelectedUnit = VisibleUnits.ElementAtOrDefault(place) ?? VisibleUnits.LastOrDefault();
         EditsChanged?.Invoke();
+    }
+
+    partial void OnSelectedUnitChanged(UnitRow? value)
+    {
+        SkillsTab.IsShown = value?.HasSkillsTab == true;
+        LycanthropyTab.IsShown = value?.Lycanthropy is not null;
+        if (SelectedTab is { IsShown: false })
+        {
+            SelectedTab = FighterTab;
+        }
+
+        OnPropertyChanged(nameof(HasTabs));
     }
 
     private IImage? GoldIcon(GameCatalog game) => game.Find("Gold") is { } coin ? icons.GetIcon(coin) : null;

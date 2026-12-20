@@ -45,7 +45,7 @@ internal static class UnitRecords
         ["learntSkills"] = n => EditPlan.WStrings(n.Unit.LearntSkills),
         ["skillLevels"] = n => EditPlan.WList([.. n.Unit.SkillLevels.Select(e => (byte[])[.. EditPlan.WStr(e.Key), .. EditPlan.WInt(e.Value)])]),
         ["upgrades"] = n => UnitMapper.UpgradeBytes(n.Unit),
-        ["status"] = n => n.Unit.LycanthropeForm is null ? [1] : EditPlan.WList([LycanthropyRecords.StatusBytes(n.Save, n.Unit, n.Added)]),
+        ["status"] = n => EditPlan.WList([.. LycanthropyRecords.NewStatuses(n.Save, n.Unit, n.Added)]),
         ["skinData"] = n => n.Skin,
         ["originRegion"] = _ => EditPlan.WStr("Worldwide"),
         ["skinTextureIndex"] = Zero,

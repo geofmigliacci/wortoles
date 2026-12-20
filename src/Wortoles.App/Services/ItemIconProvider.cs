@@ -16,6 +16,7 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
 {
     /// <summary>Three square tiles side by side: uncommon, rare, legendary.</summary>
     private const string RarityStrip = "ui/elements/RarityBackground.png";
+    private const string NightScene = "ui/loadingScreen/Keyart_Alazar2.png";
     private const string Interface = "ui/Icons/TXT_OW_UI_ICONS_48PX.png";
 
     /// <summary>One, two and three stars, as the rows QualityStar_1 to 3 of the game's <c>icon</c> sheet give them.</summary>
@@ -23,13 +24,30 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
 
     private readonly object gate = new();
     private readonly Dictionary<IconRef, IImage?> tiles = [];
+    private readonly HashSet<IconRef> portraits = [];
     private IImage?[]? rarities;
+    private IImage? night;
+    private bool nightRead;
 
-    public Task PreloadAsync(GameCatalog catalog) => Task.Run(() => Cut(catalog.Items.Select(i => i.Icon)
-        .Concat(catalog.Skills.SelectMany(s => s.Notes.Select(n => n.Icon).Prepend(s.Icon)))
-        .Concat(Stars)
-        .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
-        .OfType<IconRef>()));
+    public Task PreloadAsync(GameCatalog catalog) => Task.Run(() =>
+    {
+        List<IconRef> beasts = [.. catalog.LycanthropeForms.Select(f => f.Icon).OfType<IconRef>()];
+        lock (gate)
+        {
+            portraits.UnionWith(beasts);
+        }
+
+        Cut(catalog.Items.Select(i => i.Icon)
+            .Concat(catalog.Skills.SelectMany(s => s.Notes.Select(n => n.Icon).Prepend(s.Icon)))
+            .Concat(Stars)
+            .Concat(beasts)
+            .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
+            .OfType<IconRef>());
+        if (beasts.Count > 0)
+        {
+            _ = GetNight();
+        }
+    });
 
     public IImage? GetIcon(Item def) => GetIcon(def.Icon);
 
@@ -64,6 +82,20 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
             }
 
             return rarities[rarity - 1];
+        }
+    }
+
+    public IImage? GetNight()
+    {
+        lock (gate)
+        {
+            if (!nightRead)
+            {
+                nightRead = true;
+                night = ReadNight();
+            }
+
+            return night;
         }
     }
 
@@ -106,10 +138,24 @@ public sealed class ItemIconProvider(IGameData data) : IItemIconProvider
                 using Bitmap? atlas = Decode(file.Key);
                 foreach (IconRef icon in file)
                 {
-                    tiles[icon] = atlas is null ? null : Shrink(Copy(atlas, new PixelRect(icon.X, icon.Y, icon.Width, icon.Height)));
+                    Bitmap? tile = atlas is null ? null : Copy(atlas, new PixelRect(icon.X, icon.Y, icon.Width, icon.Height));
+                    tiles[icon] = portraits.Contains(icon) ? tile : Shrink(tile); // the head of a beast is shown large
                 }
             }
         }
+    }
+
+    /// <summary>The sky and the hills of a 4K loading screen, at the width of the widest sheet.</summary>
+    private Bitmap? ReadNight()
+    {
+        if (data.ReadAtlas(NightScene) is not { } png)
+        {
+            return null;
+        }
+
+        using MemoryStream stream = new(png);
+        using Bitmap scene = Bitmap.DecodeToWidth(stream, 1100);
+        return Copy(scene, new PixelRect(0, scene.PixelSize.Height / 10, scene.PixelSize.Width, scene.PixelSize.Height * 3 / 10));
     }
 
     private Bitmap? Decode(string file)

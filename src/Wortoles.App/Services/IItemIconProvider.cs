@@ -18,6 +18,9 @@ public interface IItemIconProvider
     /// <summary>The game's background for an item of <paramref name="rarity"/> (1 uncommon, 2 rare, 3 legendary); null for common items or when the game is missing.</summary>
     IImage? GetRarityBackground(int rarity);
 
+    /// <summary>The game's night landscape of the lycanthropes' region; null when the game or the picture is missing.</summary>
+    IImage? GetNight();
+
     /// <summary>The game's picture of 1 to 3 stars; null for any other number.</summary>
     IImage? GetStars(int quality);
 }

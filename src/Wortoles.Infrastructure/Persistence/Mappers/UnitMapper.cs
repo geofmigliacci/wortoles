@@ -71,7 +71,8 @@ internal sealed class UnitMapper : ISaveMapper
                 o.Get<int>("baseSalary"));
             if (stored.HasFlag(UnitField.Lycanthropy))
             {
-                unit.LoadLycanthropeForm(graph.Follow(form!.Value)?.Get<string>("kind"));
+                string? turnsInto = graph.Follow(form!.Value)?.Get<string>("kind");
+                unit.LoadLycanthropy(turnsInto, turnsInto is null ? null : LycanthropyRecords.Injections(graph, o, campaign.Catalog).FirstOrDefault()?.Get<string>("kind"));
             }
 
             unit.Skills = SkillTree.Create(unit, campaign.Catalog);
@@ -98,7 +99,7 @@ internal sealed class UnitMapper : ISaveMapper
             WriteUpgrades(plan, o, unit);
             WriteSkills(save.Graph, plan, o, unit);
             WriteTraits(save, plan, o, unit, gone, added);
-            LycanthropyRecords.Write(save, plan, o, unit, gone, added);
+            LycanthropyRecords.Write(save, campaign.Catalog, plan, o, unit, gone, added);
         }
 
         return new ObjectDelta(gone, added);

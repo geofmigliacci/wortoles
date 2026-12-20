@@ -35,7 +35,6 @@ public partial class UnitRow : ObservableObject
         this.report = report;
         TraitChoices = [.. traits.Where(t => !t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
         JobChoices = [.. traits.Where(t => t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
-        LycanthropyChoices = [new(null, "None"), .. unit.LycanthropeForms.Select(f => new LycanthropyChoice(f.Id, f.Name))];
         LoadTraitsAndJobs();
 
         if (unit.Skills is { } tree)
@@ -45,6 +44,7 @@ public partial class UnitRow : ObservableObject
         }
 
         Cavalier = CavalierSkills.Create(unit, icons, Try);
+        Lycanthropy = LycanthropySheet.Create(unit, icons, Try, LycanthropyChanged);
 
         LoadAttributes();
         UpdateXpText();
@@ -62,6 +62,9 @@ public partial class UnitRow : ObservableObject
 
     /// <summary>The picture of the unit's specialization; null when it has none.</summary>
     public IImage? Emblem => Skills?.CurrentSpec?.Icon;
+
+    /// <summary>What the list of fighters shows: the beast of a lycanthrope, else the specialization.</summary>
+    public IImage? ListIcon => Lycanthropy?.Portrait ?? Emblem;
 
     public bool InParty => Unit.InParty;
 
@@ -103,24 +106,6 @@ public partial class UnitRow : ObservableObject
         }
     }
 
-    /// <summary>What the fighter turns into; choosing another one also brings or takes the trait.</summary>
-    public LycanthropyChoice? Lycanthropy
-    {
-        get => LycanthropyChoices.FirstOrDefault(c => c.Form == Unit.LycanthropeForm);
-        set
-        {
-            // A drop-down that is switching units writes null, or a line of the unit it showed before.
-            if (value is null || !LycanthropyChoices.Contains(value) || value.Form == Unit.LycanthropeForm)
-            {
-                return;
-            }
-
-            _ = Try(() => Unit.SetLycanthropeForm(value.Form));
-            LoadTraitsAndJobs();
-            OnPropertyChanged();
-        }
-    }
-
     public string PaidSalaryText => Unit.PaidSalary == 0 ? "Unpaid" : $"{Unit.PaidSalary} in game";
 
     public bool HasSalary => Unit.Stored.HasFlag(UnitField.Salary);
@@ -130,15 +115,17 @@ public partial class UnitRow : ObservableObject
 
     public int MaxLevel { get; } = Unit.MaxLevel;
     public IReadOnlyList<Trait> TraitChoices { get; }
-    public IReadOnlyList<LycanthropyChoice> LycanthropyChoices { get; }
     public ObservableCollection<AttributeRow> Attributes { get; } = [];
     public ObservableCollection<TraitRow> Traits { get; } = [];
     public ObservableCollection<JobRow> Jobs { get; } = [];
     public IReadOnlyList<Trait> JobChoices { get; }
     public UnitSkills? Skills { get; }
     public CavalierSkills? Cavalier { get; }
+
+    /// <summary>Null for a unit that cannot be a lycanthrope (an animal).</summary>
+    public LycanthropySheet? Lycanthropy { get; }
+
     public bool HasAttributes => Attributes.Count > 0;
-    public bool HasLycanthropy => LycanthropyChoices.Count > 1;
     public bool HasTraitChoices => TraitChoices.Count > 0;
     public bool HasJobChoices => JobChoices.Count > 0;
 
@@ -235,8 +222,22 @@ public partial class UnitRow : ObservableObject
         TraitMessage = null;
         _ = Traits.Remove(row);
         OnPropertyChanged(nameof(PaidSalaryText));
-        OnPropertyChanged(nameof(Lycanthropy)); // it goes with its trait
+        if (Lycanthropy is { } sheet)
+        {
+            sheet.Refresh(); // the lycanthropy goes with its trait
+            Skills?.Improvements.Refresh();
+            OnPropertyChanged(nameof(ListIcon));
+        }
+
         Edited?.Invoke();
+    }
+
+    /// <summary>Lycanthropy comes with a trait, and a mutation is a skill that can have an improved version.</summary>
+    private void LycanthropyChanged()
+    {
+        LoadTraitsAndJobs();
+        Skills?.Improvements.Refresh();
+        OnPropertyChanged(nameof(ListIcon));
     }
 
     /// <summary>A specialization is a class of its own: its name, picture and base attributes come with it.</summary>
@@ -244,6 +245,7 @@ public partial class UnitRow : ObservableObject
     {
         OnPropertyChanged(nameof(ClassName));
         OnPropertyChanged(nameof(Emblem));
+        OnPropertyChanged(nameof(ListIcon));
         Attributes.Clear();
         LoadAttributes();
         OnPropertyChanged(nameof(HasAttributes));

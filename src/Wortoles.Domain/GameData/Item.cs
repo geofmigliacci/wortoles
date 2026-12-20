@@ -24,6 +24,12 @@ public sealed record Item(string Kind, string Name, string? Type, IconRef? Icon,
     /// <summary>What a weapon lets its owner do, or what an armor gives.</summary>
     public Skill? Skill { get; init; }
 
+    /// <summary>An injection that leaves a status on a lycanthrope, named like its skill. The others (the mutations) teach their skill.</summary>
+    public bool LeavesStatus { get; init; }
+
+    /// <summary>The classes that can use it; empty when any can.</summary>
+    public IReadOnlyList<string> ForClasses { get; init; } = [];
+
     /// <summary>Goes on a weapon.</summary>
     public bool IsOil => Type == "Oil";
 

@@ -158,10 +158,11 @@ public sealed class SkillTree
     {
         List<string> learnt =
         [
-            .. savedSkills.Where(s => !managed.Contains(s) || picked.Contains(s)),
+            .. savedSkills.Where(s => managed.Contains(s) ? picked.Contains(s) : unit.LearntSkills.Contains(s)),
+            .. unit.LearntSkills.Where(s => !managed.Contains(s) && !savedSkills.Contains(s)), // a mutation learnt since
             .. Tiers.SelectMany(t => t.Skills).Select(s => s.Id).Where(s => picked.Contains(s) && !savedSkills.Contains(s)),
         ];
-        bool unchanged = kind == savedKind && learnt.SequenceEqual(savedSkills);
+        bool unchanged = kind == savedKind && picked.SetEquals(savedSkills.Where(managed.Contains));
         unit.SetSkills(learnt, kind);
         unit.SetSkills(learnt, kind, unchanged ? savedUsedUpgrades : UsedUpgrades);
         unit.Improvements.Sync();

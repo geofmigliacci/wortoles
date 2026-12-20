@@ -1,3 +1,4 @@
+using Wortoles.Domain;
 using Wortoles.Domain.Units;
 using Wortoles.Format.Edits;
 using Wortoles.Format.Hxbit;
@@ -6,7 +7,7 @@ namespace Wortoles.Infrastructure.Persistence.Mappers;
 
 /// <summary>
 /// What makes a unit a lycanthrope, besides its trait (<see cref="UnitMapper"/> writes that one): a gene among its <c>status</c> and, in its
-/// <c>UnitClassesData</c>, the class it turns into.
+/// <c>UnitClassesData</c>, the class it turns into. An injection is one more <c>status</c>.
 /// </summary>
 internal static class LycanthropyRecords
 {
@@ -31,7 +32,11 @@ internal static class LycanthropyRecords
             ? UnitMapper.ClassData(graph, unit).Select(d => d.Field("werewolf")).FirstOrDefault(f => f is not null)
             : null;
 
-    public static void Write(SaveContext save, EditPlan plan, ObjectRecord o, Unit unit, List<ByteRange> gone, List<(int Uid, string Class)> added)
+    /// <summary>The injections among the unit's statuses; the game leaves one at most.</summary>
+    public static List<ObjectRecord> Injections(SaveGraph graph, ObjectRecord unit, GameCatalog catalog) =>
+        [.. graph.FollowAll(unit, "status").Where(s => catalog.LycanthropeInjections.Any(i => i.SkillId == s.Get<string>("kind")))];
+
+    public static void Write(SaveContext save, GameCatalog catalog, EditPlan plan, ObjectRecord o, Unit unit, List<ByteRange> gone, List<(int Uid, string Class)> added)
     {
         SaveGraph graph = save.Graph;
         if (!unit.Stored.HasFlag(UnitField.Lycanthropy) || FormField(graph, o) is not { } field)
@@ -40,54 +45,89 @@ internal static class LycanthropyRecords
         }
 
         ObjectRecord? form = graph.Follow(field.Value);
-        if (form?.Get<string>("kind") == unit.LycanthropeForm)
+        List<ObjectRecord> injections = Injections(graph, o, catalog);
+        bool sameForm = form?.Get<string>("kind") == unit.LycanthropeForm;
+        bool sameInjection = form is null ? unit.LycanthropeInjection is null : injections.FirstOrDefault()?.Get<string>("kind") == unit.LycanthropeInjection;
+        if (sameForm && sameInjection)
         {
             return;
         }
 
-        FieldSpan status = o.Field("status")!;
-        List<ObjectRecord> genes = [.. graph.FollowAll(o, "status").Where(s => Genes.ContainsValue(s.Get<string>("kind") ?? string.Empty))];
-        if (unit.LycanthropeForm is not { } wanted)
+        List<ObjectRecord> cut = [];
+        List<byte[]> items = [];
+        if (!sameForm)
         {
-            List<ByteRange> cut = [.. genes.Append(form!).Select(r => r.Range)];
-            if (graph.WouldDangle([.. cut]))
-            {
-                throw new NotSupportedException("The rest of the save uses this fighter's lycanthropy, so it cannot be removed.");
-            }
+            List<ObjectRecord> genes = [.. graph.FollowAll(o, "status").Where(s => Genes.ContainsValue(s.Get<string>("kind") ?? string.Empty))];
+            Replace(genes, unit.LycanthropeForm is { } wanted ? Genes[wanted] : null, unit.LycanthropeUids.Status);
+        }
 
-            UnitRecords.Cut(save, plan, status, s => s is Ref r && genes.Any(g => g.Uid == r.Uid));
+        if (!sameInjection)
+        {
+            Replace(injections, unit.LycanthropeInjection, unit.InjectionUid);
+        }
+
+        List<ByteRange> ranges = [.. cut.Select(r => r.Range)];
+        if (form is not null && unit.LycanthropeForm is null)
+        {
+            ranges.Add(form.Range);
+        }
+
+        if (graph.WouldDangle([.. ranges]))
+        {
+            throw new NotSupportedException("The rest of the save uses this fighter's lycanthropy or injection, so it cannot be removed.");
+        }
+
+        UnitRecords.EditList(save, plan, o.Field("status")!, s => s is Ref r && cut.Any(c => c.Uid == r.Uid), [.. items]);
+        gone.AddRange(ranges);
+        if (sameForm)
+        {
+            return;
+        }
+
+        if (unit.LycanthropeForm is not { } kind)
+        {
             plan.Set(field, [0]);
-            gone.AddRange(cut);
-            return;
         }
-
-        if (genes.Count > 0)
+        else if (form is not null)
         {
-            plan.Set(genes[0].Field("kind")!, EditPlan.WStr(Genes[wanted]));
-        }
-        else
-        {
-            UnitRecords.Append(save, plan, status, [StatusBytes(save, unit, added)]);
-        }
-
-        if (form is not null)
-        {
-            plan.Set(form.Field("kind")!, EditPlan.WStr(wanted));
+            plan.Set(form.Field("kind")!, EditPlan.WStr(kind));
         }
         else
         {
             plan.Set(field, FormBytes(save, unit, added));
         }
+
+        // Renames the status that is there, adds one, or takes it away.
+        void Replace(List<ObjectRecord> old, string? status, int uid)
+        {
+            if (status is null)
+            {
+                cut.AddRange(old);
+            }
+            else if (old.Count > 0)
+            {
+                plan.Set(old[0].Field("kind")!, EditPlan.WStr(status));
+            }
+            else
+            {
+                items.Add(StatusBytes(save, unit, uid, status, added));
+            }
+        }
     }
 
-    /// <summary>The gene of a lycanthrope.</summary>
-    internal static byte[] StatusBytes(SaveContext save, Unit unit, List<(int Uid, string Class)> added) =>
-    [
-        .. UnitRecords.Head(save, added, unit.LycanthropeUids.Status, SaveClasses.Status),
-        .. EditPlan.WInt(unit.Uid),
-        .. EditPlan.WStr(Genes[unit.LycanthropeForm!]),
-        1, 0, 1, 1, // count = 1, tempCount = 0, no sources, cancelCount = 1
-    ];
+    /// <summary>The gene and the injection of a fighter the save does not have yet; nothing when it is no lycanthrope.</summary>
+    internal static IEnumerable<byte[]> NewStatuses(SaveContext save, Unit unit, List<(int Uid, string Class)> added)
+    {
+        if (unit.LycanthropeForm is { } form)
+        {
+            yield return StatusBytes(save, unit, unit.LycanthropeUids.Status, Genes[form], added);
+        }
+
+        if (unit.LycanthropeInjection is { } injection)
+        {
+            yield return StatusBytes(save, unit, unit.InjectionUid, injection, added);
+        }
+    }
 
     /// <summary>The class a lycanthrope turns into.</summary>
     internal static byte[] FormBytes(SaveContext save, Unit unit, List<(int Uid, string Class)> added) =>
@@ -95,5 +135,14 @@ internal static class LycanthropyRecords
         .. UnitRecords.Head(save, added, unit.LycanthropeUids.Form, SaveClasses.LycanthropeData),
         .. EditPlan.WInt(unit.Uid),
         .. EditPlan.WStr(unit.LycanthropeForm!),
+    ];
+
+    /// <summary>A gene or an injection, as the game creates both.</summary>
+    private static byte[] StatusBytes(SaveContext save, Unit unit, int uid, string kind, List<(int Uid, string Class)> added) =>
+    [
+        .. UnitRecords.Head(save, added, uid, SaveClasses.Status),
+        .. EditPlan.WInt(unit.Uid),
+        .. EditPlan.WStr(kind),
+        1, 0, 1, 1, // count = 1, tempCount = 0, no sources, cancelCount = 1
     ];
 }

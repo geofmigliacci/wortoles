@@ -16,8 +16,19 @@ public sealed class GameCatalog
     public IReadOnlyCollection<Item> Items
     {
         get => items.Values;
-        init => items = value.ToDictionary(i => i.Kind, StringComparer.Ordinal);
+        init
+        {
+            items = value.ToDictionary(i => i.Kind, StringComparer.Ordinal);
+            LycanthropeInjections = [.. value.Where(i => i is { Type: "Injection", Skill: not null, LeavesStatus: true })];
+            LycanthropeMutations = [.. value.Where(i => i is { Type: "Injection", Skill: not null, LeavesStatus: false })];
+        }
     }
+
+    /// <summary>What a lycanthrope can be injected with, one at a time. The save names the injection like its skill.</summary>
+    public IReadOnlyList<Item> LycanthropeInjections { get; private init; } = [];
+
+    /// <summary>What teaches a lycanthrope a skill; some are for one form only.</summary>
+    public IReadOnlyList<Item> LycanthropeMutations { get; private init; } = [];
 
     public IReadOnlyCollection<Trait> Traits
     {

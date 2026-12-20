@@ -192,6 +192,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
                 Requires = requires,
                 Goals = goalIds,
                 BaseAttributes = ReadStats(line),
+                Icon = line.TryGetProperty("icon", out JsonElement ic) ? ParseIcon(ic) : null,
                 Gear = line.TryGetProperty("equipment", out JsonElement eq) && eq.ValueKind == JsonValueKind.Array && eq.GetArrayLength() > 0
                     ? new StartingGear(Text(eq[0], "weapon"), Text(eq[0], "armor"), Text(eq[0], "leftHand"))
                     : null,
@@ -880,6 +881,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         }
 
         JsonElement props = line.TryGetProperty("props", out JsonElement p) && p.ValueKind == JsonValueKind.Object ? p : line;
+        string? status = type == "Injection" && props.TryGetProperty("specialStatus", out JsonElement st) && st.ValueKind == JsonValueKind.Array && st.GetArrayLength() > 0 ? Text(st[0], "inf") : null;
         return new Item(kind, name, type, icon, cols == 2 ? 2 : 1, rows == 2 ? 2 : 1, desc, stats, Int(line, "rarity", 0))
         {
             Weight = Num(line, "weight"),
@@ -887,7 +889,9 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             RequireLevel = Int(props, "requireLevel", 0),
             IsUpgradable = (Int(props, "flags", 0) & 128) != 0,
             TypeName = Text(props, "displayType") ?? type, // named by DescribeItems
-            SkillId = Text(props, "skill") ?? Text(props, "passiveSkill"),
+            SkillId = Text(props, "skill") ?? Text(props, "passiveSkill") ?? status,
+            LeavesStatus = status is not null,
+            ForClasses = props.TryGetProperty("refUnitClass", out JsonElement rc) && rc.ValueKind == JsonValueKind.Array ? [.. rc.EnumerateArray().Select(c => Text(c, "unitClass")).OfType<string>()] : [],
         };
     }
 

@@ -49,23 +49,64 @@ public sealed class PartySheetTests : MainViewModelTestBase
     }
 
     [Fact]
-    public async Task Lycanthropy_IsChosenOnTheSheet_WithItsTrait_AndSaves()
+    public async Task Lycanthropy_IsChosenOnItsTab_WithItsTrait_AndSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
-        UnitRow wolf = vm.Party.Units.Single(u => u.InParty && u.Display == "Thierthert");
-        UnitRow other = vm.Party.Units.First(u => u.InParty && u.HasLycanthropy && u != wolf);
-        (wolf.Lycanthropy!.Form, other.Lycanthropy!.Form).Should().Be(("Werewolf", null));
+        UnitRow wolf = Fighter(vm, "Thierthert");
+        UnitRow other = vm.Party.Units.First(u => u.InParty && u.Lycanthropy is not null && u != wolf);
+        wolf.Lycanthropy!.Forms.Single(f => f.IsSelected).Name.Should().Be("Wolf");
+        (other.Lycanthropy!.IsInfected, other.Lycanthropy.Mutations.Count).Should().Be((false, 0));
 
-        other.Lycanthropy = wolf.Lycanthropy; // what a drop-down writes while it switches fighters
-        other.Lycanthropy = null;
-        vm.IsDirty.Should().BeFalse();
-        other.Lycanthropy = other.LycanthropyChoices.Single(c => c.Form == "WerewolfBear");
+        other.Lycanthropy.Forms.Single(f => f.Name == "Bear").ChooseCommand.Execute(null);
+        other.Lycanthropy.IsInfected.Should().BeTrue();
         other.Traits.Should().ContainSingle(t => t.Kind == "Werewolf");
         wolf.Traits.Single(t => t.Kind == "Werewolf").RemoveCommand.Execute(null);
-        wolf.Lycanthropy.Form.Should().BeNull();
+        wolf.Lycanthropy.Forms.Single(f => f.IsSelected).Name.Should().Be("Not infected");
 
         await vm.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.Where(u => u.Unit.LycanthropeForm is not null).Should().ContainSingle().Which.Display.Should().Be(other.Display);
+    }
+
+    [Fact]
+    public async Task InjectionAndMutations_AreToggledOnTheirTiles_AndSave()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
+        LycanthropySheet sheet = Fighter(vm, "Thierthert").Lycanthropy!;
+        LycanthropyTile metabolic = sheet.Injections.Single(i => i.Name == "Metabolic Injection");
+        metabolic.Description.Should().Contain("heal by 50%");
+
+        sheet.Injections[0].ChooseCommand.Execute(null);
+        metabolic.ChooseCommand.Execute(null);
+        sheet.Injections.Where(i => i.IsSelected).Should().Equal(metabolic);
+        sheet.Mutations.Single(m => m.Id == "PackValor").ChooseCommand.Execute(null);
+        sheet.Mutations.Single(m => m.Id == "ChillingHowl").ChooseCommand.Execute(null);
+        sheet.Mutations.Single(m => m.Id == "ChillingHowl").ChooseCommand.Execute(null);
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        sheet = Fighter(vm, "Thierthert").Lycanthropy!;
+        sheet.Injections.Concat(sheet.Mutations).Where(i => i.IsSelected).Select(i => i.Id).Should().Equal("WerewolfMetabolic", "PackValor");
+        sheet.Injections.Single(i => i.IsSelected).ChooseCommand.Execute(null);
+        sheet.Injections.Should().NotContain(i => i.IsSelected, "a second click takes it away");
+    }
+
+    [Fact]
+    public async Task Tab_StaysFromOneFighterToTheNext_AndOverASave_UnlessItHasNone()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
+        PartyViewModel party = vm.Party;
+        party.SelectedUnit = Fighter(vm, "Thierthert");
+        party.SelectedTab = party.LycanthropyTab;
+        party.SelectedUnit = party.VisibleUnits.First(u => u.Lycanthropy is not null && u != party.SelectedUnit);
+        party.SelectedTab = null; // what the bar can write while it changes
+        party.SelectedTab.Should().Be(party.LycanthropyTab);
+
+        party.SelectedUnit.Xp++;
+        await vm.SaveCommand.ExecuteAsync(null);
+        party.SelectedTab.Should().Be(party.LycanthropyTab);
+
+        party.SelectedUnit = party.VisibleUnits.First(u => u.Lycanthropy is null);
+        party.LycanthropyTab.IsShown.Should().BeFalse();
+        party.SelectedTab.Should().Be(party.FighterTab);
     }
 
     [Fact]
