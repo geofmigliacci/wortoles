@@ -70,6 +70,11 @@
         <Setter Property="IsVisible" Value="False" />
     </Style>
 
+    <!-- The row under the mouse lights up: its name and its button can be far apart. "ContentHost" is the header inside a card, which the second selector lights whole. -->
+    <Style Selector="ui|FASettingsExpanderItem:not(#ContentHost):pointerover /template/ Border#Root, ui|FASettingsExpander /template/ Expander /template/ ToggleButton:pointerover /template/ Border#Root">
+        <Setter Property="Background" Value="{DynamicResource ControlFillColorSecondaryBrush}" />
+    </Style>
+
     <!-- FluentAvalonia has no card. -->
     <Style Selector="Border.card">
         <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
