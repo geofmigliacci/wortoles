@@ -5,6 +5,10 @@
              xmlns:ctl="using:Wortoles.App.Controls"
              x:Class="Wortoles.App.Pages.Party.PartyView" x:DataType="party:PartyViewModel">
   <UserControl.Styles>
+    <!-- UniformGrid rounds its tiles up, so a row can end 1 or 2 pixels past the list: clipped there, the last tile would lose its right edge. -->
+    <Style Selector="ItemsControl">
+      <Setter Property="ClipToBounds" Value="False" />
+    </Style>
     <Style Selector="UniformGrid.skills">
       <Setter Property="Columns" Value="3" />
     </Style>
