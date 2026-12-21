@@ -4,7 +4,7 @@
              xmlns:services="using:Wortoles.App.Services"
              xmlns:ctl="using:Wortoles.App.Controls"
              x:Class="Wortoles.App.Shell.RestoreBackupView" x:DataType="shell:RestoreBackupViewModel">
-  <StackPanel Spacing="8" Width="460">
+  <StackPanel Spacing="12" Width="460">
     <TextBlock TextWrapping="Wrap"
                Text="A backup is the file as it was just before that save. Restoring replaces the open save with the one you pick; the file it replaces is kept as a backup." />
     <Border Classes="card">

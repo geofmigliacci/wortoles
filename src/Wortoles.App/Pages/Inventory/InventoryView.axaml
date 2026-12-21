@@ -32,7 +32,7 @@
           <Button DockPanel.Dock="Right" VerticalAlignment="Center" Content="Add item" Command="{Binding Chest.AddCommand}" IsEnabled="{Binding Chest.CanAdd}" />
           <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
             <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Chest" VerticalAlignment="Center" />
-            <ctl:PlayerSwitcher Margin="0,8" Players="{Binding Chest.Players}" SelectedPlayer="{Binding Chest.SelectedPlayer, Mode=TwoWay}" IsVisible="{Binding Chest.HasPlayers}" />
+            <ctl:PlayerSwitcher Players="{Binding Chest.Players}" SelectedPlayer="{Binding Chest.SelectedPlayer, Mode=TwoWay}" IsVisible="{Binding Chest.HasPlayers}" />
           </StackPanel>
         </DockPanel>
         <!-- On its own line, as wide as the grid: in coop the player picker leaves it no room beside the title -->
@@ -41,8 +41,9 @@
         <Panel DockPanel.Dock="Top" Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left">
           <common:EmptyNoticeView DataContext="{Binding Chest.Notice}" Margin="0,0,0,12" />
         </Panel>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-          <Grid x:Name="ChestGrid" Width="{Binding Chest.WidthPx}" Height="{Binding Chest.HeightPx}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="0,0,16,0">
+        <!-- The scroll bar sits in the card's padding, as it sits in the page's margin elsewhere -->
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+          <Grid x:Name="ChestGrid" Width="{Binding Chest.WidthPx}" Height="{Binding Chest.HeightPx}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top">
             <Border>
               <Border.Background>
                 <DrawingBrush TileMode="Tile" DestinationRect="0,0,72,72">
@@ -163,7 +164,7 @@
                 <Button Content="Remove" ToolTip.Tip="Or press Delete" Command="{Binding $parent[inventory:InventoryView].((inventory:InventoryViewModel)DataContext).Chest.DeleteSelectedCommand}" />
               </inventory:ItemCardView.Action>
               <inventory:ItemCardView.Fields>
-                <WrapPanel ItemSpacing="16" LineSpacing="8" IsEnabled="{Binding IsEditable}">
+                <WrapPanel ItemSpacing="12" LineSpacing="12" IsEnabled="{Binding IsEditable}">
                   <ui:FANumberBox Header="{x:Static inventory:ItemLimits.StarsHeader}" IsVisible="{Binding IsGear}"
                                   Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxQuality}" Value="{Binding Quality, Mode=TwoWay}" />
                   <ui:FANumberBox Header="{x:Static inventory:ItemLimits.LevelHeader}" IsVisible="{Binding IsGear}"

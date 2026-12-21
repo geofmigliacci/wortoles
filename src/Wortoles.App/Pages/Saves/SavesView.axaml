@@ -23,7 +23,7 @@
       <TextBlock Theme="{StaticResource TitleTextBlockStyle}" Text="Saves" VerticalAlignment="Center" />
     </DockPanel>
     <Panel DockPanel.Dock="Top" IsEnabled="{Binding !IsBusy}">
-      <common:EmptyNoticeView DataContext="{Binding LauncherNotice}" />
+      <common:EmptyNoticeView DataContext="{Binding LauncherNotice}" Margin="0,0,0,12" />
     </Panel>
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
       <!-- One card per save; a click opens it -->
@@ -39,16 +39,16 @@
             <ui:FASettingsExpander Classes="itemless" Margin="0,0,0,4" IsClickEnabled="True" ActionIconSource="ChevronRight" CommandParameter="{Binding Path}"
                                    Command="{Binding $parent[UserControl].((shell:MainViewModel)DataContext).OpenCommand}">
               <ui:FASettingsExpander.Header>
-                <StackPanel Spacing="2">
+                <StackPanel Spacing="4">
                   <StackPanel Orientation="Horizontal" Spacing="8">
                     <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Summary.GameName}" />
-                    <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="6,1"
+                    <Border Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="{DynamicResource ControlCornerRadius}" Padding="8,4"
                             VerticalAlignment="Center" IsVisible="{Binding Summary.Coop}">
                       <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Text="Coop" />
                     </Border>
                   </StackPanel>
                   <TextBlock Classes="secondary" Text="{Binding Details}" TextTrimming="CharacterEllipsis" />
-                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Text="{Binding FileDetails}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding FileDetails}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
               </ui:FASettingsExpander.Header>
               <ui:FASettingsExpander.Footer>
@@ -57,7 +57,7 @@
                   <Panel VerticalAlignment="Center" IsVisible="{Binding $parent[UserControl].((shell:MainViewModel)DataContext).IsBusy}">
                     <ui:FAProgressRing IsIndeterminate="True" Width="32" Height="32" IsVisible="{Binding IsOpening}" />
                   </Panel>
-                  <StackPanel Spacing="2" VerticalAlignment="Center">
+                  <StackPanel VerticalAlignment="Center">
                     <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Summary.PlayTime, Converter={StaticResource PlayTime}}" HorizontalAlignment="Right" />
                     <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Summary.SavedAt, StringFormat='{}{0:dd-MM-yyyy HH:mm}'}" HorizontalAlignment="Right" />
                   </StackPanel>

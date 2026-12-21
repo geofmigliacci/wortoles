@@ -35,7 +35,7 @@
               <ItemsControl ItemsSource="{Binding SelectedPlayer.Ways}">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
-                    <WrapPanel />
+                    <WrapPanel ItemSpacing="8" LineSpacing="8" />
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
@@ -72,9 +72,14 @@
               <StackPanel Spacing="8">
                 <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" />
                 <ItemsControl ItemsSource="{Binding Rewards}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="4" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="ways:RewardRow">
-                      <TextBlock Text="{Binding Display}" TextWrapping="Wrap" Margin="0,2" />
+                      <TextBlock Text="{Binding Display}" TextWrapping="Wrap" />
                     </DataTemplate>
                   </ItemsControl.ItemTemplate>
                 </ItemsControl>
@@ -88,12 +93,14 @@
                 <DataTemplate x:DataType="ways:ChallengeRow">
                   <ui:FASettingsExpanderItem ToolTip.Tip="{Binding Description}">
                     <StackPanel Spacing="8">
-                      <WrapPanel ItemSpacing="12" LineSpacing="8">
-                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" VerticalAlignment="Center" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding TierText}" VerticalAlignment="Center" />
-                      </WrapPanel>
-                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Not started in this save" IsVisible="{Binding !HasCounter}" />
-                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      <StackPanel>
+                        <WrapPanel ItemSpacing="12">
+                          <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" VerticalAlignment="Center" />
+                          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding TierText}" VerticalAlignment="Center" />
+                        </WrapPanel>
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="Not started in this save" IsVisible="{Binding !HasCounter}" />
+                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Note}" IsVisible="{Binding Note, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                      </StackPanel>
                       <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding HasGoal}">
                         <ProgressBar Maximum="100" Value="{Binding Percent}" VerticalAlignment="Center" />
                         <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Text}" />

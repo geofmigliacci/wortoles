@@ -20,9 +20,10 @@
         <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="Transparent" />
       </ui:FANavigationView.Resources>
       <ui:FANavigationView.PaneCustomContent>
-        <StackPanel Spacing="8" Margin="12,0,12,8">
+        <!-- Shown without its player picker too: its margin keeps the first tab off the card's edge -->
+        <Panel Margin="12,0,12,8">
           <ctl:PlayerSwitcher Players="{Binding Players}" SelectedPlayer="{Binding SelectedPlayer, Mode=TwoWay}" IsVisible="{Binding HasPlayers}" />
-        </StackPanel>
+        </Panel>
       </ui:FANavigationView.PaneCustomContent>
       <ui:FANavigationView.PaneFooter>
         <Button Content="Discover all tabs" Command="{Binding DiscoverAllCommand}" IsVisible="{Binding SelectedPlayer.HasTools}" Margin="12,0,12,8"
@@ -32,7 +33,7 @@
         <DataTemplate x:DataType="compendium:CompendiumTab">
           <ui:FANavigationViewItem Classes.locked="{Binding IsHidden}">
             <!-- The picture is in the content: as the item's icon it would be 16px, too small for these dark drawings -->
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
               <Image Source="{Binding Icon}" Width="32" Height="32" />
               <TextBlock Grid.Column="1" Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
               <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" VerticalAlignment="Center">
@@ -98,12 +99,12 @@
                         <ItemsControl ItemsSource="{Binding Ingredients}" IsVisible="{Binding HasIngredients}">
                           <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
-                              <WrapPanel />
+                              <WrapPanel ItemSpacing="12" LineSpacing="4" Margin="0,4" />
                             </ItemsPanelTemplate>
                           </ItemsControl.ItemsPanel>
                           <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="compendium:IngredientRow">
-                              <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,0,8,4" ToolTip.Tip="{Binding Name}">
+                              <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="{Binding Name}">
                                 <Image Source="{Binding Icon}" Width="24" Height="24" />
                                 <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Qty}" VerticalAlignment="Center" />
                               </StackPanel>

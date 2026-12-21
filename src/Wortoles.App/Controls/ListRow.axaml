@@ -4,12 +4,12 @@
              x:Class="Wortoles.App.Controls.ListRow" x:DataType="c:ListRow" x:Name="Root">
   <!-- One row of a list: an optional icon, a title with an optional line under it, and an optional note on the right -->
   <Grid ColumnDefinitions="Auto,*,Auto" Margin="4">
-    <Image x:Name="IconImage" Source="{Binding Icon, ElementName=Root}" Width="32" Height="32" Stretch="Uniform" Margin="0,0,8,0" IsVisible="False" />
+    <Image x:Name="IconImage" Source="{Binding Icon, ElementName=Root}" Width="32" Height="32" Stretch="Uniform" Margin="0,0,12,0" IsVisible="False" />
     <StackPanel Grid.Column="1" VerticalAlignment="Center">
       <TextBlock Text="{Binding Title, ElementName=Root}" />
       <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Subtitle, ElementName=Root}"
                  IsVisible="{Binding Subtitle, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}" />
     </StackPanel>
-    <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Trailing, ElementName=Root}" VerticalAlignment="Center" Margin="8,0,0,0" />
+    <TextBlock Grid.Column="2" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Trailing, ElementName=Root}" VerticalAlignment="Center" Margin="12,0,0,0" />
   </Grid>
 </UserControl>

@@ -68,6 +68,8 @@ Look: the stock FluentAvalonia theme, dark (the game's art is drawn for it), wit
   - Text: the theme's `ControlTheme`s. `SubtitleTextBlockStyle` (an entity's name), `BodyStrongTextBlockStyle` (a row's name), `CaptionTextBlockStyle` (small print); add `Classes="secondary"` for hint grey. A game description is italic.
   - Colours and corners: theme resource keys. Never a hex value or a hand-set font size.
   - Spacing and sizes: plain values in the view, on a 4 px grid (8 between controls, 12 between blocks, 16 from a surface edge).
+    - 8 between cards and between buttons (4 in a long flat list), 12 between number boxes and between a picture and its text, 16 between the titled groups of one card and between a list and its details.
+    - A row's name and the line under it touch (0); under a `SubtitleTextBlockStyle` name it is 4. Put the space on the panel, not in the items' margins.
   - A style in `AppStyles.axaml` only for what FluentAvalonia has nothing for (`Border.card`, tiles, chest grid, `.locked`, `.learned`, `.secondary`).
 - Layout rules:
   - A list of things is an `FASettingsExpander` with one `FASettingsExpanderItem` each: what it is in the content, its number box or buttons in the footer. A long one (a Compendium tab) is instead a flat `ItemsControl` over a `VirtualizingStackPanel`, one itemless `FASettingsExpander` card per row (`Classes="itemless"`, or a new card shows its expand chevron for a frame): the expander builds all its items.

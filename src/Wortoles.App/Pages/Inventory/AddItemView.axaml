@@ -19,7 +19,7 @@
     </Style>
   </UserControl.Styles>
   <!-- The items to choose from, and beside them the card of the chosen one, as in the chest. -->
-  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
     <DockPanel Classes="list" Classes.effects="{Binding IsAttachment}">
       <TextBox DockPanel.Dock="Top" Margin="0,0,0,12" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
       <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}">
@@ -45,10 +45,10 @@
 
     <TextBlock Grid.Column="1" Classes="secondary" TextWrapping="Wrap" Text="Select an item to see its details." IsVisible="{Binding !HasSelection}" />
     <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0" IsVisible="{Binding HasSelection}">
-      <StackPanel Spacing="16">
+      <StackPanel Spacing="12">
         <inventory:ItemCardView Details="{Binding Details}">
           <inventory:ItemCardView.Fields>
-            <WrapPanel ItemSpacing="16" LineSpacing="8" IsVisible="{Binding !IsAttachment}">
+            <WrapPanel ItemSpacing="12" LineSpacing="12" IsVisible="{Binding !IsAttachment}">
               <ui:FANumberBox Header="{x:Static inventory:ItemLimits.StarsHeader}" IsVisible="{Binding IsGear}"
                               Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxQuality}" Value="{Binding Quality, Mode=TwoWay}" />
               <ui:FANumberBox Header="{x:Static inventory:ItemLimits.LevelHeader}" IsVisible="{Binding IsGear}"
@@ -57,7 +57,7 @@
             </WrapPanel>
           </inventory:ItemCardView.Fields>
         </inventory:ItemCardView>
-        <StackPanel Spacing="16" IsVisible="{Binding Details.HasSkill}">
+        <StackPanel Spacing="12" IsVisible="{Binding Details.HasSkill}">
           <Separator />
           <inventory:ItemSkillView DataContext="{Binding Details}" />
         </StackPanel>

@@ -4,8 +4,8 @@
              xmlns:inventory="using:Wortoles.App.Pages.Inventory"
              x:Class="Wortoles.App.Pages.Inventory.ItemCardView" x:DataType="inventory:ItemDetails" x:Name="Root">
   <!-- An item: picture, name, numbers and description. Who shows it adds a button beside the name and the fields to edit, which keep its data context. -->
-  <StackPanel Spacing="16" DataContext="{Binding Details, ElementName=Root}">
-    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="16">
+  <StackPanel Spacing="12" DataContext="{Binding Details, ElementName=Root}">
+    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
       <!-- One size for all, so that the name stays in place from one item to the next -->
       <Border Classes="slot" Width="112" Height="112" ClipToBounds="True" IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNotNull}}">
         <Panel>
@@ -42,6 +42,6 @@
     <!-- Hidden with its fields: an empty one would still take the panel's spacing -->
     <ContentControl DataContext="{Binding DataContext, ElementName=Root}" Content="{Binding Fields, ElementName=Root}" IsVisible="{Binding Fields.IsVisible, ElementName=Root, FallbackValue=False}" />
 
-    <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
+    <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
   </StackPanel>
 </UserControl>

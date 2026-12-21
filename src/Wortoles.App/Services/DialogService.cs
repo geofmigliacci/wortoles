@@ -65,13 +65,13 @@ public sealed class DialogService : IDialogService
 
     public async Task<Trait?> PickTraitAsync(AddTraitViewModel dialog)
     {
-        SearchPickerView view = new() { DataContext = dialog, Width = 420 };
+        SearchPickerView view = new() { DataContext = dialog, Width = 460 };
         return await ShowPickerAsync(dialog.Title, view, dialog) ? dialog.Selected : null;
     }
 
     public async Task<bool> PickFighterAsync(AddFighterViewModel dialog)
     {
-        SearchPickerView view = new() { DataContext = dialog, Width = 420, Extra = new AddFighterFields { DataContext = dialog } };
+        SearchPickerView view = new() { DataContext = dialog, Width = 460, Extra = new AddFighterFields { DataContext = dialog } };
         return await ShowPickerAsync("Add fighter", view, dialog);
     }
 
