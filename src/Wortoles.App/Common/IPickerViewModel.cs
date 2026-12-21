@@ -15,8 +15,4 @@ public interface IPickerViewModel : INotifyPropertyChanged
     bool HasSelection { get; }
 
     string? Description { get; }
-
-    IReadOnlyList<string> Stats { get; }
-
-    bool HasStats { get; }
 }

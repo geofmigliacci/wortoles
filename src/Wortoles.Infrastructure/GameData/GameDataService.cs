@@ -805,6 +805,10 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             : null;
         SkillNote? vigilance = Note(Sheet(xml, "icon").FirstOrDefault(e => e.Name.LocalName == "Vigilance"));
 
+        // The game leaves out some of the statuses its oils name (Fury, Burning): theirs are read from the text too.
+        HashSet<string> oils = [.. Lines(doc, "item").Where(l => Text(l, "type") == "Oil" && l.TryGetProperty("props", out _)).Select(l => Text(l.GetProperty("props"), "passiveSkill")).OfType<string>()];
+        Dictionary<string, string> texts = Sheet(xml, "skill").Where(e => oils.Contains(e.Name.LocalName)).ToDictionary(e => e.Name.LocalName, e => e.Element("desc")?.Value ?? string.Empty, StringComparer.Ordinal);
+
         foreach (JsonElement line in Lines(doc, "skill"))
         {
             if (Text(line, "id") is not { } id || !skills.TryGetValue(id, out Skill? skill))
@@ -824,13 +828,16 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
                 }
             }
 
+            notes.AddRange(Regex.Matches(texts.GetValueOrDefault(id, string.Empty), @"\[(\w+)\]").Select(m => m.Groups[1].Value)
+                .Where(s => icons.GetValueOrDefault(s) is not null).Select(s => Note(statuses.GetValueOrDefault(s))));
+
             double min = Num(line, "minDmg") * 10;
             double max = Num(line, "maxDmg") * 10;
             string? damage = min <= 0 ? null : string.Create(CultureInfo.InvariantCulture, $"{min:0.#}{(max > min ? $"-{max:0.#}" : string.Empty)}% {attribute}damage");
             skills[id] = skill with
             {
                 Description = damage is null ? skill.Description : skill.Description?.Replace("[DMG]", damage, StringComparison.Ordinal),
-                Notes = [.. notes.OfType<SkillNote>()],
+                Notes = [.. notes.OfType<SkillNote>().Distinct()],
             };
         }
     }

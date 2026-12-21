@@ -15,6 +15,7 @@ public sealed partial class ChestTileRow : ObservableObject
     public const int Cell = 72;
 
     private readonly IItemIconProvider icons;
+    private readonly IItemEffectText effects;
     private readonly Func<string, Item?> find;
     private readonly IReadOnlyList<Item> oilItems;
     private readonly IReadOnlyList<Item> layerItems;
@@ -27,11 +28,12 @@ public sealed partial class ChestTileRow : ObservableObject
 
     /// <param name="find">The game's item of a kind, for its card and for the names and pictures of oils and reinforcements.</param>
     /// <param name="addLayer">Puts a reinforcement of the given kind on this armor (the chest gives it its uid).</param>
-    public ChestTileRow(ChestItem item, IItemIconProvider icons, Func<string, Item?> find, IReadOnlyList<Item> oilItems, IReadOnlyList<Item> layerItems,
+    public ChestTileRow(ChestItem item, IItemIconProvider icons, IItemEffectText effects, Func<string, Item?> find, IReadOnlyList<Item> oilItems, IReadOnlyList<Item> layerItems,
         Func<string, ItemLayer> addLayer, Action edited)
     {
         Item = item;
         this.icons = icons;
+        this.effects = effects;
         this.find = find;
         this.oilItems = oilItems;
         this.layerItems = layerItems;
@@ -148,7 +150,8 @@ public sealed partial class ChestTileRow : ObservableObject
         }
     }
 
-    private AttachmentEntry Entry(string kind, Action remove) => find(kind) is { } def ? new(kind, def.Name, icons.GetIcon(def), remove) : new(kind, kind, null, remove);
+    private AttachmentEntry Entry(string kind, Action remove) =>
+        find(kind) is { } def ? new(kind, def.Name, effects.Describe(def), icons.GetIcon(def), remove) : new(kind, kind, null, null, remove);
 
     private void ChangeLayers(Action change)
     {

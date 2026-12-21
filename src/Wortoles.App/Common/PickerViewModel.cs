@@ -34,8 +34,6 @@ public abstract class PickerViewModel<T> : ObservableObject, IPickerViewModel wh
             {
                 OnPropertyChanged(nameof(HasSelection));
                 OnPropertyChanged(nameof(Description));
-                OnPropertyChanged(nameof(Stats));
-                OnPropertyChanged(nameof(HasStats));
                 OnSelectedChanged();
             }
         }
@@ -53,11 +51,6 @@ public abstract class PickerViewModel<T> : ObservableObject, IPickerViewModel wh
 
     /// <summary>What the selected entry is or does; shown under the list. Null when there is nothing to say.</summary>
     public virtual string? Description => null;
-
-    /// <summary>One line per stat of the selected entry; empty when it has none.</summary>
-    public virtual IReadOnlyList<string> Stats => [];
-
-    public bool HasStats => Stats.Count > 0;
 
     protected abstract void OnSearchChanged();
 

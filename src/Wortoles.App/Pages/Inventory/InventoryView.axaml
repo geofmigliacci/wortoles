@@ -9,10 +9,13 @@
     <!-- An oil or reinforcement on the selected item -->
     <DataTemplate x:Key="AttachmentRow" x:DataType="inventory:AttachmentEntry">
       <ui:FASettingsExpanderItem>
-        <StackPanel Orientation="Horizontal" Spacing="12">
+        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
           <Image Width="32" Height="32" Source="{Binding Icon}" />
-          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
-        </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" TextWrapping="Wrap" />
+            <TextBlock Classes="secondary" Text="{Binding Effect}" TextWrapping="Wrap" IsVisible="{Binding Effect, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          </StackPanel>
+        </Grid>
         <ui:FASettingsExpanderItem.Footer>
           <Button Content="Remove" Command="{Binding Command}" />
         </ui:FASettingsExpanderItem.Footer>

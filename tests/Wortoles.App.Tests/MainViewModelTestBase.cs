@@ -79,7 +79,7 @@ public abstract class MainViewModelTestBase : IDisposable
             new NotificationViewModel(),
             new PartyViewModel(Icons, Dialogs),
             new WalletViewModel(Icons),
-            new ChestViewModel(Icons, Dialogs),
+            new ChestViewModel(Icons, new ItemEffectText(), Dialogs),
             new WaysViewModel(Icons),
             new CompendiumViewModel(Icons));
     }

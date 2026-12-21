@@ -144,6 +144,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         PickAttachment("OilStrengthProcWeak");
         await vm.Chest.AddOilCommand.ExecuteAsync(null);
         weapon.OilIds.Should().Equal("OilDexterityProc1", "OilStrengthProcWeak");
+        weapon.Oils.Should().OnlyContain(o => o.Effect!.StartsWith("Every time a skill deals damage"), "each oil says what it does");
         weapon.CanAddOil.Should().BeFalse($"a weapon takes {ChestItem.MaxOils} oils at most");
         vm.IsDirty.Should().BeTrue();
         weapon.Oils[0].Command.Execute(null);

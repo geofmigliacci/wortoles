@@ -41,18 +41,7 @@ public class SharedViewModelTests
         traits.Selected = brave;
 
         traits.Description.Should().Contain("+2 morale", "a trait shows its level one numbers").And.NotContain("::");
-        traits.HasStats.Should().BeFalse();
         changed.Should().Contain(nameof(AddTraitViewModel.Description));
-
-        Item sword = new("Sword1", "Sword", "Sword", new IconRef("icons.png", 0, 0, 32, 32), 1, 3, "A plain blade.", [new ItemStat("MaxHealth", 5, 1), new ItemStat("Power", 2, 0)]);
-        AddItemViewModel items = new([sword], Substitute.For<IItemIconProvider>());
-        (items.Description, items.HasStats).Should().Be((null, false));
-
-        items.Selected = items.Results.Single();
-
-        items.Description.Should().Be("A plain blade.");
-        items.Stats.Should().Equal("Max Health +5", "Power +2");
-        items.HasStats.Should().BeTrue();
     }
 
     [Fact]
@@ -62,7 +51,7 @@ public class SharedViewModelTests
         Item apple = new("Apple", "Apple", "Food", new IconRef("icons.png", 0, 0, 32, 32), 1, 1) { TypeName = "Food" };
         AddItemViewModel items = new([bow, apple], Substitute.For<IItemIconProvider>());
         items.Details.Should().BeNull();
-        items.Results.Select(c => c.TypeLine).Should().Equal("Food", "Bow · Legendary");
+        items.Results.Select(c => c.Line).Should().Equal("Food", "Bow · Legendary");
         List<string> changed = [];
         items.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
 

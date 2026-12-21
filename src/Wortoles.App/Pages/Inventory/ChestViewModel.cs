@@ -15,7 +15,7 @@ using Wortoles.Domain.Players;
 namespace Wortoles.App.Pages.Inventory;
 
 /// <summary>The party chest as a game-style grid, one player's at a time. Every change goes straight to the <see cref="Chest"/>.</summary>
-public partial class ChestViewModel(IItemIconProvider icons, IDialogService dialogs) : PlayerScopedViewModel<Player>, ISaveSection
+public partial class ChestViewModel(IItemIconProvider icons, IItemEffectText effects, IDialogService dialogs) : PlayerScopedViewModel<Player>, ISaveSection
 {
     private GameCatalog? catalog;
     private Player? shown;
@@ -237,7 +237,7 @@ public partial class ChestViewModel(IItemIconProvider icons, IDialogService dial
 
     private ChestTileRow Tile(ChestItem item)
     {
-        ChestTileRow tile = new(item, icons, kind => catalog?.Find(kind), oils, layers, kind => Current!.AddLayer(item, kind), () => EditsChanged?.Invoke());
+        ChestTileRow tile = new(item, icons, effects, kind => catalog?.Find(kind), oils, layers, kind => Current!.AddLayer(item, kind), () => EditsChanged?.Invoke());
         Dim(tile);
         return tile;
     }
@@ -295,7 +295,7 @@ public partial class ChestViewModel(IItemIconProvider icons, IDialogService dial
 
     private async Task<Item?> PickAttachmentAsync(string title, IReadOnlyList<Item> choices)
     {
-        AddItemViewModel dialog = new(choices, icons);
+        AddItemViewModel dialog = new(choices, icons, effects);
         return await dialogs.PickAttachmentAsync(title, dialog) ? dialog.Selected?.Item : null;
     }
 

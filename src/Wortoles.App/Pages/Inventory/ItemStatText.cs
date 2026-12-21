@@ -5,7 +5,7 @@ using Wortoles.Domain.GameData;
 
 namespace Wortoles.App.Pages.Inventory;
 
-/// <summary>How an item's stats read in the item card and in the add-item dialog.</summary>
+/// <summary>How an item's stats read in the item card and under the name of an oil or a reinforcement.</summary>
 internal static partial class ItemStatText
 {
     /// <summary>"Dexterity +170"; an attribute the game does not name shows its identifier in words.</summary>

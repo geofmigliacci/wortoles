@@ -139,6 +139,19 @@ public sealed class GameDataTests : IDisposable
         data.FindSkill("BeltAccOilProcPoison")!.Name.Should().Be("Poisonous Oil I Concentrate");
     }
 
+    [Theory]
+    [InlineData("OilHemorraghe1", "Bleeding")] // the game lists it
+    [InlineData("OilMomentumStrike", "Fury")] // only the text names it
+    [InlineData("OilCharcoal", "Burning")]
+    [InlineData("OilSwipping", "Poison", "Burning", "Bleeding")] // both do: said once
+    [InlineData("OilStrengthProc1")] // an attribute is not a status
+    public async Task Snapshot_OilsExplainTheStatusesTheyName(string id, params string[] expected)
+    {
+        IReadOnlyList<SkillNote> notes = (await TestGame.LoadAsync()).FindSkill(id)!.Notes;
+        notes.Select(n => n.Name).Should().Equal(expected);
+        notes.Should().OnlyContain(n => n.Icon != null && n.Description.Length > 0);
+    }
+
     [Fact]
     public async Task Snapshot_RecipeItemsAreNamedAfterWhatTheyTeach()
     {

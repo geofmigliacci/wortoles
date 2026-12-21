@@ -1,15 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:common="using:Wortoles.App.Common"
-             xmlns:inventory="using:Wortoles.App.Pages.Inventory"
              xmlns:party="using:Wortoles.App.Pages.Party"
              xmlns:g="using:Wortoles.Domain.GameData"
              xmlns:ctl="using:Wortoles.App.Controls"
              x:Class="Wortoles.App.Common.SearchPickerView" x:DataType="common:IPickerViewModel" x:Name="Root">
   <UserControl.DataTemplates>
-    <DataTemplate DataType="inventory:AddCandidate">
-      <ctl:ListRow Icon="{Binding Icon}" Title="{Binding Name}" Subtitle="{Binding Kind}" />
-    </DataTemplate>
     <DataTemplate DataType="party:FighterChoice">
       <ctl:ListRow Icon="{Binding Icon}" KeepIconSpace="True" Title="{Binding Name}" Subtitle="{Binding Group}" />
     </DataTemplate>
@@ -21,15 +17,12 @@
   <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
     <TextBox Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
     <ListBox Grid.Row="1" VerticalAlignment="Top" Height="260" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+    <!-- A fixed height, so that the dialog does not change size as the selection changes -->
     <Border Grid.Row="2">
-      <ScrollViewer Height="{Binding DetailHeight, ElementName=Root}">
+      <ScrollViewer Height="96">
         <StackPanel Spacing="8">
           <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
           <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Select an entry to see its description." IsVisible="{Binding !HasSelection}" />
-          <StackPanel Spacing="8" IsVisible="{Binding HasStats}">
-            <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="Stats" />
-            <ItemsControl ItemsSource="{Binding Stats}" />
-          </StackPanel>
         </StackPanel>
       </ScrollViewer>
     </Border>

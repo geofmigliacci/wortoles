@@ -3,14 +3,29 @@
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:inventory="using:Wortoles.App.Pages.Inventory"
              x:Class="Wortoles.App.Pages.Inventory.AddItemView" x:DataType="inventory:AddItemViewModel">
+  <UserControl.Styles>
+    <!-- What an oil does wraps under its name: a wider list, and room between rows that differ in height -->
+    <Style Selector="DockPanel.list">
+      <Setter Property="Width" Value="304" />
+    </Style>
+    <Style Selector="DockPanel.list.effects">
+      <Setter Property="Width" Value="360" />
+    </Style>
+    <Style Selector="DockPanel.list.effects ListBoxItem">
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="DockPanel.list.effects TextBlock.line">
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+  </UserControl.Styles>
   <!-- The items to choose from, and beside them the card of the chosen one, as in the chest. -->
-  <Grid ColumnDefinitions="304,*" ColumnSpacing="24">
-    <DockPanel>
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+    <DockPanel Classes="list" Classes.effects="{Binding IsAttachment}">
       <TextBox DockPanel.Dock="Top" Margin="0,0,0,12" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
       <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}">
         <ListBox.ItemTemplate>
           <DataTemplate x:DataType="inventory:AddCandidate">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{Binding Kind}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{Binding Tip}">
               <Border Classes="slot" Width="40" Height="40" ClipToBounds="True">
                 <Panel>
                   <Image Source="{Binding RarityBackground}" Stretch="Fill" />
@@ -19,7 +34,8 @@
               </Border>
               <StackPanel Grid.Column="1" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding TypeLine}" TextTrimming="CharacterEllipsis" />
+                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary line" Text="{Binding Line}" TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding Line, Converter={x:Static ObjectConverters.IsNotNull}}" />
               </StackPanel>
             </Grid>
           </DataTemplate>
@@ -32,7 +48,7 @@
       <StackPanel Spacing="16">
         <inventory:ItemCardView Details="{Binding Details}">
           <inventory:ItemCardView.Fields>
-            <WrapPanel ItemSpacing="16" LineSpacing="8">
+            <WrapPanel ItemSpacing="16" LineSpacing="8" IsVisible="{Binding !IsAttachment}">
               <ui:FANumberBox Header="{x:Static inventory:ItemLimits.StarsHeader}" IsVisible="{Binding IsGear}"
                               Minimum="0" Maximum="{x:Static inventory:ItemLimits.MaxQuality}" Value="{Binding Quality, Mode=TwoWay}" />
               <ui:FANumberBox Header="{x:Static inventory:ItemLimits.LevelHeader}" IsVisible="{Binding IsGear}"

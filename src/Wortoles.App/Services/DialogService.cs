@@ -55,15 +55,12 @@ public sealed class DialogService : IDialogService
 
     public async Task<bool> PickItemAsync(AddItemViewModel dialog)
     {
-        // What the title and the buttons leave of a small window.
-        double height = Math.Clamp((Owner?.ClientSize.Height ?? 0) - 208, 280, 520);
-        return await ShowPickerAsync("Add item", new AddItemView { DataContext = dialog, Width = 850, Height = height }, dialog);
+        return await ShowItemsAsync("Add item", dialog);
     }
 
     public async Task<bool> PickAttachmentAsync(string title, AddItemViewModel dialog)
     {
-        SearchPickerView view = new() { DataContext = dialog, Width = 500, DetailHeight = 150 };
-        return await ShowPickerAsync(title, view, dialog);
+        return await ShowItemsAsync(title, dialog);
     }
 
     public async Task<Trait?> PickTraitAsync(AddTraitViewModel dialog)
@@ -151,6 +148,13 @@ public sealed class DialogService : IDialogService
         {
             await clipboard.SetTextAsync(text);
         }
+    }
+
+    private static async Task<bool> ShowItemsAsync(string title, AddItemViewModel dialog)
+    {
+        // What the title and the buttons leave of a small window.
+        double height = Math.Clamp((Owner?.ClientSize.Height ?? 0) - 208, 280, 520);
+        return await ShowPickerAsync(title, new AddItemView { DataContext = dialog, Width = 850, Height = height }, dialog);
     }
 
     /// <summary>Shows a picker; "Add" only works once something is selected. True when the user confirmed.</summary>

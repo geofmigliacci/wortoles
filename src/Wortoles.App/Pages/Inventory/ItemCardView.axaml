@@ -39,7 +39,8 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
-    <ContentControl DataContext="{Binding DataContext, ElementName=Root}" Content="{Binding Fields, ElementName=Root}" />
+    <!-- Hidden with its fields: an empty one would still take the panel's spacing -->
+    <ContentControl DataContext="{Binding DataContext, ElementName=Root}" Content="{Binding Fields, ElementName=Root}" IsVisible="{Binding Fields.IsVisible, ElementName=Root, FallbackValue=False}" />
 
     <TextBlock Classes="secondary" FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
   </StackPanel>

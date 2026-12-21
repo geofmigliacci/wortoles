@@ -19,6 +19,7 @@ public static class ServiceCollectionExtensions
         .AddWortolesInfrastructure()
         .AddLogging(b => b.AddSerilog())
         .AddSingleton<IItemIconProvider, ItemIconProvider>()
+        .AddSingleton<IItemEffectText, ItemEffectText>()
         .AddSingleton<IGameProcessGuard, WartalesProcessGuard>()
         .AddSingleton<ISaveSession, SaveSession>()
         .AddSingleton<IDialogService, DialogService>()
