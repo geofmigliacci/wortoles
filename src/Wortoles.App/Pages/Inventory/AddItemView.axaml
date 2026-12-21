@@ -57,6 +57,6 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
-    <common:EmptySearchView Grid.Row="1" DataContext="{Binding Notice}" />
+    <common:EmptyNoticeView Grid.Row="1" DataContext="{Binding Notice}" />
   </Grid>
 </UserControl>

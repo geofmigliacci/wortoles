@@ -13,14 +13,15 @@ namespace Wortoles.App.Pages.Ways;
 public partial class WaysViewModel(IItemIconProvider icons) : PlayerScopedViewModel<PlayerWaysView>, ISaveSection, IPage
 {
     [ObservableProperty] private WayRow? selectedWay;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Message))] private bool hasWays;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NoData))] private bool hasWays;
 
     public event Action? EditsChanged;
 
     public string Title => "Ways";
     public FASymbol Icon => FASymbol.Map;
 
-    public string Message => HasWays ? string.Empty : "This save has no Ways data.";
+    /// <summary>Says that the save has nothing for this page; null when it does.</summary>
+    public EmptyNotice? NoData => HasWays ? null : new(Icon, "No Ways data", "This save has nothing to edit here.");
 
     public Task LoadAsync(Campaign? campaign, GameCatalog? catalog)
     {

@@ -84,7 +84,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         raised.Should().Contain(nameof(ChestViewModel.Notice));
         vm.Chest.Notice!.Title.Should().Be("No result for \"zzz-nothing\"");
 
-        vm.Chest.Notice.Command.Execute(null);
+        vm.Chest.Notice.Command!.Execute(null);
         vm.Chest.Search.Should().BeEmpty();
         vm.Chest.Notice.Should().BeNull();
 

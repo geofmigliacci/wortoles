@@ -6,7 +6,7 @@
              xmlns:common="using:Wortoles.App.Common"
              x:Class="Wortoles.App.Pages.Compendium.CompendiumView" x:DataType="compendium:CompendiumViewModel">
   <Grid Margin="16" MaxWidth="1400">
-    <ui:FAInfoBar IsOpen="True" IsClosable="False" VerticalAlignment="Top" Message="{Binding Message}" IsVisible="{Binding !HasCompendium}" />
+    <common:EmptyNoticeView DataContext="{Binding NoData}" />
     <!-- The list's card: the navigation's own pane cannot have round corners -->
     <Border Classes="card" Width="268" HorizontalAlignment="Left" IsVisible="{Binding HasCompendium}" />
     <!-- Reaches 12 into the page's margin: the scroll bar sits there, as on every page. -->
@@ -74,59 +74,62 @@
             <CheckBox Content="Hide learned" VerticalAlignment="Center" IsChecked="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).HideLearned, Mode=TwoWay}" />
           </WrapPanel>
           <ProgressBar Maximum="100" Value="{Binding Percent}" />
-          <common:EmptyNoticeView DataContext="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).Notice}" />
         </StackPanel>
-        <!-- A tab can hold 200 recipes: one flat list of headings and cards, built only where it is on screen -->
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
-          <ItemsControl ItemsSource="{Binding Items}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <VirtualizingStackPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.DataTemplates>
-              <DataTemplate x:DataType="compendium:RecipeSection">
-                <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" Margin="0,8" />
-              </DataTemplate>
-              <DataTemplate x:DataType="compendium:RecipeRow">
-                <ui:FASettingsExpander Classes="itemless" Margin="0,0,0,4" ToolTip.Tip="{Binding Description}">
-                  <ui:FASettingsExpander.Header>
-                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Classes.locked="{Binding IsDimmed}">
-                      <Image Source="{Binding Icon}" Width="48" Height="48" />
-                      <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Classes.blocked="{Binding IsBlocked}" Text="{Binding Note}" IsVisible="{Binding ShowNote}" />
-                        <ItemsControl ItemsSource="{Binding Ingredients}" IsVisible="{Binding HasIngredients}">
-                          <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                              <WrapPanel ItemSpacing="12" LineSpacing="4" Margin="0,4" />
-                            </ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="compendium:IngredientRow">
-                              <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="{Binding Name}">
-                                <Image Source="{Binding Icon}" Width="24" Height="24" />
-                                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Qty}" VerticalAlignment="Center" />
-                              </StackPanel>
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CostText}" IsVisible="{Binding CostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+        <Panel>
+          <!-- A tab can hold 200 recipes: one flat list of headings and cards, built only where it is on screen -->
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+            <ItemsControl ItemsSource="{Binding Items}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <VirtualizingStackPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.DataTemplates>
+                <DataTemplate x:DataType="compendium:RecipeSection">
+                  <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" Margin="0,8" />
+                </DataTemplate>
+                <DataTemplate x:DataType="compendium:RecipeRow">
+                  <ui:FASettingsExpander Classes="itemless" Margin="0,0,0,4" ToolTip.Tip="{Binding Description}">
+                    <ui:FASettingsExpander.Header>
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Classes.locked="{Binding IsDimmed}">
+                        <Image Source="{Binding Icon}" Width="48" Height="48" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                          <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Name}" />
+                          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Classes.blocked="{Binding IsBlocked}" Text="{Binding Note}" IsVisible="{Binding ShowNote}" />
+                          <ItemsControl ItemsSource="{Binding Ingredients}" IsVisible="{Binding HasIngredients}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <WrapPanel ItemSpacing="12" LineSpacing="4" Margin="0,4" />
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="compendium:IngredientRow">
+                                <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="{Binding Name}">
+                                  <Image Source="{Binding Icon}" Width="24" Height="24" />
+                                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Qty}" VerticalAlignment="Center" />
+                                </StackPanel>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding CostText}" IsVisible="{Binding CostText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                      </Grid>
+                    </ui:FASettingsExpander.Header>
+                    <ui:FASettingsExpander.Footer>
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" IsVisible="{Binding IsLearned}" />
+                        <Button Content="{Binding LockText}" Command="{Binding LockCommand}" IsVisible="{Binding CanLock}" />
+                        <Button Content="{Binding LearnText}" Command="{Binding LearnCommand}" ToolTip.Tip="{Binding Why}" ToolTip.ShowOnDisabled="True" />
                       </StackPanel>
-                    </Grid>
-                  </ui:FASettingsExpander.Header>
-                  <ui:FASettingsExpander.Footer>
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                      <ui:FASymbolIcon Classes="learned" Symbol="Checkmark" IsVisible="{Binding IsLearned}" />
-                      <Button Content="{Binding LockText}" Command="{Binding LockCommand}" IsVisible="{Binding CanLock}" />
-                      <Button Content="{Binding LearnText}" Command="{Binding LearnCommand}" ToolTip.Tip="{Binding Why}" ToolTip.ShowOnDisabled="True" />
-                    </StackPanel>
-                  </ui:FASettingsExpander.Footer>
-                </ui:FASettingsExpander>
-              </DataTemplate>
-            </ItemsControl.DataTemplates>
-          </ItemsControl>
-        </ScrollViewer>
+                    </ui:FASettingsExpander.Footer>
+                  </ui:FASettingsExpander>
+                </DataTemplate>
+              </ItemsControl.DataTemplates>
+            </ItemsControl>
+          </ScrollViewer>
+          <!-- After the list, which would take its clicks -->
+          <common:EmptyNoticeView DataContext="{Binding $parent[UserControl].((compendium:CompendiumViewModel)DataContext).Notice}" />
+        </Panel>
       </DockPanel>
     </ui:FANavigationView>
   </Grid>

@@ -3,20 +3,15 @@
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:common="using:Wortoles.App.Common"
              x:Class="Wortoles.App.Common.EmptyNoticeView" x:DataType="common:EmptyNotice"
+             HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="480"
              IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
-  <!-- The empty state of a page: a card like any other, hidden while there is no notice. A dialog has no cards: see EmptySearchView -->
-  <ui:FASettingsExpander Classes="itemless">
-    <ui:FASettingsExpander.Header>
-      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-        <ui:FASymbolIcon Symbol="{Binding Icon}" FontSize="20" VerticalAlignment="Center" />
-        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-          <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" Text="{Binding Title}" />
-          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Message}" />
-        </StackPanel>
-      </Grid>
-    </ui:FASettingsExpander.Header>
-    <ui:FASettingsExpander.Footer>
-      <Button Content="{Binding Action}" Command="{Binding Command}" />
-    </ui:FASettingsExpander.Footer>
-  </ui:FASettingsExpander>
+  <!-- The one empty state, on a page as in a dialog: centred in the area its list leaves, hidden while there is no notice -->
+  <StackPanel Spacing="12">
+    <ui:FASymbolIcon Symbol="{Binding Icon}" FontSize="32" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+    <StackPanel>
+      <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+    </StackPanel>
+    <Button HorizontalAlignment="Center" Content="{Binding Action}" Command="{Binding Command}" IsVisible="{Binding Command, Converter={x:Static ObjectConverters.IsNotNull}}" />
+  </StackPanel>
 </UserControl>

@@ -38,102 +38,104 @@
         <!-- On its own line, as wide as the grid: in coop the player picker leaves it no room beside the title -->
         <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left" Margin="0,0,0,12" PlaceholderText="Search... (Ctrl+F)"
                  Text="{Binding Chest.Search, Mode=TwoWay}" ToolTip.Tip="Fades the items whose name does not match" />
-        <Panel DockPanel.Dock="Top" Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left">
-          <common:EmptyNoticeView DataContext="{Binding Chest.Notice}" Margin="0,0,0,12" />
-        </Panel>
-        <!-- The scroll bar sits in the card's padding, as it sits in the page's margin elsewhere -->
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
-          <Grid x:Name="ChestGrid" Width="{Binding Chest.WidthPx}" Height="{Binding Chest.HeightPx}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top">
-            <Border>
-              <Border.Background>
-                <DrawingBrush TileMode="Tile" DestinationRect="0,0,72,72">
-                  <DrawingBrush.Drawing>
-                    <GeometryDrawing>
-                      <GeometryDrawing.Pen>
-                        <Pen Brush="{DynamicResource ControlStrokeColorDefaultBrush}" Thickness="1" />
-                      </GeometryDrawing.Pen>
-                      <GeometryDrawing.Geometry>
-                        <RectangleGeometry Rect="0,0,72,72" />
-                      </GeometryDrawing.Geometry>
-                    </GeometryDrawing>
-                  </DrawingBrush.Drawing>
-                </DrawingBrush>
-              </Border.Background>
-            </Border>
-            <ListBox ItemsSource="{Binding Chest.Tiles}" SelectedItem="{Binding Chest.SelectedTile}" Background="Transparent" Padding="0">
-              <ListBox.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <Canvas />
-                </ItemsPanelTemplate>
-              </ListBox.ItemsPanel>
-              <ListBox.Styles>
-                <Style Selector="ListBoxItem" x:DataType="inventory:ChestTileRow">
-                  <Setter Property="Canvas.Left" Value="{Binding X}" />
-                  <Setter Property="Canvas.Top" Value="{Binding Y}" />
-                  <Setter Property="Width" Value="{Binding Width}" />
-                  <Setter Property="Height" Value="{Binding Height}" />
-                  <Setter Property="Padding" Value="0" />
-                  <Setter Property="Margin" Value="0" />
-                  <Setter Property="MinHeight" Value="0" />
-                  <Setter Property="MinWidth" Value="0" />
-                  <Setter Property="Template">
-                    <ControlTemplate>
-                      <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
-                    </ControlTemplate>
-                  </Setter>
-                </Style>
-                <Style Selector="ListBoxItem:selected Border.slot">
-                  <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                  <Setter Property="BorderThickness" Value="2" />
-                </Style>
-              </ListBox.Styles>
-              <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="inventory:ChestTileRow">
-                  <Border Classes="slot" Margin="2" Opacity="{Binding TileOpacity}" ToolTip.Tip="{Binding Name}">
-                    <Grid>
-                      <Image Source="{Binding RarityBackground}" Stretch="Fill" />
-                      <Grid Margin="4">
-                        <Image Source="{Binding Icon}" Stretch="Uniform" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Name}"
-                                   IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}" />
-                        <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileCount" Text="{Binding Count}" IsVisible="{Binding ShowCount}" />
-                        <Image Source="{Binding Stars}" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding Stars, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <!-- Its oils and reinforcements, small, as the game marks them on the item -->
-                        <ItemsControl ItemsSource="{Binding Attachments}" HorizontalAlignment="Left" VerticalAlignment="Bottom">
-                          <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                              <StackPanel Orientation="Horizontal" />
-                            </ItemsPanelTemplate>
-                          </ItemsControl.ItemsPanel>
-                          <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="IImage">
-                              <Image Width="16" Height="16" Source="{Binding}" />
-                            </DataTemplate>
-                          </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                      </Grid>
-                    </Grid>
-                  </Border>
-                </DataTemplate>
-              </ListBox.ItemTemplate>
-            </ListBox>
-            <Canvas IsHitTestVisible="False">
-              <Border Classes="drop" Classes.invalid="{Binding !Chest.DropValid}" Canvas.Left="{Binding Chest.DropX}" Canvas.Top="{Binding Chest.DropY}" Width="{Binding Chest.DropWidth}" Height="{Binding Chest.DropHeight}"
-                      IsVisible="{Binding Chest.DropVisible}" />
-              <Border Canvas.Left="{Binding Chest.GhostX}" Canvas.Top="{Binding Chest.GhostY}" Width="{Binding Chest.DragTile.Width}" Height="{Binding Chest.DragTile.Height}"
-                      IsVisible="{Binding Chest.DragTile, Converter={x:Static ObjectConverters.IsNotNull}}" Opacity="0.8" Margin="2" IsHitTestVisible="False">
-                <Grid>
-                  <Image Source="{Binding Chest.DragTile.RarityBackground}" Stretch="Fill" />
-                  <Grid Margin="4">
-                    <Image Source="{Binding Chest.DragTile.Icon}" Stretch="Uniform" />
-                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Chest.DragTile.Name}"
-                               IsVisible="{Binding Chest.DragTile.Icon, Converter={x:Static ObjectConverters.IsNull}}" />
-                  </Grid>
-                </Grid>
+        <Panel>
+          <Panel Width="{Binding Chest.WidthPx}" HorizontalAlignment="Left">
+            <common:EmptyNoticeView DataContext="{Binding Chest.Notice}" />
+          </Panel>
+          <!-- The scroll bar sits in the card's padding, as it sits in the page's margin elsewhere -->
+          <ScrollViewer IsVisible="{Binding Chest.Notice, Converter={x:Static ObjectConverters.IsNull}}" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0">
+            <Grid x:Name="ChestGrid" Width="{Binding Chest.WidthPx}" Height="{Binding Chest.HeightPx}" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Top">
+              <Border>
+                <Border.Background>
+                  <DrawingBrush TileMode="Tile" DestinationRect="0,0,72,72">
+                    <DrawingBrush.Drawing>
+                      <GeometryDrawing>
+                        <GeometryDrawing.Pen>
+                          <Pen Brush="{DynamicResource ControlStrokeColorDefaultBrush}" Thickness="1" />
+                        </GeometryDrawing.Pen>
+                        <GeometryDrawing.Geometry>
+                          <RectangleGeometry Rect="0,0,72,72" />
+                        </GeometryDrawing.Geometry>
+                      </GeometryDrawing>
+                    </DrawingBrush.Drawing>
+                  </DrawingBrush>
+                </Border.Background>
               </Border>
-            </Canvas>
-          </Grid>
-        </ScrollViewer>
+              <ListBox ItemsSource="{Binding Chest.Tiles}" SelectedItem="{Binding Chest.SelectedTile}" Background="Transparent" Padding="0">
+                <ListBox.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <Canvas />
+                  </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.Styles>
+                  <Style Selector="ListBoxItem" x:DataType="inventory:ChestTileRow">
+                    <Setter Property="Canvas.Left" Value="{Binding X}" />
+                    <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                    <Setter Property="Width" Value="{Binding Width}" />
+                    <Setter Property="Height" Value="{Binding Height}" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="Margin" Value="0" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="MinWidth" Value="0" />
+                    <Setter Property="Template">
+                      <ControlTemplate>
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                      </ControlTemplate>
+                    </Setter>
+                  </Style>
+                  <Style Selector="ListBoxItem:selected Border.slot">
+                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <Setter Property="BorderThickness" Value="2" />
+                  </Style>
+                </ListBox.Styles>
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="inventory:ChestTileRow">
+                    <Border Classes="slot" Margin="2" Opacity="{Binding TileOpacity}" ToolTip.Tip="{Binding Name}">
+                      <Grid>
+                        <Image Source="{Binding RarityBackground}" Stretch="Fill" />
+                        <Grid Margin="4">
+                          <Image Source="{Binding Icon}" Stretch="Uniform" />
+                          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Name}"
+                                     IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}" />
+                          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileCount" Text="{Binding Count}" IsVisible="{Binding ShowCount}" />
+                          <Image Source="{Binding Stars}" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding Stars, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                          <!-- Its oils and reinforcements, small, as the game marks them on the item -->
+                          <ItemsControl ItemsSource="{Binding Attachments}" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate x:DataType="IImage">
+                                <Image Width="16" Height="16" Source="{Binding}" />
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                        </Grid>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+              <Canvas IsHitTestVisible="False">
+                <Border Classes="drop" Classes.invalid="{Binding !Chest.DropValid}" Canvas.Left="{Binding Chest.DropX}" Canvas.Top="{Binding Chest.DropY}" Width="{Binding Chest.DropWidth}" Height="{Binding Chest.DropHeight}"
+                        IsVisible="{Binding Chest.DropVisible}" />
+                <Border Canvas.Left="{Binding Chest.GhostX}" Canvas.Top="{Binding Chest.GhostY}" Width="{Binding Chest.DragTile.Width}" Height="{Binding Chest.DragTile.Height}"
+                        IsVisible="{Binding Chest.DragTile, Converter={x:Static ObjectConverters.IsNotNull}}" Opacity="0.8" Margin="2" IsHitTestVisible="False">
+                  <Grid>
+                    <Image Source="{Binding Chest.DragTile.RarityBackground}" Stretch="Fill" />
+                    <Grid Margin="4">
+                      <Image Source="{Binding Chest.DragTile.Icon}" Stretch="Uniform" />
+                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Chest.DragTile.Name}"
+                                 IsVisible="{Binding Chest.DragTile.Icon, Converter={x:Static ObjectConverters.IsNull}}" />
+                    </Grid>
+                  </Grid>
+                </Border>
+              </Canvas>
+            </Grid>
+          </ScrollViewer>
+        </Panel>
       </DockPanel>
     </Border>
 

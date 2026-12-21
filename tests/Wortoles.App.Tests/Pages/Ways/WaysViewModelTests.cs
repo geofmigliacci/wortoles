@@ -7,6 +7,20 @@ namespace Wortoles.App.Tests.Pages.Ways;
 public sealed class WaysViewModelTests : MainViewModelTestBase
 {
     [Fact]
+    public async Task Ways_SaySo_WhenTheSaveHasNone()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
+        vm.Ways.NoData.Should().BeNull();
+        List<string?> raised = [];
+        vm.Ways.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+
+        await vm.Ways.LoadAsync(null, null);
+
+        (vm.Ways.NoData!.Title, vm.Ways.NoData.Command).Should().Be(("No Ways data", null));
+        raised.Should().Contain("NoData");
+    }
+
+    [Fact]
     public async Task Ways_LevelPointsAndPrerequisites_AreEnforced_AndSave()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());

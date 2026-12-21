@@ -19,6 +19,7 @@ public class CompendiumViewModelTests
         CompendiumViewModel vm = await Loaded(Open());
 
         vm.HasCompendium.Should().BeTrue();
+        vm.NoData.Should().BeNull();
         vm.SelectedPlayer!.Tabs.Select(t => t.Name).Should().Equal("Knowledge", "Workshop");
         vm.SelectedTab!.Name.Should().Be("Knowledge");
         vm.SelectedTab.Items.OfType<RecipeSection>().Select(s => s.Name).Should().Equal("Group KnowledgeBase", "Group KnowledgeAdvanced");
@@ -27,7 +28,7 @@ public class CompendiumViewModelTests
         await vm.LoadAsync(null, null);
 
         vm.HasCompendium.Should().BeFalse();
-        vm.Message.Should().NotBeEmpty();
+        (vm.NoData!.Title, vm.NoData.Command).Should().Be(("No Compendium data", null));
         vm.Players.Should().BeEmpty();
     }
 
@@ -141,7 +142,7 @@ public class CompendiumViewModelTests
 
         tab.LearnAllCommand.Execute(null);
         (vm.Notice!.Title, vm.Notice.Message).Should().Be(("Everything in this tab is learned", "Learned recipes are hidden."));
-        vm.Notice.Command.Execute(null);
+        vm.Notice.Command!.Execute(null);
         vm.HideLearned.Should().BeFalse();
         tab.Items.OfType<RecipeRow>().Should().HaveCount(2);
     }
@@ -154,14 +155,14 @@ public class CompendiumViewModelTests
 
         vm.Search = "zzz-nothing";
         (vm.Notice!.Title, vm.Notice.Action).Should().Be(("No result for \"zzz-nothing\"", "Clear search"));
-        vm.Notice.Command.Execute(null);
+        vm.Notice.Command!.Execute(null);
         vm.Search.Should().BeEmpty();
         vm.Notice.Should().BeNull();
 
         vm.SelectedTab!.ResetAllCommand.Execute(null);
         vm.HideUnknown = true;
         (vm.Notice!.Title, vm.Notice.Action).Should().Be(("Nothing known in this tab", "Show all"));
-        vm.Notice.Command.Execute(null);
+        vm.Notice.Command!.Execute(null);
         vm.HideUnknown.Should().BeFalse();
         vm.Notice.Should().BeNull();
     }

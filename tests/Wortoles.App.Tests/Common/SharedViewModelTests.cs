@@ -41,11 +41,11 @@ public class SharedViewModelTests
         dialog.Search = " zzz ";
 
         dialog.Notice!.Title.Should().Be("No result for \"zzz\"");
-        dialog.Notice.Message.Should().Be("Try another name");
+        dialog.Notice.Message.Should().Be("Try another name.");
         dialog.AsksToSelect.Should().BeFalse("there is nothing to select");
         changed.Should().Contain([nameof(AddTraitViewModel.Notice), nameof(AddTraitViewModel.AsksToSelect)]);
 
-        dialog.Notice.Command.Execute(null);
+        dialog.Notice.Command!.Execute(null);
         dialog.Search.Should().BeEmpty();
         dialog.Notice.Should().BeNull();
 

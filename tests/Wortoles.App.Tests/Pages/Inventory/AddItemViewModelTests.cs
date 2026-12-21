@@ -51,8 +51,8 @@ public class AddItemViewModelTests
         AddItemViewModel items = new([Falcon, Bait], Substitute.For<IItemIconProvider>()) { Search = "zzz" };
         AddItemViewModel attachments = new([Falcon, Bait], Substitute.For<IItemIconProvider>(), effects) { Search = "zzz" };
 
-        items.Notice!.Message.Should().Be("Try another name");
-        attachments.Notice!.Message.Should().Be("Try another name, or an effect like \"dexterity\"");
+        items.Notice!.Message.Should().Be("Try another name.");
+        attachments.Notice!.Message.Should().Be("Try another name, or an effect like \"dexterity\".");
     }
 
     private static Item Entry(string kind, string name, string type) => new(kind, name, type, new IconRef("icons.png", 0, 0, 32, 32), 1, 1) { TypeName = $"Type of {kind}" };

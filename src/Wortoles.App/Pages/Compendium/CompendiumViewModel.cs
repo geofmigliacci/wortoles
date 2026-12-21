@@ -14,7 +14,7 @@ namespace Wortoles.App.Pages.Compendium;
 public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScopedViewModel<PlayerCompendiumView>, ISaveSection, IPage
 {
     [ObservableProperty] private CompendiumTab? selectedTab;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Message))] private bool hasCompendium;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NoData))] private bool hasCompendium;
     [ObservableProperty] private string search = string.Empty;
     [ObservableProperty] private bool hideUnknown;
     [ObservableProperty] private bool hideLearned;
@@ -32,7 +32,8 @@ public partial class CompendiumViewModel(IItemIconProvider icons) : PlayerScoped
         IsFiltered ? "Show all" : "Clear search",
         ShowAllCommand);
 
-    public string Message => HasCompendium ? string.Empty : "This save has no Compendium data.";
+    /// <summary>Says that the save has nothing for this page; null when it does.</summary>
+    public EmptyNotice? NoData => HasCompendium ? null : new(Icon, "No Compendium data", "This save has nothing to edit here.");
 
     /// <summary>Whether an edit can make a recipe appear or disappear.</summary>
     private bool IsFiltered => HideUnknown || HideLearned;

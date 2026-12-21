@@ -3,9 +3,10 @@
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:ways="using:Wortoles.App.Pages.Ways"
              xmlns:ctl="using:Wortoles.App.Controls"
+             xmlns:common="using:Wortoles.App.Common"
              x:Class="Wortoles.App.Pages.Ways.WaysView" x:DataType="ways:WaysViewModel">
   <Grid Margin="16" MaxWidth="1400">
-    <ui:FAInfoBar IsOpen="True" IsClosable="False" VerticalAlignment="Top" Message="{Binding Message}" IsVisible="{Binding !HasWays}" />
+    <common:EmptyNoticeView DataContext="{Binding NoData}" />
     <ScrollViewer IsVisible="{Binding HasWays}" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" Container.Name="way" Container.Sizing="Width">
       <ScrollViewer.Styles>
         <Style Selector="ui|FASettingsExpander.knowledge">

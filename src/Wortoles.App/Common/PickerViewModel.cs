@@ -67,7 +67,7 @@ public abstract partial class PickerViewModel<T> : ObservableObject, IPickerView
     public virtual string? Description => null;
 
     /// <summary>What else to search for when nothing matches.</summary>
-    protected virtual string SearchHint => "Try another name";
+    protected virtual string SearchHint => "Try another name.";
 
     protected abstract void OnSearchChanged();
 

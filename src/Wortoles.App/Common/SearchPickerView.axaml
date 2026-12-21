@@ -18,7 +18,7 @@
     <TextBox Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
     <ListBox Grid.Row="1" VerticalAlignment="Top" Height="260" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
     <!-- Over the emptied list, which keeps its height and so the dialog's -->
-    <common:EmptySearchView Grid.Row="1" DataContext="{Binding Notice}" />
+    <common:EmptyNoticeView Grid.Row="1" DataContext="{Binding Notice}" />
     <!-- A fixed height, so that the dialog does not change size as the selection changes -->
     <ScrollViewer Grid.Row="2" Height="96" Padding="0,0,12,0">
       <Panel>
