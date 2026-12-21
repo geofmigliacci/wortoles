@@ -1,3 +1,4 @@
+using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 
@@ -9,8 +10,8 @@ public interface ISaveSession
     /// <summary>The installed game's saves folder; null when Wartales is not found.</summary>
     string? SavesFolder { get; }
 
-    /// <summary>The installed game's version, as its store gives it (Steam's build id); null when it cannot be read. The save does not store the game version, so this is the only one there is.</summary>
-    string? GameBuild { get; }
+    /// <summary>The installed game, its version and store; null when Wartales is not found. The save does not store the game version, so this is the only one there is.</summary>
+    InstalledGame? Game { get; }
 
     /// <summary>True while Wartales runs: it rewrites its save on exit, so nothing can be written then.</summary>
     bool IsGameRunning { get; }

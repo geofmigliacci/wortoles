@@ -5,6 +5,7 @@ using Avalonia.Platform.Storage;
 using FluentAvalonia.UI.Windowing;
 
 using Wortoles.App.Services;
+using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;
 
@@ -39,9 +40,9 @@ public partial class CrashWindow : FAAppWindow
             return;
         }
 
-        SaveLocator locator = new(new SettingsService());
-        string? gameBuild = locator.FindGameDir() is { } dir ? locator.BuildId(dir) : null;
-        await clipboard.SetTextAsync($"{AppInfo.Diagnostics(gameBuild)}\n\n{error}");
+        // By hand: after a crash there may be no DI container.
+        InstalledGameService installed = new(new SaveLocator(new SettingsService()), new GameVersionReader());
+        await clipboard.SetTextAsync($"{AppInfo.Diagnostics(installed.Find())}\n\n{error}");
         CopyLabel.Text = "Copied";
     }
 

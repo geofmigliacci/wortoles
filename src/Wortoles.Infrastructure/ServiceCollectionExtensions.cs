@@ -19,5 +19,7 @@ public static class ServiceCollectionExtensions
         .AddSingleton<ISaveStore, FileSaveStore>()
         .AddSingleton<ISaveBackup, FileSaveBackup>()
         .AddSingleton<ISaveService, SaveService>()
+        .AddSingleton<IGameVersionReader, GameVersionReader>()
+        .AddSingleton<IInstalledGameService, InstalledGameService>()
         .AddSingleton<IGameData, GameDataService>();
 }

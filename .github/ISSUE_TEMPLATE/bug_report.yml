@@ -6,14 +6,14 @@ body:
     id: version
     attributes:
       label: Wortoles version
-      description: The release you downloaded, for example v0.1.0. The launcher's **Copy versions** button copies it with the game build, to paste here.
+      description: The release you downloaded, for example v0.1.0. The launcher's **Copy versions** button copies it with the game version and store, to paste here.
     validations:
       required: true
   - type: input
     id: game
     attributes:
       label: Wartales version
-      description: The Steam build id shown at the bottom of the app (also `buildid` in `steamapps/appmanifest_1527950.acf`), or the game version.
+      description: The version and store shown at the bottom of the app, for example 1.0.49997 (Steam). The version is also in the game's main menu.
     validations:
       required: true
   - type: textarea

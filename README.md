@@ -61,7 +61,7 @@ Shortcuts: `Ctrl+1` to `Ctrl+4` for the pages, `Ctrl+F` to search, `Delete` to r
 1. Close Wartales. While it runs, a banner warns you and Save and Restore are off, because the game rewrites its save when it exits.
 2. Start Wortoles and pick a save from the list.
 
-   <img src="docs/screenshots/launcher.png" alt="The save list: each save with its troop, units, play time and backups, a Coop badge, and the game build at the bottom" width="640">
+   <img src="docs/screenshots/launcher.png" alt="The save list: each save with its troop, units, play time and backups, a Coop badge, and the game version at the bottom" width="640">
 
 3. Edit what you want on each page.
 4. Save. Wortoles first writes a backup to `<save folder>\backups`, and only writes what you changed.
@@ -74,7 +74,7 @@ Editing a save can break it. Keep your own copy of any save you care about, even
 ## Requirements
 
 - Windows x64.
-- Wartales installed. The app looks for it in Steam, GOG, Epic Games and the Xbox app, in that order, or in the folder you choose. It lists the saves in the `save` folder of the game, and reads item names and icons from the game files. It also shows the build of the installed game at the bottom, as the store records it. That is the installed build, not the one that wrote the save: a save does not record it.
+- Wartales installed. The app looks for it in Steam, GOG, Epic Games and the Xbox app, in that order, or in the folder you choose. It lists the saves in the `save` folder of the game, and reads item names and icons from the game files. It also shows the installed game at the bottom: its version, as in the game's main menu, then the store's own number for it, which differs from store to store. That is the installed version, not the one that wrote the save: a save does not record it.
 
 ## Troubleshooting
 
@@ -82,7 +82,7 @@ Editing a save can break it. Keep your own copy of any save you care about, even
 - **"Wartales is running" banner, or "Close Wartales before saving." / "Close Wartales before restoring.":** the game overwrites its save when it exits, so quit it completely (check the Task Manager); the banner goes away within a few seconds, then save or restore again.
 - **"No backup of this save yet":** Wortoles makes one each time you save, so there is nothing to restore before your first save.
 - **SmartScreen blocks the executable:** see [Download](#download). The file is unsigned, not malicious: compare its checksum with `SHA256SUMS.txt` if you want to be sure.
-- **A bug or a save that fails to open:** [open an issue](https://github.com/geofmigliacci/wortoles/issues/new/choose) with what you did and the versions: **Copy versions** on the save list puts the Wortoles version, the game build and your Windows and .NET versions on the clipboard (no save name or path).
+- **A bug or a save that fails to open:** [open an issue](https://github.com/geofmigliacci/wortoles/issues/new/choose) with what you did and the versions: **Copy versions** on the save list puts the Wortoles version, the game version, its store and your Windows and .NET versions on the clipboard (no save name or path).
 
 ## Build from source
 

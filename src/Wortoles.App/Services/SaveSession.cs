@@ -1,14 +1,15 @@
+using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;
 
 namespace Wortoles.App.Services;
 
-public sealed class SaveSession(ISaveService service, ISaveLocator locator, ISaveSummaryReader summaries, IGameProcessGuard guard, ISettingsService settings) : ISaveSession
+public sealed class SaveSession(ISaveService service, ISaveLocator locator, IInstalledGameService installed, ISaveSummaryReader summaries, IGameProcessGuard guard, ISettingsService settings) : ISaveSession
 {
     public string? SavesFolder => locator.FindGameDir() is { } dir ? SaveLocator.SavesDir(dir) : null;
 
-    public string? GameBuild => locator.FindGameDir() is { } dir ? locator.BuildId(dir) : null;
+    public InstalledGame? Game => installed.Find();
 
     public bool IsGameRunning => guard.IsGameRunning;
 

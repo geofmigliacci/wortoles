@@ -25,7 +25,7 @@ internal sealed partial class SteamStore(Func<string?> steamPath) : IGameStore
             libraries.AddRange(PathRegex().Matches(File.ReadAllText(vdf)).Select(m => m.Groups[1].Value.Replace(@"\\", @"\")));
         }
 
-        return libraries.Select(l => Path.Combine(l, "steamapps")).Select(apps => new GameInstall(Path.Combine(apps, "common", "Wartales"), BuildId(apps)));
+        return libraries.Select(l => Path.Combine(l, "steamapps")).Select(apps => new GameInstall(Path.Combine(apps, "common", "Wartales"), GameStore.Steam, BuildId(apps)));
     }
 
     private static string? BuildId(string apps)

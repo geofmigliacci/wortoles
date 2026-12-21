@@ -30,7 +30,7 @@ public sealed class SaveLocator : ISaveLocator
 
     public string? FindGameDir() => settings.Current.GameFolder is { } chosen && IsGameDir(chosen) ? chosen : Installs().FirstOrDefault()?.Folder;
 
-    public string? BuildId(string gameDir) => Installs().FirstOrDefault(i => SameFolder(i.Folder, gameDir))?.Version;
+    public GameInstall Install(string gameDir) => Installs().FirstOrDefault(i => SameFolder(i.Folder, gameDir)) ?? new(gameDir, GameStore.ChosenFolder, null);
 
     public IReadOnlyList<string> ListSaves(string gameDir)
     {

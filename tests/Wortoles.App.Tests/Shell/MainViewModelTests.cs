@@ -12,6 +12,7 @@ using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;
+using Wortoles.Infrastructure.Stores;
 using Wortoles.Infrastructure.Tests;
 
 namespace Wortoles.App.Tests.Shell;
@@ -316,23 +317,20 @@ public sealed class MainViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
-    public void About_NamesTheInstalledBuild_WhenItIsKnown_AndOnlyTheAppOtherwise()
+    public void About_NamesTheInstalledGame_AndOnlyTheAppOtherwise()
     {
         Use(Fixtures.ThreePlayers);
         Create().About.Should().Be($"Wortoles {AppInfo.Version}");
 
-        ISaveLocator locator = Substitute.For<ISaveLocator>();
-        locator.FindGameDir().Returns("game");
-        locator.BuildId("game").Returns("27230233");
-        locator.ListSaves("game").Returns([]);
-
-        Create(locator: locator).About.Should().Be($"Wartales build 27230233 · Wortoles {AppInfo.Version}");
+        Installed.Find().Returns(new InstalledGame("1.0.49997", GameStore.Steam, "27409922"));
+        Create().About.Should().Be($"Wartales 1.0.49997 · build 27409922 (Steam) · Wortoles {AppInfo.Version}");
     }
 
     [Fact]
     public async Task CopyDiagnostics_PutsOnlyVersionsOnTheClipboard()
     {
         Use(Fixtures.ThreePlayers);
+        Installed.Find().Returns(new InstalledGame("1.0.49997", GameStore.Steam, "27409922"));
         MainViewModel vm = Create();
         await vm.OpenAsync(SavePath);
         string? copied = null;
@@ -340,7 +338,7 @@ public sealed class MainViewModelTests : MainViewModelTestBase
 
         await vm.CopyDiagnosticsCommand.ExecuteAsync(null);
 
-        copied.Should().StartWith($"Wortoles {AppInfo.Version}").And.Contain("Wartales build not found");
+        copied.Should().StartWith($"Wortoles {AppInfo.Version}").And.Contain("Wartales 1.0.49997").And.Contain("Store: Steam");
         copied.Should().NotContain(vm.CurrentSummary!.GameName).And.NotContain(ScratchDir);
     }
 

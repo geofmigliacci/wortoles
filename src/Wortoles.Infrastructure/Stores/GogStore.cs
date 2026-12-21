@@ -9,7 +9,7 @@ internal sealed class GogStore(Func<string, string?> value) : IGameStore
     {
     }
 
-    public IEnumerable<GameInstall> Find() => value("path") is { } path ? [new GameInstall(path, value("buildId"))] : [];
+    public IEnumerable<GameInstall> Find() => value("path") is { } path ? [new GameInstall(path, GameStore.Gog, value("buildId"))] : [];
 
     private static string? RegistryValue(string name) =>
         OperatingSystem.IsWindows()

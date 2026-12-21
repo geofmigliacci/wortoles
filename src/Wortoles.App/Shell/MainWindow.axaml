@@ -117,7 +117,7 @@
         </DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsLoaded}" VerticalAlignment="Center">
           <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Party.FighterCount, StringFormat='{}{0} fighters'}" />
-          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding About}" ToolTip.Tip="The game's version is not in the save: this is the installed build" />
+          <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding About}" ToolTip.Tip="The game's version is not in the save: this is the installed one" />
         </StackPanel>
         <TextBlock Grid.Column="1" Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding About}" IsVisible="{Binding IsLauncher}" VerticalAlignment="Center" />
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="12" IsVisible="{Binding IsLoaded}" VerticalAlignment="Center">

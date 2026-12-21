@@ -191,7 +191,7 @@ public partial class MainViewModel : ObservableObject
             await icons.PreloadAsync(read.Doc.Catalog, read.Doc.Campaign.Units.Where(u => u.InParty).Select(FighterScene.Of));
             await Fill(read);
             Finish(path);
-            logger.LogInformation("Opened {File} (game build {Build})", Path.GetFileName(path), session.GameBuild);
+            logger.LogInformation("Opened {File} ({Game})", Path.GetFileName(path), session.Game is { } game ? AppInfo.GameLabel(game) : "game not found");
         }
         catch (Exception e)
         {
@@ -235,7 +235,7 @@ public partial class MainViewModel : ObservableObject
     private void Refresh()
     {
         Saves.Clear();
-        About = session.GameBuild is { } build ? $"Wartales build {build} · Wortoles {AppInfo.Version}" : $"Wortoles {AppInfo.Version}";
+        About = AppInfo.About(session.Game);
         CheckGame();
         IReadOnlyList<SaveSummary>? found = session.ListSaves();
         HasGame = found is not null;
@@ -429,7 +429,7 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     private async Task CopyDiagnosticsAsync()
     {
-        await dialogs.CopyTextAsync(AppInfo.Diagnostics(session.GameBuild));
+        await dialogs.CopyTextAsync(AppInfo.Diagnostics(session.Game));
         Notifications.Notify("Copied the versions to the clipboard.", FAInfoBarSeverity.Success);
     }
 

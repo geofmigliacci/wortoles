@@ -18,7 +18,7 @@ internal sealed class EpicStore(string manifests) : IGameStore
         {
             Item? item = JsonSerializer.Deserialize<Item>(File.ReadAllText(file));
             return item is { InstallLocation: { Length: > 0 } folder } && (item.MainGameCatalogItemId ?? item.CatalogItemId) == item.CatalogItemId
-                ? new(folder, item.AppVersionString)
+                ? new(folder, GameStore.Epic, item.AppVersionString)
                 : null;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)

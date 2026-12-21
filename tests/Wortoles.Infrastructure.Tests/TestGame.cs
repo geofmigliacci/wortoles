@@ -2,6 +2,7 @@ using Wortoles.Domain;
 using Wortoles.Domain.GameData;
 using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Stores;
 
 namespace Wortoles.Infrastructure.Tests;
 
@@ -48,7 +49,7 @@ internal static class TestGame
     {
         public string? FindGameDir() => dir;
 
-        public string? BuildId(string gameDir) => null;
+        public GameInstall Install(string gameDir) => new(gameDir, GameStore.ChosenFolder, null);
 
         public IReadOnlyList<string> ListSaves(string gameDir) => [];
     }

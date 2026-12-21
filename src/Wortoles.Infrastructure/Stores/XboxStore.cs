@@ -21,7 +21,7 @@ internal sealed class XboxStore(Func<IEnumerable<string>> drives) : IGameStore
         .Where(Directory.Exists)
         .SelectMany(Directory.GetDirectories)
         .Select(game => Path.Combine(game, "Content"))
-        .Select(content => new GameInstall(content, Version(content)));
+        .Select(content => new GameInstall(content, GameStore.Xbox, Version(content)));
 
     private static IEnumerable<string> GameFolders(string drive)
     {

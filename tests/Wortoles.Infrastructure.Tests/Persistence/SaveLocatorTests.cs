@@ -54,15 +54,16 @@ public sealed class SaveLocatorTests : IDisposable
     }
 
     [Fact]
-    public void BuildId_IsTheVersionOfTheStoreThatInstalledThatFolder()
+    public void Install_IsTheStoreAndVersionOfThatFolder_OrAChosenFolder()
     {
         string first = Game("first");
         string second = Game("second");
+        string other = Game("other");
         SaveLocator locator = Locator(null, Store(first), Store(second));
 
-        locator.BuildId(first).Should().Be("version of first");
-        locator.BuildId(second.ToUpperInvariant() + Path.DirectorySeparatorChar).Should().Be("version of second");
-        locator.BuildId(Game("other")).Should().BeNull();
+        locator.Install(first).Should().Be(new GameInstall(first, GameStore.Steam, "version of first"));
+        locator.Install(second.ToUpperInvariant() + Path.DirectorySeparatorChar).Version.Should().Be("version of second");
+        locator.Install(other).Should().Be(new GameInstall(other, GameStore.ChosenFolder, null));
     }
 
     private static SaveLocator Locator(string? chosen, params IReadOnlyList<IGameStore> stores)
@@ -72,7 +73,7 @@ public sealed class SaveLocatorTests : IDisposable
         return new(settings, stores);
     }
 
-    private static FakeStore Store(params string[] folders) => new(() => folders.Select(f => new GameInstall(f, "version of " + Path.GetFileName(f))));
+    private static FakeStore Store(params string[] folders) => new(() => folders.Select(f => new GameInstall(f, GameStore.Steam, "version of " + Path.GetFileName(f))));
 
     private string Game(string name)
     {

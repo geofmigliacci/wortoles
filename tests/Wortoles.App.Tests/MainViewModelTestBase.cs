@@ -12,6 +12,7 @@ using Wortoles.Domain.GameData;
 using Wortoles.Format.Container;
 using Wortoles.Format.Haxe;
 using Wortoles.Format.Hxbit;
+using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;
@@ -27,6 +28,7 @@ public abstract class MainViewModelTestBase : IDisposable
     protected MainViewModelTestBase()
     {
         Dialogs.ConfirmDiscardAsync().Returns(DiscardChoice.Discard);
+        Installed.Find().Returns((InstalledGame?)null);
         UserSettings current = new();
         Settings.Current.Returns(_ => current);
         Settings.When(s => s.Save(Arg.Any<UserSettings>())).Do(c => current = c.Arg<UserSettings>());
@@ -42,6 +44,9 @@ public abstract class MainViewModelTestBase : IDisposable
 
     /// <summary>Whether Wartales runs; a test can start it after <see cref="Create"/>.</summary>
     protected IGameProcessGuard Guard { get; } = Substitute.For<IGameProcessGuard>();
+
+    /// <summary>The installed game, for the versions shown; none by default.</summary>
+    protected IInstalledGameService Installed { get; } = Substitute.For<IInstalledGameService>();
 
     /// <summary>The user's settings, kept in memory only.</summary>
     protected ISettingsService Settings { get; } = Substitute.For<ISettingsService>();
@@ -67,7 +72,7 @@ public abstract class MainViewModelTestBase : IDisposable
         Guard.IsGameRunning.Returns(gameRunning);
         SaveSummaryReader summaries = new(new HaxeSerializer());
         return new(
-            new SaveSession(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), summaries, Guard, Settings),
+            new SaveSession(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), Installed, summaries, Guard, Settings),
             Icons,
             Dialogs,
             NullLogger<MainViewModel>.Instance,

@@ -25,8 +25,8 @@ public sealed class GameStoreTests : IDisposable
         string steam = Path.Combine(root, "steam");
 
         new SteamStore(() => steam).Find().Should().Equal(
-            new GameInstall(Path.Combine(steam, "steamapps", "common", "Wartales"), null),
-            new GameInstall(Path.Combine(second, "steamapps", "common", "Wartales"), "27230233"));
+            new GameInstall(Path.Combine(steam, "steamapps", "common", "Wartales"), GameStore.Steam, null),
+            new GameInstall(Path.Combine(second, "steamapps", "common", "Wartales"), GameStore.Steam, "27230233"));
         new SteamStore(() => null).Find().Should().BeEmpty();
     }
 
@@ -35,7 +35,7 @@ public sealed class GameStoreTests : IDisposable
     {
         Dictionary<string, string> key = new() { ["path"] = @"D:\GOG Games\Wartales", ["buildId"] = "60288291295685145" };
 
-        new GogStore(key.GetValueOrDefault).Find().Should().Equal(new GameInstall(@"D:\GOG Games\Wartales", "60288291295685145"));
+        new GogStore(key.GetValueOrDefault).Find().Should().Equal(new GameInstall(@"D:\GOG Games\Wartales", GameStore.Gog, "60288291295685145"));
         new GogStore(_ => null).Find().Should().BeEmpty();
     }
 
@@ -47,7 +47,7 @@ public sealed class GameStoreTests : IDisposable
         Write("manifests/c.item", "{ \"InstallLocation\": ");
         Write("manifests/d.item", "{}");
 
-        new EpicStore(Path.Combine(root, "manifests")).Find().Should().Equal(new GameInstall(@"D:\Epic\Wartales", "1.0.49836"));
+        new EpicStore(Path.Combine(root, "manifests")).Find().Should().Equal(new GameInstall(@"D:\Epic\Wartales", GameStore.Epic, "1.0.49836"));
         new EpicStore(Path.Combine(root, "nowhere")).Find().Should().BeEmpty();
     }
 
@@ -63,8 +63,8 @@ public sealed class GameStoreTests : IDisposable
 
         new XboxStore(() => [other, drive, root]).Find().Should().BeEquivalentTo(
         [
-            new GameInstall(Path.Combine(drive, "XboxGames", "Broken", "Content"), null),
-            new GameInstall(Path.Combine(drive, "XboxGames", "Wartales", "Content"), "1.0.4.0"),
+            new GameInstall(Path.Combine(drive, "XboxGames", "Broken", "Content"), GameStore.Xbox, null),
+            new GameInstall(Path.Combine(drive, "XboxGames", "Wartales", "Content"), GameStore.Xbox, "1.0.4.0"),
         ]);
     }
 

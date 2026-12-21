@@ -5,6 +5,7 @@ using Wortoles.Domain;
 using Wortoles.Domain.GameData;
 using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Stores;
 
 namespace Wortoles.Infrastructure.Tests.GameData;
 
@@ -213,7 +214,7 @@ public sealed class GameDataTests : IDisposable
     {
         public string? FindGameDir() => dir;
 
-        public string? BuildId(string gameDir) => null;
+        public GameInstall Install(string gameDir) => new(gameDir, GameStore.ChosenFolder, null);
 
         public IReadOnlyList<string> ListSaves(string gameDir) => [];
     }
