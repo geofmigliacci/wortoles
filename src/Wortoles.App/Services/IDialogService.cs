@@ -31,6 +31,9 @@ public interface IDialogService
     /// <summary>Asks for a save file; null when cancelled.</summary>
     Task<string?> BrowseSaveAsync();
 
+    /// <summary>Asks for a folder; null when cancelled.</summary>
+    Task<string?> PickFolderAsync(string title);
+
     /// <summary>Shows a folder in the system file explorer.</summary>
     Task OpenFolderAsync(string path);
 

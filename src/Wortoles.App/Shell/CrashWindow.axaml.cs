@@ -6,6 +6,7 @@ using FluentAvalonia.UI.Windowing;
 
 using Wortoles.App.Services;
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Settings;
 
 namespace Wortoles.App.Shell;
 
@@ -38,8 +39,8 @@ public partial class CrashWindow : FAAppWindow
             return;
         }
 
-        SaveLocator locator = new();
-        string? gameBuild = locator.FindGameDir() is { } dir ? SaveLocator.BuildId(dir) : null;
+        SaveLocator locator = new(new SettingsService());
+        string? gameBuild = locator.FindGameDir() is { } dir ? locator.BuildId(dir) : null;
         await clipboard.SetTextAsync($"{AppInfo.Diagnostics(gameBuild)}\n\n{error}");
         CopyLabel.Text = "Copied";
     }

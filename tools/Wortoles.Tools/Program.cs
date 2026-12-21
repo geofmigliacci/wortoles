@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using Wortoles.Infrastructure.Pak;
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Settings;
 using Wortoles.Tools;
 
 // From the repo root: dotnet run --project tools/Wortoles.Tools -- extract-game-data [output]
@@ -32,7 +33,7 @@ if (args.FirstOrDefault() != "extract-game-data")
     return 2;
 }
 
-string? gameDir = new SaveLocator().FindGameDir();
+string? gameDir = new SaveLocator(new SettingsService()).FindGameDir();
 if (gameDir is null)
 {
     Console.Error.WriteLine("Wartales is not installed here.");

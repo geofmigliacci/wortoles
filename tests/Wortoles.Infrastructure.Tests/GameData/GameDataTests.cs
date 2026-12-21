@@ -213,6 +213,8 @@ public sealed class GameDataTests : IDisposable
     {
         public string? FindGameDir() => dir;
 
+        public string? BuildId(string gameDir) => null;
+
         public IReadOnlyList<string> ListSaves(string gameDir) => [];
     }
 }

@@ -40,6 +40,9 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(RestoreBackupCommand)), NotifyPropertyChangedFor(nameof(ShowGameWarning))] private bool isGameRunning;
     [ObservableProperty] private string about = string.Empty;
 
+    /// <summary>False while the game is not found: no save can be read without its data, so Browse and the saves folder wait for it.</summary>
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(BrowseCommand), nameof(OpenSavesFolderCommand)), NotifyPropertyChangedFor(nameof(GameMissingTip))] private bool hasGame = true;
+
     /// <summary>Why the launcher lists no save; null when it lists some.</summary>
     [ObservableProperty] private EmptyNotice? launcherNotice;
 
@@ -116,6 +119,9 @@ public partial class MainViewModel : ObservableObject
     }
 
     public bool IsLauncher => !IsLoaded;
+
+    /// <summary>Why Browse and the saves folder are greyed; null while the game is found.</summary>
+    public string? GameMissingTip => HasGame ? null : "Needs Wartales: choose its folder first";
 
     /// <summary>Warns, in the editor, that Wartales runs and nothing can be saved.</summary>
     public bool ShowGameWarning => IsLoaded && IsGameRunning;
@@ -231,10 +237,14 @@ public partial class MainViewModel : ObservableObject
         Saves.Clear();
         About = session.GameBuild is { } build ? $"Wartales build {build} · Wortoles {AppInfo.Version}" : $"Wortoles {AppInfo.Version}";
         CheckGame();
-        if (session.ListSaves() is not { } found)
+        IReadOnlyList<SaveSummary>? found = session.ListSaves();
+        HasGame = found is not null;
+        if (found is null)
         {
-            LauncherNotice = new(FASymbol.Help, "Wartales not found", "The editor did not find the game on this computer. Browse to open a save anyway.", "Browse...", BrowseCommand);
-            Notifications.Report("Wartales install not found; use Browse.", FAInfoBarSeverity.Warning);
+            LauncherNotice = new(FASymbol.Help, "Wartales not found",
+                "The editor reads items, skills and pictures from the installed game, so it needs it to open a save. Steam, GOG, Epic and Xbox installs are found on their own; for any other, choose the game's folder.",
+                "Choose the Wartales folder...", ChooseGameFolderCommand);
+            Notifications.Report("Wartales install not found; choose its folder.", FAInfoBarSeverity.Warning);
             return;
         }
 
@@ -247,6 +257,34 @@ public partial class MainViewModel : ObservableObject
     }
 
     [RelayCommand]
+    private async Task ChooseGameFolderAsync()
+    {
+        if (await dialogs.PickFolderAsync("Choose the Wartales folder") is not { } dir)
+        {
+            return;
+        }
+
+        try
+        {
+            if (!session.UseGameFolder(dir))
+            {
+                Notifications.Notify("This is not a Wartales folder: pick the one that holds Wartales.exe and res.pak.", FAInfoBarSeverity.Warning);
+                return;
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            logger.LogError(e, "Could not write the settings");
+            Notifications.Notify("Could not keep the folder: " + e.Message, FAInfoBarSeverity.Error);
+            return;
+        }
+
+        logger.LogInformation("Game folder chosen by the user");
+        Refresh();
+        Notifications.Notify("Wartales found.", FAInfoBarSeverity.Success);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasGame))]
     private async Task BrowseAsync()
     {
         if (await dialogs.BrowseSaveAsync() is { } path)
@@ -255,7 +293,7 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(CanExecute = nameof(HasGame))]
     private async Task OpenSavesFolderAsync()
     {
         if (session.SavesFolder is not { } folder)

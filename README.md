@@ -74,11 +74,11 @@ Editing a save can break it. Keep your own copy of any save you care about, even
 ## Requirements
 
 - Windows x64.
-- Wartales installed through Steam. The app finds it through the Steam registry entry and `libraryfolders.vdf`, lists the saves in its `save` folder, and reads item names and icons from the game files. It also reads the Steam build id of the installed game (`appmanifest_1527950.acf`) and shows it at the bottom. That is the installed build, not the one that wrote the save: a save does not record it.
+- Wartales installed. The app looks for it in Steam, GOG, Epic Games and the Xbox app, in that order, or in the folder you choose. It lists the saves in the `save` folder of the game, and reads item names and icons from the game files. It also shows the build of the installed game at the bottom, as the store records it. That is the installed build, not the one that wrote the save: a save does not record it.
 
 ## Troubleshooting
 
-- **"Wartales install not found; use Browse.":** Wortoles looks for `Wartales.exe` in your Steam libraries. If the game is installed somewhere else, use **Browse** to pick a save file by hand.
+- **"Wartales install not found; choose its folder.":** no store on this computer has the game on record. Use **Choose the Wartales folder...** to pick the folder that holds `Wartales.exe` and `res.pak`; Wortoles remembers it.
 - **"Wartales is running" banner, or "Close Wartales before saving." / "Close Wartales before restoring.":** the game overwrites its save when it exits, so quit it completely (check the Task Manager); the banner goes away within a few seconds, then save or restore again.
 - **"No backup of this save yet":** Wortoles makes one each time you save, so there is nothing to restore before your first save.
 - **SmartScreen blocks the executable:** see [Download](#download). The file is unsigned, not malicious: compare its checksum with `SHA256SUMS.txt` if you want to be sure.

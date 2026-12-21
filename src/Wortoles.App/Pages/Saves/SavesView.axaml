@@ -13,8 +13,9 @@
     <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
       <ui:FACommandBar DockPanel.Dock="Right" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="False" OverflowButtonVisibility="Collapsed" IsEnabled="{Binding !IsBusy}">
         <ui:FACommandBar.PrimaryCommands>
-          <ui:FACommandBarButton IconSource="OpenFolder" Label="Saves folder" Command="{Binding OpenSavesFolderCommand}" />
-          <ui:FACommandBarButton IconSource="OpenFile" Label="Browse..." Command="{Binding BrowseCommand}" />
+          <!-- Both need the game, which reads the save: greyed until it is found, the notice below says how -->
+          <ui:FACommandBarButton IconSource="OpenFolder" Label="Saves folder" Command="{Binding OpenSavesFolderCommand}" ToolTip.Tip="{Binding GameMissingTip}" ToolTip.ShowOnDisabled="True" />
+          <ui:FACommandBarButton IconSource="OpenFile" Label="Browse..." Command="{Binding BrowseCommand}" ToolTip.Tip="{Binding GameMissingTip}" ToolTip.ShowOnDisabled="True" />
           <ui:FACommandBarButton IconSource="Refresh" Label="Refresh" Command="{Binding RefreshCommand}" />
           <ui:FACommandBarButton IconSource="Copy" Label="Copy versions" Command="{Binding CopyDiagnosticsCommand}" ToolTip.Tip="Copies the app and game versions, to paste in a bug report" />
         </ui:FACommandBar.PrimaryCommands>

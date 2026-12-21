@@ -11,6 +11,7 @@ using Wortoles.Format.Haxe;
 using Wortoles.Infrastructure.GameData;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Settings;
 using Wortoles.Infrastructure.Tests;
 
 namespace Wortoles.App.Tests.Shell;
@@ -315,16 +316,15 @@ public sealed class MainViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
-    public void About_NamesTheInstalledBuild_WhenTheManifestIsThere_AndOnlyTheAppOtherwise()
+    public void About_NamesTheInstalledBuild_WhenItIsKnown_AndOnlyTheAppOtherwise()
     {
         Use(Fixtures.ThreePlayers);
         Create().About.Should().Be($"Wortoles {AppInfo.Version}");
 
-        string game = Directory.CreateDirectory(Path.Combine(ScratchDir, "steamapps", "common", "Wartales")).FullName;
-        File.WriteAllText(Path.Combine(ScratchDir, "steamapps", "appmanifest_1527950.acf"), "\"AppState\"\n{\n\t\"buildid\"\t\t\"27230233\"\n}");
         ISaveLocator locator = Substitute.For<ISaveLocator>();
-        locator.FindGameDir().Returns(game);
-        locator.ListSaves(game).Returns([]);
+        locator.FindGameDir().Returns("game");
+        locator.BuildId("game").Returns("27230233");
+        locator.ListSaves("game").Returns([]);
 
         Create(locator: locator).About.Should().Be($"Wartales build 27230233 · Wortoles {AppInfo.Version}");
     }
@@ -414,19 +414,25 @@ public sealed class MainViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
-    public void Launcher_SaysWhyItIsEmpty_AndOffersToBrowse()
+    public void Launcher_SaysWhyItIsEmpty_AndOffersAWayOut()
     {
         Use(Fixtures.ThreePlayers);
         ISaveLocator locator = Substitute.For<ISaveLocator>();
         locator.FindGameDir().Returns((string?)null);
         MainViewModel vm = Create(locator: locator);
         vm.LauncherNotice!.Title.Should().Be("Wartales not found");
-        vm.LauncherNotice.Command.Should().BeSameAs(vm.BrowseCommand);
+        vm.LauncherNotice.Command.Should().BeSameAs(vm.ChooseGameFolderCommand, "no save can be read without the game, so Browse would fail");
+        vm.BrowseCommand.CanExecute(null).Should().BeFalse();
+        vm.OpenSavesFolderCommand.CanExecute(null).Should().BeFalse();
+        vm.GameMissingTip.Should().NotBeNull();
 
         locator.FindGameDir().Returns("game");
         locator.ListSaves("game").Returns([]);
         vm.RefreshCommand.Execute(null);
         vm.LauncherNotice!.Title.Should().Be("No saves found");
+        vm.LauncherNotice.Command.Should().BeSameAs(vm.BrowseCommand);
+        vm.BrowseCommand.CanExecute(null).Should().BeTrue();
+        vm.GameMissingTip.Should().BeNull();
 
         locator.ListSaves("game").Returns([SavePath]);
         vm.RefreshCommand.Execute(null);
@@ -457,6 +463,38 @@ public sealed class MainViewModelTests : MainViewModelTestBase
         Dialogs.BrowseSaveAsync().Returns(SavePath);
         await vm.BrowseCommand.ExecuteAsync(null);
         vm.IsLoaded.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ChooseGameFolder_ListsTheSavesOfTheChosenInstall_OrSaysWhatWentWrong()
+    {
+        Use(Fixtures.ThreePlayers);
+        string game = Directory.CreateDirectory(Path.Combine(ScratchDir, "game")).FullName;
+        File.WriteAllText(Path.Combine(game, "Wartales.exe"), string.Empty);
+        ISaveLocator locator = Substitute.For<ISaveLocator>();
+        locator.FindGameDir().Returns(_ => Settings.Current.GameFolder);
+        locator.ListSaves(game).Returns([SavePath]);
+        MainViewModel vm = Create(locator: locator);
+
+        Dialogs.PickFolderAsync(Arg.Any<string>()).Returns((string?)null);
+        await vm.ChooseGameFolderCommand.ExecuteAsync(null);
+        Dialogs.PickFolderAsync(Arg.Any<string>()).Returns(game);
+        await vm.ChooseGameFolderCommand.ExecuteAsync(null);
+        vm.Notifications.Toast.Should().Contain("not a Wartales folder", "there is no res.pak");
+        vm.HasGame.Should().BeFalse();
+        Settings.DidNotReceive().Save(Arg.Any<UserSettings>());
+
+        File.WriteAllText(Path.Combine(game, "res.pak"), string.Empty);
+        await vm.ChooseGameFolderCommand.ExecuteAsync(null);
+        Settings.Current.GameFolder.Should().Be(game);
+        vm.HasGame.Should().BeTrue();
+        vm.LauncherNotice.Should().BeNull();
+        vm.Saves.Should().ContainSingle().Which.Path.Should().Be(SavePath);
+        vm.BrowseCommand.CanExecute(null).Should().BeTrue();
+
+        Settings.When(s => s.Save(Arg.Any<UserSettings>())).Do(_ => throw new UnauthorizedAccessException("denied"));
+        await vm.ChooseGameFolderCommand.ExecuteAsync(null);
+        vm.Notifications.Toast.Should().Contain("Could not keep the folder");
     }
 
     [Fact]

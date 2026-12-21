@@ -30,7 +30,16 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
     private PakArchive? assets;
     private Task<GameCatalog?>? load;
 
-    public Task<GameCatalog?> LoadAsync() => load ??= Task.Run(Load);
+    /// <summary>Read once; a load that found no game is tried again, since the user can choose the game's folder meanwhile.</summary>
+    public Task<GameCatalog?> LoadAsync()
+    {
+        if (load is { IsCompletedSuccessfully: true, Result: null })
+        {
+            load = null;
+        }
+
+        return load ??= Task.Run(Load);
+    }
 
     public byte[]? ReadAtlas(string file)
     {

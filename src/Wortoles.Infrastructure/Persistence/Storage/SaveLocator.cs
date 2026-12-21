@@ -1,55 +1,36 @@
-using System.Text.RegularExpressions;
+using System.Security;
 
-using Microsoft.Win32;
+using Wortoles.Infrastructure.Settings;
+using Wortoles.Infrastructure.Stores;
 
 namespace Wortoles.Infrastructure.Persistence.Storage;
 
-public sealed partial class SaveLocator : ISaveLocator
+public sealed class SaveLocator : ISaveLocator
 {
-    private readonly Func<string?> steamPath;
+    private readonly ISettingsService settings;
+    private readonly IReadOnlyList<IGameStore> stores;
 
-    public SaveLocator() : this(RegistrySteamPath)
+    public SaveLocator(ISettingsService settings) : this(settings, new SteamStore(), new GogStore(), new EpicStore(), new XboxStore())
     {
     }
 
-    /// <summary>Looks for the game under the given Steam folder instead of the one in the registry.</summary>
-    internal SaveLocator(Func<string?> steamPath) => this.steamPath = steamPath;
+    /// <summary>Asks the given stores, in that order, instead of all those that sell the game.</summary>
+    internal SaveLocator(ISettingsService settings, params IReadOnlyList<IGameStore> stores)
+    {
+        this.settings = settings;
+        this.stores = stores;
+    }
+
+    /// <summary>True when <paramref name="dir"/> holds an install the editor can read: the game and its data.</summary>
+    public static bool IsGameDir(string dir) =>
+        File.Exists(Path.Combine(dir, "Wartales.exe")) && File.Exists(Path.Combine(dir, "res.pak"));
 
     /// <summary>Where the game installed in <paramref name="gameDir"/> keeps its saves.</summary>
     public static string SavesDir(string gameDir) => Path.Combine(gameDir, "save");
 
-    /// <summary>The Steam build id of the game installed in <paramref name="gameDir"/> (<c>buildid</c> in its <c>appmanifest</c>, two folders up); null when it cannot be read.</summary>
-    public static string? BuildId(string gameDir)
-    {
-        string manifest = Path.GetFullPath(Path.Combine(gameDir, "..", "..", "appmanifest_1527950.acf"));
-        try
-        {
-            return File.Exists(manifest) && BuildIdRegex().Match(File.ReadAllText(manifest)) is { Success: true } m ? m.Groups[1].Value : null;
-        }
-        catch (IOException)
-        {
-            return null;
-        }
-    }
+    public string? FindGameDir() => settings.Current.GameFolder is { } chosen && IsGameDir(chosen) ? chosen : Installs().FirstOrDefault()?.Folder;
 
-    public string? FindGameDir()
-    {
-        string? steam = steamPath();
-        if (steam is null)
-        {
-            return null;
-        }
-
-        List<string> libs = new List<string> { steam };
-        string vdf = Path.Combine(steam, "steamapps", "libraryfolders.vdf");
-        if (File.Exists(vdf))
-        {
-            libs.AddRange(PathRegex().Matches(File.ReadAllText(vdf)).Select(m => m.Groups[1].Value.Replace(@"\\", @"\")));
-        }
-
-        return libs.Select(l => Path.Combine(l, "steamapps", "common", "Wartales"))
-            .FirstOrDefault(d => File.Exists(Path.Combine(d, "Wartales.exe")));
-    }
+    public string? BuildId(string gameDir) => Installs().FirstOrDefault(i => SameFolder(i.Folder, gameDir))?.Version;
 
     public IReadOnlyList<string> ListSaves(string gameDir)
     {
@@ -59,14 +40,21 @@ public sealed partial class SaveLocator : ISaveLocator
             : [];
     }
 
-    private static string? RegistrySteamPath() =>
-        OperatingSystem.IsWindows()
-            ? (Registry.GetValue(@"HKEY_CURRENT_USER\Software\Valve\Steam", "SteamPath", null) as string)?.Replace('/', '\\')
-            : null;
+    private static bool SameFolder(string a, string b) =>
+        Path.TrimEndingDirectorySeparator(Path.GetFullPath(a)).Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(b)), StringComparison.OrdinalIgnoreCase);
 
-    [GeneratedRegex("\"path\"\\s+\"([^\"]+)\"")]
-    private static partial Regex PathRegex();
+    /// <summary>A store whose records cannot be read counts as one without the game, so the next one is still asked.</summary>
+    private static List<GameInstall> Installs(IGameStore store)
+    {
+        try
+        {
+            return [.. store.Find().Where(i => IsGameDir(i.Folder))];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or SecurityException)
+        {
+            return [];
+        }
+    }
 
-    [GeneratedRegex("\"buildid\"\\s+\"(\\d+)\"")]
-    private static partial Regex BuildIdRegex();
+    private IEnumerable<GameInstall> Installs() => stores.SelectMany(Installs);
 }

@@ -9,11 +9,14 @@ public interface ISaveSession
     /// <summary>The installed game's saves folder; null when Wartales is not found.</summary>
     string? SavesFolder { get; }
 
-    /// <summary>The installed game's Steam build id; null when it cannot be read. The save does not store the game version, so this is the only one there is.</summary>
+    /// <summary>The installed game's version, as its store gives it (Steam's build id); null when it cannot be read. The save does not store the game version, so this is the only one there is.</summary>
     string? GameBuild { get; }
 
     /// <summary>True while Wartales runs: it rewrites its save on exit, so nothing can be written then.</summary>
     bool IsGameRunning { get; }
+
+    /// <summary>Uses <paramref name="dir"/> as the game's folder, also in later runs; false when it holds no Wartales install.</summary>
+    bool UseGameFolder(string dir);
 
     /// <summary>The readable saves of the installed game, newest first; null when Wartales is not found.</summary>
     IReadOnlyList<SaveSummary>? ListSaves();

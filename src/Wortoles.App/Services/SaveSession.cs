@@ -1,15 +1,27 @@
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Settings;
 
 namespace Wortoles.App.Services;
 
-public sealed class SaveSession(ISaveService service, ISaveLocator locator, ISaveSummaryReader summaries, IGameProcessGuard guard) : ISaveSession
+public sealed class SaveSession(ISaveService service, ISaveLocator locator, ISaveSummaryReader summaries, IGameProcessGuard guard, ISettingsService settings) : ISaveSession
 {
     public string? SavesFolder => locator.FindGameDir() is { } dir ? SaveLocator.SavesDir(dir) : null;
 
-    public string? GameBuild => locator.FindGameDir() is { } dir ? SaveLocator.BuildId(dir) : null;
+    public string? GameBuild => locator.FindGameDir() is { } dir ? locator.BuildId(dir) : null;
 
     public bool IsGameRunning => guard.IsGameRunning;
+
+    public bool UseGameFolder(string dir)
+    {
+        if (!SaveLocator.IsGameDir(dir))
+        {
+            return false;
+        }
+
+        settings.Save(settings.Current with { GameFolder = dir });
+        return true;
+    }
 
     public IReadOnlyList<SaveSummary>? ListSaves() => locator.FindGameDir() is { } dir
         ? [.. locator.ListSaves(dir).Select(summaries.Read).OfType<SaveSummary>().OrderByDescending(x => x.SavedAt)]

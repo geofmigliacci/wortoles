@@ -1,4 +1,6 @@
 using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Settings;
+using Wortoles.Infrastructure.Stores;
 
 namespace Wortoles.Infrastructure.Tests.Persistence;
 
@@ -22,63 +24,67 @@ public sealed class SaveLocatorTests : IDisposable
             File.WriteAllText(Path.Combine(saves, file), string.Empty);
         }
 
-        new SaveLocator().ListSaves(game).Select(Path.GetFileName).Should().Equal("a.dat", "b.dat");
-        new SaveLocator().ListSaves(Path.Combine(root, "nowhere")).Should().BeEmpty();
+        Locator(null).ListSaves(game).Select(Path.GetFileName).Should().Equal("a.dat", "b.dat");
+        Locator(null).ListSaves(Path.Combine(root, "nowhere")).Should().BeEmpty();
     }
 
     [Fact]
-    public void FindGameDir_LooksInTheSteamFolder_ThenInTheOtherLibraries()
+    public void FindGameDir_IsTheFirstInstallThatHoldsTheGame_AndSkipsAStoreThatFails()
     {
-        string steam = Library("steam", withGame: false);
-        string second = Library("second", withGame: true);
-        File.WriteAllText(
-            Path.Combine(steam, "steamapps", "libraryfolders.vdf"),
-            $"\"libraryfolders\"\n{{\n\t\"0\"\n\t{{\n\t\t\"path\"\t\t\"{second.Replace("\\", "\\\\")}\"\n\t}}\n}}");
+        FakeStore failing = new(() => throw new UnauthorizedAccessException());
+        string first = Game("first");
+        string noData = Game("no data");
+        File.Delete(Path.Combine(noData, "res.pak"));
 
-        new SaveLocator(() => steam).FindGameDir().Should().Be(Path.Combine(second, "steamapps", "common", "Wartales"));
-
-        string here = Library("here", withGame: true);
-        new SaveLocator(() => here).FindGameDir().Should().Be(Path.Combine(here, "steamapps", "common", "Wartales"));
+        Locator(null, failing, Store(Path.Combine(root, "uninstalled"), noData), Store(first), Store(Game("second"))).FindGameDir().Should().Be(first);
+        Locator(null, failing, Store(noData), Store()).FindGameDir().Should().BeNull();
     }
 
     [Fact]
-    public void FindGameDir_IsNull_WithoutSteamOrWithoutTheGame()
+    public void FindGameDir_PrefersTheChosenFolder_WhileItHoldsTheGame()
     {
-        new SaveLocator(() => null).FindGameDir().Should().BeNull();
-        new SaveLocator(() => Library("empty", withGame: false)).FindGameDir().Should().BeNull();
+        string installed = Game("installed");
+        string chosen = Game("chosen");
+        SaveLocator locator = Locator(chosen, Store(installed));
+        locator.FindGameDir().Should().Be(chosen);
+        Locator(chosen).FindGameDir().Should().Be(chosen, "it needs no store");
+
+        File.Delete(Path.Combine(chosen, "res.pak"));
+        locator.FindGameDir().Should().Be(installed);
     }
 
     [Fact]
-    public void BuildId_IsReadFromTheAppManifest_NextToTheCommonFolder()
+    public void BuildId_IsTheVersionOfTheStoreThatInstalledThatFolder()
     {
-        string lib = Library("build", withGame: true);
-        string game = Path.Combine(lib, "steamapps", "common", "Wartales");
-        File.WriteAllText(Path.Combine(lib, "steamapps", "appmanifest_1527950.acf"), "\"AppState\"\n{\n\t\"appid\"\t\t\"1527950\"\n\t\"buildid\"\t\t\"27230233\"\n}");
+        string first = Game("first");
+        string second = Game("second");
+        SaveLocator locator = Locator(null, Store(first), Store(second));
 
-        SaveLocator.BuildId(game).Should().Be("27230233");
+        locator.BuildId(first).Should().Be("version of first");
+        locator.BuildId(second.ToUpperInvariant() + Path.DirectorySeparatorChar).Should().Be("version of second");
+        locator.BuildId(Game("other")).Should().BeNull();
     }
 
-    [Fact]
-    public void BuildId_IsNull_WithoutAManifestOrABuildId()
+    private static SaveLocator Locator(string? chosen, params IReadOnlyList<IGameStore> stores)
     {
-        string lib = Library("nobuild", withGame: true);
-        string game = Path.Combine(lib, "steamapps", "common", "Wartales");
-        SaveLocator.BuildId(game).Should().BeNull();
-
-        File.WriteAllText(Path.Combine(lib, "steamapps", "appmanifest_1527950.acf"), "\"AppState\"\n{\n}");
-        SaveLocator.BuildId(game).Should().BeNull();
+        ISettingsService settings = Substitute.For<ISettingsService>();
+        settings.Current.Returns(new UserSettings { GameFolder = chosen });
+        return new(settings, stores);
     }
 
-    private string Library(string name, bool withGame)
-    {
-        string lib = Path.Combine(root, name);
-        string game = Path.Combine(lib, "steamapps", "common", "Wartales");
-        Directory.CreateDirectory(game);
-        if (withGame)
-        {
-            File.WriteAllText(Path.Combine(game, "Wartales.exe"), string.Empty);
-        }
+    private static FakeStore Store(params string[] folders) => new(() => folders.Select(f => new GameInstall(f, "version of " + Path.GetFileName(f))));
 
-        return lib;
+    private string Game(string name)
+    {
+        string game = Directory.CreateDirectory(Path.Combine(root, name)).FullName;
+        File.WriteAllText(Path.Combine(game, "Wartales.exe"), string.Empty);
+        File.WriteAllText(Path.Combine(game, "res.pak"), string.Empty);
+        return game;
+    }
+
+    /// <summary>By hand: NSubstitute cannot see an internal interface.</summary>
+    private sealed class FakeStore(Func<IEnumerable<GameInstall>> find) : IGameStore
+    {
+        public IEnumerable<GameInstall> Find() => find();
     }
 }
