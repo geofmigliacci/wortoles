@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Source of docs/screenshots/nexus-header.png, the Nexus Mods page header (1300x372, drawn at 2x). It uses the screenshots, so make it again after retaking them.
+     From the repo root, in PowerShell:
+     & "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --headless --allow-file-access-from-files --hide-scrollbars --force-device-scale-factor=2 --window-size=1300,372 "--screenshot=$PWD\docs\screenshots\nexus-header.png" "$PWD\docs\nexus-header.html" -->
+<meta charset="utf-8">
+<title>Wortoles: Nexus Mods header</title>
+<style>
+  * { margin: 0; box-sizing: border-box }
+  body { width: 1300px; height: 372px; overflow: hidden; position: relative; font-family: "Segoe UI", sans-serif; color: #fff;
+         background: radial-gradient(circle at 20% 45%, #3f3523 0, #25201a 42%, #161412 100%) }
+  /* Kept at the top, clear of what the mod page shows over the bottom of the header */
+  .name { position: absolute; left: 56px; top: 0; height: 100%; width: 520px; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 52px }
+  .row { display: flex; align-items: center; gap: 22px }
+  .row img { width: 128px }
+  h1 { font-size: 76px; font-weight: 700; letter-spacing: -1px; line-height: 1 }
+  .tagline { font-size: 27px; font-weight: 600; color: #f2c35a; margin-top: 8px }
+  .shot { position: absolute; border-radius: 9px; transform: rotate(-4deg); box-shadow: 0 18px 50px #000b, 0 0 0 1px #ffffff24 }
+</style>
+<img class="shot" style="width:680px; left:760px; top:-62px" src="screenshots/party-cavalier.png" alt="">
+<img class="shot" style="width:580px; left:640px; top:118px" src="screenshots/inventory-reinforcements.png" alt="">
+<div class="name">
+  <div class="row"><img src="../src/Wortoles.App/Assets/wortoles.svg" alt=""><div><h1>Wortoles</h1><p class="tagline">Save editor for Wartales</p></div></div>
+</div>

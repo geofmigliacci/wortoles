@@ -4,7 +4,7 @@
 
 <h1 align="center">Wortoles</h1>
 
-<p align="center">A save editor for <a href="https://store.steampowered.com/app/1527950/Wartales/">Wartales</a>: edit your party, chest, Ways and Compendium.</p>
+<p align="center">A Windows save editor for <a href="https://store.steampowered.com/app/1527950/Wartales/">Wartales</a>: edit your party, chest, Ways and Compendium, with the game's own names, pictures and rules.</p>
 
 <p align="center">
   <a href="https://github.com/geofmigliacci/wortoles/actions/workflows/ci.yml"><img src="https://github.com/geofmigliacci/wortoles/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -18,86 +18,141 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/party.png" alt="The Party page: a fighter's level, XP, attributes, base wage with what the game pays, and traits" width="720">
+  <img src="docs/screenshots/inventory.png" alt="The Inventory page: the chest as in the game, with stars, oils and reinforcements on the tiles, the wallet, and the card of the selected bow" width="820">
 </p>
+
+- **Looks like the game.** Item cards, stats, skills and pictures are read from your own install.
+- **Careful with your saves.** A backup before every save, a restore dialog, and only what you changed is written.
+- **One file.** No installer, no account, nothing to set up.
 
 Wortoles is an unofficial fan project. It is not affiliated with or endorsed by Shiro Games.
 
 ## Download
 
-**[Get the latest release](https://github.com/geofmigliacci/wortoles/releases/latest)**, then:
+**[Get the latest release](https://github.com/geofmigliacci/wortoles/releases/latest)**, unzip `Wortoles-vX.Y.Z-win-x64.zip` anywhere and start `Wortoles.exe`.
 
-1. Download `Wortoles-vX.Y.Z-win-x64.zip` and check it against `SHA256SUMS.txt` (`certutil -hashfile <zip> SHA256`).
-2. Unzip it anywhere and start `Wortoles.exe`. There is no installer and nothing to install: it is one self-contained executable.
+The executable is not signed, so Windows SmartScreen warns the first time: choose **More info**, then **Run anyway**. To check the download first:
 
-The executable is not signed, so Windows SmartScreen warns the first time. Choose **More info**, then **Run anyway**.
-
-Each release since v0.1.1 links its VirusTotal report in its notes. To check that the zip was built from this repository, use the [GitHub CLI](https://cli.github.com): `gh attestation verify <zip> -R geofmigliacci/wortoles`.
-
-## What you can edit
-
-| Page | What it does |
-| --- | --- |
-| **Party** | Each fighter's level, XP, attributes, traits, skills and specialization. Their base wage, with the wage the game pays at their level. Their profession and its level. Lycanthropy, as a wolf or a bear, with its injection and mutations. The cavalier's skills, with the objective that unlocks each one. |
-| **Inventory** | The chest of each player in coop: add, delete and move items, change counts, stars and levels, find an item by name. A weapon or an armour shows its stats as in the game, the level it requires, its weight, base price and skill. Oils on weapons (up to 2) and reinforcements on armours (up to 3), shown as small icons on the tiles. The wallet: gold, influence, happiness, valour, Knowledge and Discovery, when the save has it. |
-| **Ways** | Levels, XP, challenges and completion of each Way, and its Knowledge, with how much of it is learned. |
-| **Compendium** | Unlock and learn recipes: search, hide the unknown or the learned, see your progress per tab, learn, unlock or reset a whole tab at once, reveal the hidden tabs. |
-
-<table>
-  <tr>
-    <td><img src="docs/screenshots/inventory.png" alt="The Inventory page: the chest grid with oil and reinforcement icons on the tiles, and an armour with two reinforcements"></td>
-    <td><img src="docs/screenshots/ways.png" alt="The Ways page: the four Ways with their levels, challenges and Knowledge, with the number learned"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/compendium.png" alt="The Compendium page: recipe tabs with their progress, a search box, and Learn all, Unlock all and Reset tab"></td>
-    <td><img src="docs/screenshots/restore.png" alt="The Restore dialog: the open save, then each backup with what the game saved in it and how it differs"></td>
-  </tr>
-</table>
-
-Shortcuts: `Ctrl+1` to `Ctrl+4` for the pages, `Ctrl+F` to search, `Delete` to remove the selected item, `Ctrl+S` to save.
-
-## How to use it
-
-1. Close Wartales. While it runs, a banner warns you and Save and Restore are off, because the game rewrites its save when it exits.
-2. Start Wortoles and pick a save from the list.
-
-   <img src="docs/screenshots/launcher.png" alt="The save list: each save with its troop, units, play time and backups, a Coop badge, and the game version at the bottom" width="640">
-
-3. Edit what you want on each page.
-4. Save. Wortoles first writes a backup to `<save folder>\backups`, and only writes what you changed.
-5. Changed your mind? **Restore** (next to Save) lists the backups, each with what the game had saved in it and how it differs from the open save. Pick one and it replaces the open save. The file it replaces is backed up first, so a restore can be undone too.
-
-## Your saves
-
-Editing a save can break it. Keep your own copy of any save you care about, even though Wortoles makes a backup before every save.
+- compare its checksum with `SHA256SUMS.txt`: `certutil -hashfile <zip> SHA256`;
+- read its VirusTotal report, linked in the notes of each release since v0.1.1;
+- check that it was built from this repository, with the [GitHub CLI](https://cli.github.com): `gh attestation verify <zip> -R geofmigliacci/wortoles`.
 
 ## Requirements
 
 - Windows x64.
-- Wartales installed. The app looks for it in Steam, GOG, Epic Games and the Xbox app, in that order, or in the folder you choose. It lists the saves in the `save` folder of the game, and reads item names and icons from the game files. It also shows the installed game at the bottom: its version, as in the game's main menu, then the store's own number for it, which differs from store to store. That is the installed version, not the one that wrote the save: a save does not record it.
+- Wartales installed: Wortoles reads items, skills and pictures from the game files, and cannot open a save without them.
+
+| Store | Status |
+| --- | --- |
+| Steam | Tested |
+| GOG, Epic Games | The install is looked for, but this is untested |
+| Xbox app, Game Pass | The install is looked for, untested; **Game Pass saves are not supported** |
+| Any other install | Pick its folder with **Choose the Wartales folder...** |
+
+Only `.dat` saves are supported. The list shows those in the `save` folder of the game; **Browse...** opens one kept elsewhere.
+
+## Your saves
+
+> [!WARNING]
+> Editing a save can break it. Keep your own copy of any save you care about, even though Wortoles makes backups.
+
+- **Close Wartales first.** The game rewrites its save when it exits, so Save and Restore are off while it runs.
+- **Every save is backed up** to `<save folder>\backups` before it is written. Wortoles never deletes these backups.
+- **Restore** (next to Save) lists the backups, with what each holds and how it differs from the open save. The file it replaces is backed up too, so a restore can be undone.
+
+## What you can edit
+
+### Party
+
+Add or remove fighters and animals. Edit level, XP, attributes, base wage, traits, professions, skills and specialization, the cavalier's skills, and lycanthropy (wolf or bear) with its injection and mutations.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/party.png" alt="The Party page: a fighter's level, XP, wage, attributes and traits"><br><sub>Level, attributes, wage and traits</sub></td>
+    <td width="50%"><img src="docs/screenshots/party-skills.png" alt="The Skills tab: the skills to pick at each level, and the specialization"><br><sub>Skills and specialization</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/party-cavalier.png" alt="The Cavalier tab: rows of skills with the objective that unlocks each"><br><sub>Cavalier skills and their objectives</sub></td>
+    <td width="50%"><img src="docs/screenshots/party-lycanthropy.png" alt="The Lycanthropy tab: the form, the injection and the mutations"><br><sub>Lycanthropy</sub></td>
+  </tr>
+</table>
+
+### Inventory
+
+Edit the chest of each player in coop: add, move and remove items, change counts, stars and levels. Put oils on weapons (up to 2) and reinforcements on armour (up to 3), with their effects shown before you pick. The wallet holds gold, influence, happiness, valour, and Knowledge and Discovery when the save has them.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/add-item.png" alt="The Add item dialog: a searchable list, and the card of the selected bow with its stats and skills"><br><sub>Add an item, with its stats at the chosen stars and level</sub></td>
+    <td width="50%"><img src="docs/screenshots/inventory-reinforcements.png" alt="An armour with its stats and two reinforcements"><br><sub>An armour and its reinforcements</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/add-oil.png" alt="The Add oil dialog: each oil with its effect"><br><sub>Oils and what they do</sub></td>
+    <td width="50%"><img src="docs/screenshots/add-reinforcement.png" alt="The Add reinforcement dialog: each reinforcement with its bonuses"><br><sub>Reinforcements and their bonuses</sub></td>
+  </tr>
+</table>
+
+### Ways and Compendium
+
+Edit the level, XP, challenges and Knowledge of each Way. Unlock and learn recipes one by one or a whole tab at once, hide the unknown or the learned, and reveal the hidden tabs.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/ways.png" alt="The Ways page: the four Ways, with challenges and Knowledge"><br><sub>Ways</sub></td>
+    <td width="50%"><img src="docs/screenshots/compendium.png" alt="The Compendium page: recipe tabs with their progress"><br><sub>Compendium</sub></td>
+  </tr>
+</table>
+
+<details>
+<summary><b>More screenshots</b>: saves, restore, warnings and other dialogs</summary>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/launcher.png" alt="The save list: troop, place, units, play time and backups of each save"><br><sub>The save list, with the versions at the bottom</sub></td>
+    <td width="50%"><img src="docs/screenshots/restore.png" alt="The Restore dialog: each backup with how it differs from the open save"><br><sub>Restore a backup</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/game-running.png" alt="The warning shown while Wartales runs, with Save and Restore off"><br><sub>Save is off while Wartales runs</sub></td>
+    <td width="50%"><img src="docs/screenshots/choose-folder.png" alt="The notice shown when Wartales is not found, with a button to choose its folder"><br><sub>Wartales not found: choose its folder</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/add-fighter.png" alt="The Add fighter dialog: classes and animals, with a name and a sex"><br><sub>Add a fighter or an animal</sub></td>
+    <td width="50%"><img src="docs/screenshots/inventory-oils.png" alt="A bow with its stats, its skill and an oil"><br><sub>A weapon, its skill and its oil</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/search-empty.png" alt="The Add item dialog when the search matches nothing"><br><sub>A search without result</sub></td>
+  </tr>
+</table>
+
+</details>
+
+## How to use it
+
+1. Close Wartales, start Wortoles and pick a save.
+2. Edit what you want on each page.
+3. Save, then load the save in the game.
+
+Shortcuts: `Ctrl+1` to `Ctrl+4` for the pages, `Ctrl+F` to search, `Delete` to remove the selected item, `Ctrl+S` to save.
 
 ## Troubleshooting
 
-- **"Wartales install not found; choose its folder.":** no store on this computer has the game on record. Use **Choose the Wartales folder...** to pick the folder that holds `Wartales.exe` and `res.pak`; Wortoles remembers it.
-- **"Wartales is running" banner, or "Close Wartales before saving." / "Close Wartales before restoring.":** the game overwrites its save when it exits, so quit it completely (check the Task Manager); the banner goes away within a few seconds, then save or restore again.
-- **"No backup of this save yet":** Wortoles makes one each time you save, so there is nothing to restore before your first save.
-- **SmartScreen blocks the executable:** see [Download](#download). The file is unsigned, not malicious: compare its checksum with `SHA256SUMS.txt` if you want to be sure.
-- **A bug or a save that fails to open:** [open an issue](https://github.com/geofmigliacci/wortoles/issues/new/choose) with what you did and the versions: **Copy versions** on the save list puts the Wortoles version, the game version, its store and your Windows and .NET versions on the clipboard (no save name or path).
+- **"Wartales not found":** choose the folder that holds `Wartales.exe` and `res.pak`; Wortoles remembers it.
+- **"Wartales is running", but you closed it:** wait a few seconds, then look for it in the Task Manager.
+- **A bug, or a save that does not open:** [open an issue](https://github.com/geofmigliacci/wortoles/issues/new/choose) with what you did. **Copy versions**, on the save list, copies the versions to paste in it (no save name or path).
 
 ## Build from source
 
-You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) (version pinned in `global.json`).
+You need the [.NET 11 SDK](https://dotnet.microsoft.com/download) (version pinned in `global.json`). The tests run without the game installed.
 
 ```sh
 dotnet run --project src/Wortoles.App
+dotnet build -c Release
 dotnet test -c Release
 ```
 
-The tests run without the game installed; see [tests/Fixtures/README.md](tests/Fixtures/README.md). The solution is four projects, `Format`, `Domain`, `Infrastructure` and `App`, with dependencies pointing one way: see [CONTRIBUTING.md](.github/CONTRIBUTING.md).
-
 ## Contributing
 
-Bug reports and pull requests are welcome: see [CONTRIBUTING.md](.github/CONTRIBUTING.md) and the [code of conduct](.github/CODE_OF_CONDUCT.md). To report a security problem, see [SECURITY.md](.github/SECURITY.md). The version history is in [CHANGELOG.md](CHANGELOG.md).
+Bug reports and pull requests are welcome: see [CONTRIBUTING.md](.github/CONTRIBUTING.md), which also explains how the code is laid out, and the [code of conduct](.github/CODE_OF_CONDUCT.md). Report a security problem as [SECURITY.md](.github/SECURITY.md) says. The version history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Licence
 
