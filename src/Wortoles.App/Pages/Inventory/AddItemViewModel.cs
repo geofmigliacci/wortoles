@@ -46,6 +46,8 @@ public partial class AddItemViewModel : PickerViewModel<AddCandidate>
     /// <summary>The card of the selected item with the stars and level it will be added with.</summary>
     public ItemDetails? Details => Selected is { Item: { } item } ? new(item.Name, item, item.IsGear, item.IsGear ? Quality : 0, Level, icons) : null;
 
+    protected override string SearchHint => IsAttachment ? "Try another name, or an effect like \"dexterity\"" : base.SearchHint;
+
     protected override void OnSearchChanged() => Refilter();
 
     protected override void OnSelectedChanged()

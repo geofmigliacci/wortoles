@@ -4,7 +4,7 @@
              xmlns:common="using:Wortoles.App.Common"
              x:Class="Wortoles.App.Common.EmptyNoticeView" x:DataType="common:EmptyNotice"
              IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
-  <!-- The one empty state of the app: a card like any other, hidden while there is no notice -->
+  <!-- The empty state of a page: a card like any other, hidden while there is no notice. A dialog has no cards: see EmptySearchView -->
   <ui:FASettingsExpander Classes="itemless">
     <ui:FASettingsExpander.Header>
       <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">

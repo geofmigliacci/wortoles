@@ -17,11 +17,13 @@
   <Grid RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="12">
     <TextBox Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
     <ListBox Grid.Row="1" VerticalAlignment="Top" Height="260" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}" />
+    <!-- Over the emptied list, which keeps its height and so the dialog's -->
+    <common:EmptySearchView Grid.Row="1" DataContext="{Binding Notice}" />
     <!-- A fixed height, so that the dialog does not change size as the selection changes -->
     <ScrollViewer Grid.Row="2" Height="96" Padding="0,0,12,0">
       <Panel>
         <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding Description, Converter={x:Static ObjectConverters.IsNotNull}}" />
-        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Select an entry to see its description." IsVisible="{Binding !HasSelection}" />
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="Select an entry to see its description." IsVisible="{Binding AsksToSelect}" />
       </Panel>
     </ScrollViewer>
     <ContentControl Grid.Row="3" Content="{Binding Extra, ElementName=Root}" IsVisible="{Binding Extra, ElementName=Root, Converter={x:Static ObjectConverters.IsNotNull}}" />

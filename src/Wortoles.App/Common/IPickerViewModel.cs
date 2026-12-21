@@ -14,5 +14,9 @@ public interface IPickerViewModel : INotifyPropertyChanged
 
     bool HasSelection { get; }
 
+    EmptyNotice? Notice { get; }
+
+    bool AsksToSelect { get; }
+
     string? Description { get; }
 }

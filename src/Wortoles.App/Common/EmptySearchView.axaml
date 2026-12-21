@@ -1,0 +1,17 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:common="using:Wortoles.App.Common"
+             x:Class="Wortoles.App.Common.EmptySearchView" x:DataType="common:EmptyNotice"
+             HorizontalAlignment="Center" VerticalAlignment="Center"
+             IsVisible="{Binding Converter={x:Static ObjectConverters.IsNotNull}}">
+  <!-- The empty state of a picker: centred where its list was, hidden while there is no notice -->
+  <StackPanel Spacing="12">
+    <ui:FASymbolIcon Symbol="{Binding Icon}" FontSize="32" Foreground="{DynamicResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" />
+    <StackPanel>
+      <TextBlock Theme="{StaticResource BodyStrongTextBlockStyle}" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Text="{Binding Title}" />
+      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+    </StackPanel>
+    <Button HorizontalAlignment="Center" Content="{Binding Action}" Command="{Binding Command}" />
+  </StackPanel>
+</UserControl>

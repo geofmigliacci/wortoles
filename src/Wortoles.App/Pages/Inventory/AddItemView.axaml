@@ -1,50 +1,44 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="using:FluentAvalonia.UI.Controls"
+             xmlns:common="using:Wortoles.App.Common"
              xmlns:inventory="using:Wortoles.App.Pages.Inventory"
              x:Class="Wortoles.App.Pages.Inventory.AddItemView" x:DataType="inventory:AddItemViewModel">
   <UserControl.Styles>
-    <!-- What an oil does wraps under its name: a wider list, and room between rows that differ in height -->
-    <Style Selector="DockPanel.list">
-      <Setter Property="Width" Value="304" />
-    </Style>
-    <Style Selector="DockPanel.list.effects">
-      <Setter Property="Width" Value="360" />
-    </Style>
-    <Style Selector="DockPanel.list.effects ListBoxItem">
+    <!-- What an oil does wraps under its name: room between rows that differ in height -->
+    <Style Selector="ListBox.effects ListBoxItem">
       <Setter Property="Padding" Value="12,8" />
     </Style>
-    <Style Selector="DockPanel.list.effects TextBlock.line">
+    <Style Selector="ListBox.effects TextBlock.line">
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
   </UserControl.Styles>
-  <!-- The items to choose from, and beside them the card of the chosen one, as in the chest. -->
-  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-    <DockPanel Classes="list" Classes.effects="{Binding IsAttachment}">
-      <TextBox DockPanel.Dock="Top" Margin="0,0,0,12" Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
-      <ListBox ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}">
-        <ListBox.ItemTemplate>
-          <DataTemplate x:DataType="inventory:AddCandidate">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{Binding Tip}">
-              <Border Classes="slot" Width="40" Height="40" ClipToBounds="True">
-                <Panel>
-                  <Image Source="{Binding RarityBackground}" Stretch="Fill" />
-                  <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2" />
-                </Panel>
-              </Border>
-              <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary line" Text="{Binding Line}" TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding Line, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              </StackPanel>
-            </Grid>
-          </DataTemplate>
-        </ListBox.ItemTemplate>
-      </ListBox>
-    </DockPanel>
+  <!-- The items to choose from, and beside them the card of the chosen one, as in the chest.
+       The search box is as wide as the list, whatever the dialog lists; 304 leaves the card room for its four numbers on one line. -->
+  <Grid ColumnDefinitions="304,*" RowDefinitions="Auto,*" ColumnSpacing="16" RowSpacing="12">
+    <TextBox Text="{Binding Search, Mode=TwoWay}" PlaceholderText="Search..." />
+    <ListBox Grid.Row="1" Classes.effects="{Binding IsAttachment}" ItemsSource="{Binding Results}" SelectedItem="{Binding Selected, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="inventory:AddCandidate">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+            <Border Classes="slot" Width="40" Height="40" ClipToBounds="True">
+              <Panel>
+                <Image Source="{Binding RarityBackground}" Stretch="Fill" />
+                <Image Source="{Binding Icon}" Stretch="Uniform" Margin="2" />
+              </Panel>
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary line" Text="{Binding Line}" TextTrimming="CharacterEllipsis"
+                         IsVisible="{Binding Line, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            </StackPanel>
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
 
-    <TextBlock Grid.Column="1" Classes="secondary" TextWrapping="Wrap" Text="Select an item to see its details." IsVisible="{Binding !HasSelection}" />
-    <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0" IsVisible="{Binding HasSelection}">
+    <TextBlock Grid.Column="1" Grid.RowSpan="2" Classes="secondary" TextWrapping="Wrap" Text="Select an item to see its details." IsVisible="{Binding AsksToSelect}" />
+    <ScrollViewer Grid.Column="1" Grid.RowSpan="2" HorizontalScrollBarVisibility="Disabled" Padding="0,0,12,0" IsVisible="{Binding HasSelection}">
       <StackPanel Spacing="12">
         <inventory:ItemCardView Details="{Binding Details}">
           <inventory:ItemCardView.Fields>
@@ -63,5 +57,6 @@
         </StackPanel>
       </StackPanel>
     </ScrollViewer>
+    <common:EmptySearchView Grid.Row="1" DataContext="{Binding Notice}" />
   </Grid>
 </UserControl>

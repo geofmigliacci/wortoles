@@ -30,6 +30,38 @@ public class SharedViewModelTests
     }
 
     [Fact]
+    public void Picker_SaysWhenTheSearchFindsNothing_AndClearsIt()
+    {
+        AddTraitViewModel dialog = new([Trait("Sickly"), Trait("Brave")]);
+        dialog.Notice.Should().BeNull();
+        dialog.AsksToSelect.Should().BeTrue();
+        List<string> changed = [];
+        dialog.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
+
+        dialog.Search = " zzz ";
+
+        dialog.Notice!.Title.Should().Be("No result for \"zzz\"");
+        dialog.Notice.Message.Should().Be("Try another name");
+        dialog.AsksToSelect.Should().BeFalse("there is nothing to select");
+        changed.Should().Contain([nameof(AddTraitViewModel.Notice), nameof(AddTraitViewModel.AsksToSelect)]);
+
+        dialog.Notice.Command.Execute(null);
+        dialog.Search.Should().BeEmpty();
+        dialog.Notice.Should().BeNull();
+
+        dialog.Selected = dialog.Results.First();
+        dialog.AsksToSelect.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Picker_WithNothingToOffer_AndNoSearch_HasNoNotice()
+    {
+        AddTraitViewModel dialog = new([]) { Search = "  " };
+
+        dialog.Notice.Should().BeNull();
+    }
+
+    [Fact]
     public void Pickers_DescribeTheSelection()
     {
         Trait brave = new("Brave", "Brave", "Brave: +::bonus:: morale", 3, true, [], new Dictionary<string, double> { ["bonus"] = 9 }, [new Dictionary<string, double> { ["bonus"] = 2 }, new Dictionary<string, double> { ["bonus"] = 5 }]);

@@ -45,5 +45,15 @@ public class AddItemViewModelTests
         dialog.Results.Should().ContainSingle().Which.Should().Match<AddCandidate>(c => c.Name == "Rat Bait" && c.Line == "Type of RatBait" && c.Tip == "RatBait");
     }
 
+    [Fact]
+    public void NoResult_SuggestsAnEffect_OnlyWhereEffectsAreSearched()
+    {
+        AddItemViewModel items = new([Falcon, Bait], Substitute.For<IItemIconProvider>()) { Search = "zzz" };
+        AddItemViewModel attachments = new([Falcon, Bait], Substitute.For<IItemIconProvider>(), effects) { Search = "zzz" };
+
+        items.Notice!.Message.Should().Be("Try another name");
+        attachments.Notice!.Message.Should().Be("Try another name, or an effect like \"dexterity\"");
+    }
+
     private static Item Entry(string kind, string name, string type) => new(kind, name, type, new IconRef("icons.png", 0, 0, 32, 32), 1, 1) { TypeName = $"Type of {kind}" };
 }
