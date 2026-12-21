@@ -93,6 +93,7 @@
                         <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Name}"
                                    IsVisible="{Binding Icon, Converter={x:Static ObjectConverters.IsNull}}" />
                         <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileCount" Text="{Binding Count}" IsVisible="{Binding ShowCount}" />
+                        <Image Source="{Binding Stars}" Height="20" HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding Stars, Converter={x:Static ObjectConverters.IsNotNull}}" />
                         <!-- Its oils and reinforcements, small, as the game marks them on the item -->
                         <ItemsControl ItemsSource="{Binding Attachments}" HorizontalAlignment="Left" VerticalAlignment="Bottom">
                           <ItemsControl.ItemsPanel>

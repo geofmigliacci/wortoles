@@ -1,3 +1,5 @@
+using Avalonia.Media;
+
 using Wortoles.App.Pages.Inventory;
 using Wortoles.App.Shell;
 using Wortoles.Domain.Chests;
@@ -150,10 +152,14 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         vm.IsDirty.Should().BeFalse(); // back to the original (none)
 
         int stars = (weapon.Item.Quality + 1) % 4;
+        IImage picture = Substitute.For<IImage>();
+        Icons.GetStars(stars).Returns(picture);
         List<string> changed = [];
         weapon.PropertyChanged += (_, e) => changed.Add(e.PropertyName!);
         weapon.Quality = stars;
         changed.Should().Contain(nameof(ChestTileRow.Details), "the numbers on the card follow the stars");
+        changed.Should().Contain(nameof(ChestTileRow.Stars));
+        weapon.Stars.Should().BeSameAs(picture, "the tile shows its stars");
         weapon.Details.Facts.Where(f => !f.IsStat).Select(f => f.Name).Should().Equal("Required level", "Weight", "Base price");
         weapon.SetOils(["OilStrengthProcWeak"]);
         await vm.SaveCommand.ExecuteAsync(null);

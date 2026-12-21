@@ -125,6 +125,9 @@ public sealed partial class ChestTileRow : ObservableObject
     /// <summary>The pictures of the oils and reinforcements on the item, shown small on its tile.</summary>
     public IReadOnlyList<IImage> Attachments => [.. OilIds.Concat(Item.Layers.Select(l => l.Kind)).Select(k => find(k) is { } def ? icons.GetIcon(def) : null).OfType<IImage>()];
 
+    /// <summary>The game's picture of its stars, shown small on its tile; null without any.</summary>
+    public IImage? Stars => icons.GetStars(Quality);
+
     /// <summary>Replaces the oils on this weapon.</summary>
     public void SetOils(IEnumerable<string> ids)
     {
@@ -160,7 +163,7 @@ public sealed partial class ChestTileRow : ObservableObject
         if (IsEditable && IsGear && !same)
         {
             Item.SetGear(quality, level);
-            Edited(nameof(Quality), nameof(Level), nameof(Details));
+            Edited(nameof(Quality), nameof(Level), nameof(Details), nameof(Stars));
         }
     }
 
