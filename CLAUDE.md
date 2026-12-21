@@ -19,7 +19,7 @@ dotnet run --project src/Wortoles.App
 
 | Project | Role |
 | --- | --- |
-| `src/Wortoles.Format` | Save container, Haxe serializer, hxbit reader/writer. No game knowledge. |
+| `src/Wortoles.Format` | Save container, Haxe serializer, hxbit reader/writer, HashLink bytecode cursor. No game knowledge. |
 | `src/Wortoles.Domain` | Business model, rules and the game catalog. References no project or package: keep it that way. |
 | `src/Wortoles.Infrastructure` | Save persistence, game data loading (`res.pak`/`assets.pak`). No UI. |
 | `src/Wortoles.App` | Avalonia UI: view models, views, styles, services. |
