@@ -8,10 +8,13 @@ public static class ItemRules
     // The item types the game itself stores in the party chest, by what it creates them as (st.$Item.create).
     private static readonly HashSet<string> WeaponTypes =
     [
-        "Axe", "Axe2H", "Bow", "Censer", "Crossbow", "Dagger", "FistWeapon", "Mace", "Mace2H", "Polearm", "Sword", "Sword2H",
+        "Axe", "Axe2H", "Bow", "Censer", "Crossbow", "Dagger", "FistWeapon", "Lance", "Mace", "Mace2H", "Polearm", "Sword", "Sword2H",
     ];
 
-    private static readonly HashSet<string> ArmorTypes = ["Armor", "ArmorHeavy", "ArmorLight", "ArmorMedium", "Shield"];
+    private static readonly HashSet<string> ArmorTypes =
+    [
+        "Armor", "ArmorHeavy", "ArmorLight", "ArmorMedium", "HeavyWarHorseArmor", "HorseArmor", "LightWarHorseArmor", "MediumWarHorseArmor", "Shield",
+    ];
 
     private static readonly HashSet<string> HelmetTypes = ["Helmet", "HelmetHeavy", "HelmetLight", "HelmetMedium"];
 
@@ -20,7 +23,7 @@ public static class ItemRules
     [
         "A2Fuel", "Alcohol", "ArmorLayer", "BackPackAccessory", "BeltAccessory", "BigAntiquity", "Codex", "CollarAccessory", "Component", "Consumable",
         "CookedFish", "CookedMeal", "CookedMeat", "Dessert", "DriedFish", "DriedMeat", "Feast", "Fish", "Flowers", "Food", "FreshwaterFish", "Fruits",
-        "Injection", "LeftHand", "Luxuries", "Map", "Meat", "Miscellaneous", "Oil", "Other", "Plants", "Recipe", "Remedy", "SeaFish", "SkillManual",
+        "Injection", "LeftHand", "Luxuries", "Map", "Meat", "Miscellaneous", "Oil", "Other", "Plants", "Recipe", "Remedy", "SaddleAccessory", "SeaFish", "SkillManual",
         "SmallAntiquity", "Specialty", "Tisane", "TrackMap", "TradeGoods", "Trinket", "Vegetables",
     ];
 

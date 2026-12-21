@@ -59,6 +59,27 @@ public class ChestTests
             .Should().BeEquivalentTo(collars.Select(c => c.Kind));
     }
 
+    /// <summary>The game creates a lance as a weapon, a pony's or war horse's armor as an armor, and saddle gear as a plain item.</summary>
+    [Theory]
+    [InlineData("Lance", 17, ItemCategory.Weapon)]
+    [InlineData("HorseArmor", 3, ItemCategory.Armor)]
+    [InlineData("LightWarHorseArmor", 1, ItemCategory.Armor)]
+    [InlineData("MediumWarHorseArmor", 1, ItemCategory.Armor)]
+    [InlineData("HeavyWarHorseArmor", 5, ItemCategory.Armor)]
+    [InlineData("SaddleAccessory", 15, ItemCategory.Plain)]
+    public void Add_EveryPieceOfHorseGear_RoundTrips(string type, int count, ItemCategory category)
+    {
+        Item[] items = [.. TestGame.Data.Items.Where(i => i.Type == type && i.CanBeAdded)];
+        items.Should().HaveCount(count);
+        SaveDocument doc = Fixtures.Open(Fixtures.ThreePlayers);
+
+        int[] added = [.. items.Select(i => doc.Campaign.Host.Chest!.Add(i, 1, 2, 5).ItemUid)];
+
+        ChestItem[] back = [.. Fixtures.RoundTrip(doc).Campaign.Host.Chest!.Items.Where(i => added.Contains(i.ItemUid))];
+        back.Select(i => i.Kind).Should().BeEquivalentTo(items.Select(i => i.Kind));
+        back.Should().OnlyContain(i => i.Category == category && (!i.IsGear || (i.Quality == 2 && i.Level == 5)));
+    }
+
     [Fact]
     public void Move_PastTheEndOfTheArray_GrowsIt()
     {
