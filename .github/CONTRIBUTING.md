@@ -22,7 +22,7 @@ CI restores in locked mode, so if you change a package, commit the updated `pack
 
 ## Code
 
-- `src/Wortoles.Format` (file formats), `src/Wortoles.Domain` (business model), `src/Wortoles.Infrastructure` (save persistence and game data) and `src/Wortoles.App` (Avalonia UI). Dependencies point one way: App -> Infrastructure -> Domain, and Infrastructure -> Format. Tests mirror these under `tests/`.
+- `src/Wortoles.Format` (file formats), `src/Wortoles.Domain` (business model), `src/Wortoles.Infrastructure` (save persistence and game data) and `src/Wortoles.App` (Avalonia UI). Dependencies point one way: App -> Infrastructure -> Domain, and Infrastructure -> Format. Tests mirror these under `tests/`. The game's file formats are described in [docs/game-format.md](../docs/game-format.md).
 - One top-level type per file, namespace matching the folder, no `var`, braces always. `.editorconfig` enforces the style.
 - Warnings are errors in Release and CI: fix the cause rather than suppressing it.
 
