@@ -471,23 +471,23 @@
                           </ui:FAComboBox>
                         </StackPanel>
                         <DockPanel HorizontalSpacing="12">
-                          <ui:FANumberBox Header="{Binding FaceHeader}" Minimum="1" Maximum="99" Value="{Binding Face, Mode=TwoWay}" />
+                          <ui:FANumberBox Header="{Binding FaceHeader}" Minimum="1" ctl:NumberBoxGuard.LastChoice="{Binding FaceMaximum}" Value="{Binding Face, Mode=TwoWay}" />
                           <ItemsControl Classes="colors" ItemsSource="{Binding SkinColors}" />
                         </DockPanel>
                         <DockPanel HorizontalSpacing="12">
-                          <ui:FANumberBox Header="{Binding HairHeader}" Minimum="0" Maximum="99" Value="{Binding Hair, Mode=TwoWay}" />
+                          <ui:FANumberBox Header="{Binding HairHeader}" Minimum="0" ctl:NumberBoxGuard.LastChoice="{Binding HairMaximum}" Value="{Binding Hair, Mode=TwoWay}" />
                           <ItemsControl Classes="colors" ItemsSource="{Binding HairColors}" />
                         </DockPanel>
                         <DockPanel HorizontalSpacing="12" IsVisible="{Binding CanHaveBeard}">
-                          <ui:FANumberBox Header="{Binding BeardHeader}" Minimum="0" Maximum="99" Value="{Binding Beard, Mode=TwoWay}" />
+                          <ui:FANumberBox Header="{Binding BeardHeader}" Minimum="0" ctl:NumberBoxGuard.LastChoice="{Binding BeardMaximum}" Value="{Binding Beard, Mode=TwoWay}" />
                           <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="It has the colour of the hair." VerticalAlignment="Bottom" Margin="0,0,0,8" />
                         </DockPanel>
                         <DockPanel HorizontalSpacing="12">
-                          <ui:FANumberBox Header="{Binding TattooHeader}" Minimum="0" Maximum="99" Value="{Binding Tattoo, Mode=TwoWay}" />
+                          <ui:FANumberBox Header="{Binding TattooHeader}" Minimum="0" Maximum="{Binding TattooMaximum}" Value="{Binding Tattoo, Mode=TwoWay}" />
                           <ItemsControl Classes="colors" ItemsSource="{Binding TattooColors}" />
                         </DockPanel>
                         <DockPanel HorizontalSpacing="12">
-                          <ui:FANumberBox Header="{Binding WarPaintHeader}" Minimum="0" Maximum="99" Value="{Binding WarPaint, Mode=TwoWay}" />
+                          <ui:FANumberBox Header="{Binding WarPaintHeader}" Minimum="0" Maximum="{Binding WarPaintMaximum}" Value="{Binding WarPaint, Mode=TwoWay}" />
                           <ItemsControl Classes="colors" ItemsSource="{Binding WarPaintColors}" />
                         </DockPanel>
                         <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextWrapping="Wrap"

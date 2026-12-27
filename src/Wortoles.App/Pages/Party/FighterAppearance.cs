@@ -56,11 +56,16 @@ public sealed class FighterAppearance : AppearanceSheet
         set => Change(Look with { WarPaint = At(Look.Marks, value) });
     }
 
-    public string FaceHeader => $"Face (1-{Look.Faces.Count})";
-    public string HairHeader => $"Hair (0-{Look.Hairs.Count - 1})";
-    public string BeardHeader => $"Beard (0-{Look.Beards.Count - 1})";
-    public string TattooHeader { get; } = $"Tattoo (0-{Look.Marks.Count - 1})";
-    public string WarPaintHeader { get; } = $"War paint (0-{Look.Marks.Count - 1})";
+    public int FaceMaximum => Look.Faces.Count;
+    public int HairMaximum => Look.Hairs.Count - 1;
+    public int BeardMaximum => Look.Beards.Count - 1;
+    public int TattooMaximum { get; } = Look.Marks.Count - 1;
+    public int WarPaintMaximum { get; } = Look.Marks.Count - 1;
+    public string FaceHeader => $"Face (1-{FaceMaximum})";
+    public string HairHeader => $"Hair (0-{HairMaximum})";
+    public string BeardHeader => $"Beard (0-{BeardMaximum})";
+    public string TattooHeader => $"Tattoo (0-{TattooMaximum})";
+    public string WarPaintHeader => $"War paint (0-{WarPaintMaximum})";
     public bool CanHaveBeard => !Look.Woman;
     public ObservableCollection<ColorTile> SkinColors { get; } = [];
     public ObservableCollection<ColorTile> HairColors { get; } = [];
