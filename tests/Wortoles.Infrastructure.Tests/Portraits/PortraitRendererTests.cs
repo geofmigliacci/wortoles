@@ -4,12 +4,12 @@ using Silk.NET.Core.Native;
 
 using Wortoles.Domain.Units;
 using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Heads;
+using Wortoles.Infrastructure.Portraits;
 
-namespace Wortoles.Infrastructure.Tests.Heads;
+namespace Wortoles.Infrastructure.Tests.Portraits;
 
 /// <summary>Draws a head made of one triangle, from files written here the way the game's are: the real ones are not ours to commit.</summary>
-public class HeadRendererTests
+public class PortraitRendererTests
 {
     private const int Size = 40;
     private static readonly Look Bald = new(false, 0, Look.Bald, Look.Shaven, 0, 0, unchecked((int)0xff800000), 0, unchecked((int)0xff0000ff), 0);
@@ -29,7 +29,7 @@ public class HeadRendererTests
         game.ReadAtlas("skin.png").Returns(White());
         game.ReadAtlas("chars/Face/Tattoo/Tattoo2_M.png").Returns(White());
         Exception? failure = null;
-        using HeadRenderer renderer = new(game, e => failure = e) { Driver = gpu ? D3DDriverType.Warp : null };
+        using PortraitRenderer renderer = new(game, e => failure = e) { Driver = gpu ? D3DDriverType.Warp : null };
 
         byte[] plain = renderer.Draw(Bald, 0, Size)!;
         byte[] tattooed = renderer.Draw(Bald with { Tattoo = 2 }, 0, Size)!;
@@ -50,7 +50,7 @@ public class HeadRendererTests
         game.ReadAtlas("chars/Basemesh/ModelFace1.fbx").Returns(Triangle("Mat_BasemeshFace1_M", "skin.png"));
         game.ReadAtlas("skin.png").Returns(White());
         int failures = 0;
-        using HeadRenderer renderer = new(game, _ => failures++) { Driver = D3DDriverType.Unknown }; // refused by Direct3D
+        using PortraitRenderer renderer = new(game, _ => failures++) { Driver = D3DDriverType.Unknown }; // refused by Direct3D
 
         Middle(renderer.Draw(Bald, 0, Size)!)[3].Should().Be(255);
         Middle(renderer.Draw(Bald, 10, Size)!)[3].Should().Be(255);
@@ -62,7 +62,7 @@ public class HeadRendererTests
     {
         IGameData game = Substitute.For<IGameData>();
         game.ReadAtlas(Arg.Any<string>()).Returns((byte[]?)null);
-        using HeadRenderer renderer = new(game);
+        using PortraitRenderer renderer = new(game);
         renderer.Draw(Bald, 0, Size).Should().BeNull();
 
         game.ReadAtlas(Arg.Any<string>()).Returns("HMD\u0007 another version"u8.ToArray());

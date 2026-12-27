@@ -9,10 +9,10 @@ using Wortoles.Domain.Units;
 namespace Wortoles.App.Controls;
 
 /// <summary>A person's head in 3D, as the game would show it without a helmet. It turns when dragged, or with the left and right arrow keys.</summary>
-public partial class HeadView : UserControl
+public partial class PortraitView : UserControl
 {
-    public static readonly StyledProperty<Look?> LookProperty = AvaloniaProperty.Register<HeadView, Look?>(nameof(Look));
-    public static readonly StyledProperty<IItemIconProvider?> IconsProperty = AvaloniaProperty.Register<HeadView, IItemIconProvider?>(nameof(Icons));
+    public static readonly StyledProperty<Look?> LookProperty = AvaloniaProperty.Register<PortraitView, Look?>(nameof(Look));
+    public static readonly StyledProperty<IItemIconProvider?> IconsProperty = AvaloniaProperty.Register<PortraitView, IItemIconProvider?>(nameof(Icons));
 
     /// <summary>In degrees for each pixel: the face stays about under the mouse.</summary>
     private const float DragTurn = 0.75f;
@@ -23,7 +23,7 @@ public partial class HeadView : UserControl
     private double dragX;
     private bool isDrawing;
 
-    public HeadView() => InitializeComponent();
+    public PortraitView() => InitializeComponent();
 
     public Look? Look { get => GetValue(LookProperty); set => SetValue(LookProperty, value); }
 
@@ -89,10 +89,10 @@ public partial class HeadView : UserControl
         {
             (Look, float) next = (look, turn);
             IImage? old = Picture.Source;
-            Picture.Source = await icons.DrawHeadAsync(look, turn);
+            Picture.Source = await icons.DrawPortraitAsync(look, turn);
             Missing.IsVisible = Picture.Source is null;
             drawn = next;
-            (old as IDisposable)?.Dispose(); // a head turned by hand leaves dozens a second
+            (old as IDisposable)?.Dispose(); // one turned by hand leaves dozens a second
         }
 
         isDrawing = false;

@@ -2,17 +2,17 @@ using System.Numerics;
 
 using Wortoles.Format.Models;
 
-namespace Wortoles.Infrastructure.Heads;
+namespace Wortoles.Infrastructure.Portraits;
 
 /// <summary>Draws a head without a graphics card, pixel by pixel.</summary>
-internal static class CpuHeadCanvas
+internal static class CpuPortraitCanvas
 {
-    /// <summary>As <see cref="HeadRenderer.Draw"/>.</summary>
-    public static byte[] Draw(HeadScene scene, float turn, int size)
+    /// <summary>As <see cref="PortraitRenderer.Draw"/>.</summary>
+    public static byte[] Draw(PortraitScene scene, float turn, int size)
     {
         Canvas canvas = new(size, scene.Centre);
         Matrix4x4 view = scene.Turned(turn);
-        foreach (HeadPart part in scene.Parts)
+        foreach (PortraitPart part in scene.Parts)
         {
             canvas.Draw(part, part.Place * view);
         }
@@ -27,7 +27,7 @@ internal static class CpuHeadCanvas
 
         public byte[] Pixels { get; } = new byte[size * size * 4];
 
-        public void Draw(HeadPart part, Matrix4x4 place)
+        public void Draw(PortraitPart part, Matrix4x4 place)
         {
             HmdMesh mesh = part.Mesh;
             IReadOnlyList<int> triangles = part.Part.Triangles;
@@ -61,20 +61,20 @@ internal static class CpuHeadCanvas
 
                         Vector2 uv = (wa * mesh.Uvs[a]) + (wb * mesh.Uvs[b]) + (wc * mesh.Uvs[c]);
                         Vector4 texel = Sample(part.Texture, uv);
-                        if (part.IsHair && texel.W <= HeadScene.Cutout)
+                        if (part.IsHair && texel.W <= PortraitScene.Cutout)
                         {
                             continue;
                         }
 
                         Vector3 color = Vector3.Min(new Vector3(texel.X, texel.Y, texel.Z) * part.Tint, Vector3.One);
-                        foreach (HeadMark mark in part.Marks)
+                        foreach (PortraitMark mark in part.Marks)
                         {
                             color = Vector3.Lerp(color, mark.Color, Sample(mark.Texture, uv).X);
                         }
 
                         Vector3 normal = Vector3.TransformNormal((wa * mesh.Normals[a]) + (wb * mesh.Normals[b]) + (wc * mesh.Normals[c]), place);
-                        float lit = Vector3.Dot(Vector3.Normalize(normal), HeadScene.Light);
-                        lit = HeadScene.Shade + (HeadScene.Glow * (part.IsHair ? MathF.Abs(lit) : MathF.Max(0, lit))); // a lock of hair is a sheet with two sides
+                        float lit = Vector3.Dot(Vector3.Normalize(normal), PortraitScene.Light);
+                        lit = PortraitScene.Shade + (PortraitScene.Glow * (part.IsHair ? MathF.Abs(lit) : MathF.Max(0, lit))); // a lock of hair is a sheet with two sides
                         Set(at, color * lit);
                         depths[at] = depth;
                     }
@@ -99,7 +99,7 @@ internal static class CpuHeadCanvas
             Pixels[(at * 4) + 3] = 255;
         }
 
-        private Vector3 OnPicture(Vector3 p) => new((size / 2f) + (p.X * size / HeadScene.View), (size / 2f) - ((p.Y - centre) * size / HeadScene.View), p.Z);
+        private Vector3 OnPicture(Vector3 p) => new((size / 2f) + (p.X * size / PortraitScene.View), (size / 2f) - ((p.Y - centre) * size / PortraitScene.View), p.Z);
 
         private (int First, int Last) Span(float a, float b, float c) =>
             ((int)MathF.Max(0, MathF.Floor(MathF.Min(a, MathF.Min(b, c)))), (int)MathF.Min(size - 1, MathF.Ceiling(MathF.Max(a, MathF.Max(b, c)))));

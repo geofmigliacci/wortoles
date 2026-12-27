@@ -6,13 +6,13 @@ using Wortoles.Domain.Units;
 using Wortoles.Format.Models;
 using Wortoles.Infrastructure.GameData;
 
-namespace Wortoles.Infrastructure.Heads;
+namespace Wortoles.Infrastructure.Portraits;
 
 /// <summary>
 /// Draws a head with the game's own models and pictures, which have no ready-made portrait: on the graphics card, or without one when that fails.
 /// <paramref name="gpuFailed"/> is told why, once.
 /// </summary>
-public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = null) : IDisposable
+public sealed class PortraitRenderer(IGameData data, Action<Exception>? gpuFailed = null) : IDisposable
 {
     private const int TextureWidth = 512;
     private const string HeadJoint = "JNT_HeadJ";
@@ -25,8 +25,8 @@ public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = 
 
     /// <summary>The files of the last scene: the next one mostly needs the same.</summary>
     private Dictionary<string, object?> files = [];
-    private (Look Look, HeadScene Scene)? last;
-    private GpuHeadCanvas? gpu;
+    private (Look Look, PortraitScene Scene)? last;
+    private GpuPortraitCanvas? gpu;
 
     /// <summary>What draws on the "graphics card"; null for none. A test takes Windows' own software one, which every machine has.</summary>
     internal D3DDriverType? Driver { get; set; } = D3DDriverType.Hardware;
@@ -53,7 +53,7 @@ public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = 
     private static Vector3 Color(int argb) => new Vector3((argb >> 16) & 255, (argb >> 8) & 255, argb & 255) / 255;
 
     /// <summary>ponytail: a card that fails once (unplugged, its driver updated) is not tried again until the app restarts.</summary>
-    private byte[] Draw(HeadScene scene, float turn, int size)
+    private byte[] Draw(PortraitScene scene, float turn, int size)
     {
         if (Driver is { } driver)
         {
@@ -63,7 +63,7 @@ public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = 
                 {
                     gpu?.Dispose();
                     gpu = null;
-                    gpu = new GpuHeadCanvas(driver, size);
+                    gpu = new GpuPortraitCanvas(driver, size);
                 }
 
                 return gpu.Draw(scene, turn);
@@ -77,10 +77,10 @@ public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = 
             }
         }
 
-        return CpuHeadCanvas.Draw(scene, turn, size);
+        return CpuPortraitCanvas.Draw(scene, turn, size);
     }
 
-    private HeadScene? Scene(Look look)
+    private PortraitScene? Scene(Look look)
     {
         Dictionary<string, object?> old = files;
         files = [];
@@ -91,27 +91,27 @@ public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = 
         }
 
         string mark = look.Woman ? "W" : "M";
-        List<HeadMark> marks = [];
+        List<PortraitMark> marks = [];
         if (look.Tattoo > 0 && Texture($"chars/Face/Tattoo/Tattoo{look.Tattoo}_{mark}.png", old) is { } tattoo)
         {
-            marks.Add(new HeadMark(tattoo, Color(look.TattooColor)));
+            marks.Add(new PortraitMark(tattoo, Color(look.TattooColor)));
         }
 
         if (look.WarPaint > 0 && Texture($"chars/Face/Warpaint/{look.WarPaint}_{mark}.png", old) is { } paint)
         {
-            marks.Add(new HeadMark(paint, Color(look.WarPaintColor)));
+            marks.Add(new PortraitMark(paint, Color(look.WarPaintColor)));
         }
 
-        List<HeadPart> parts = [];
+        List<PortraitPart> parts = [];
         void Add(HmdModel model, Matrix4x4 place, int color, string untinted, bool isHair)
         {
             foreach ((HmdMesh mesh, HmdPart part) in model.Meshes.SelectMany(m => m.Parts.Select(p => (m, p))))
             {
                 if (Texture(part.Texture, old) is { } texture)
                 {
-                    Vector3 tint = part.Material.Contains(untinted, StringComparison.Ordinal) ? Vector3.One : Color(color) * HeadScene.ColorStrength;
+                    Vector3 tint = part.Material.Contains(untinted, StringComparison.Ordinal) ? Vector3.One : Color(color) * PortraitScene.ColorStrength;
                     bool face = !isHair && part.Material.Contains("Face", StringComparison.Ordinal);
-                    parts.Add(new HeadPart(mesh, part, (isHair ? mesh.Place : Matrix4x4.Identity) * place, texture, tint, face ? marks : [], isHair));
+                    parts.Add(new PortraitPart(mesh, part, (isHair ? mesh.Place : Matrix4x4.Identity) * place, texture, tint, face ? marks : [], isHair));
                 }
             }
         }
@@ -129,7 +129,7 @@ public sealed class HeadRenderer(IGameData data, Action<Exception>? gpuFailed = 
             Add(beard, onHead * head, look.HairColor, "Jewelry", isHair: true);
         }
 
-        return new HeadScene(head.Translation, parts);
+        return new PortraitScene(head.Translation, parts);
     }
 
     private HmdModel? Model(string file, Dictionary<string, object?> old) => Load(file, old, HmdModel.Read);

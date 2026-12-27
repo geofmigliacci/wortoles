@@ -458,7 +458,7 @@
             <!-- No padding: the head goes to the card's edges, so that the bust ends at its bottom -->
             <Border Classes="card" Padding="0" ClipToBounds="True" VerticalAlignment="Top" DataContext="{Binding SelectedUnit.Appearance}" x:DataType="party:AppearanceSheet">
               <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
-                <ctl:HeadView Width="384" MinHeight="384" Look="{Binding Look}" Icons="{Binding Icons}" />
+                <ctl:PortraitView Width="384" MinHeight="384" Look="{Binding Look}" Icons="{Binding Icons}" />
                 <StackPanel Classes="choices" Spacing="16" Margin="16">
                   <StackPanel Spacing="4">
                     <TextBlock Text="Sex" />

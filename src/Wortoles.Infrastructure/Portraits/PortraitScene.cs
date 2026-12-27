@@ -1,12 +1,12 @@
 using System.Numerics;
 
-namespace Wortoles.Infrastructure.Heads;
+namespace Wortoles.Infrastructure.Portraits;
 
 /// <summary>
 /// A head to draw, seen from +z with +y up, and what both ways of drawing it agree on. <paramref name="Joint"/> is where it turns.
 /// ponytail: the light and the strength of the colours are matched by eye, not taken from the game's shaders.
 /// </summary>
-internal sealed record HeadScene(Vector3 Joint, IReadOnlyList<HeadPart> Parts)
+internal sealed record PortraitScene(Vector3 Joint, IReadOnlyList<PortraitPart> Parts)
 {
     /// <summary>The height of what the picture shows, in the game's metres.</summary>
     public const float View = 0.42f;

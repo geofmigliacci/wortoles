@@ -11,19 +11,19 @@ using Wortoles.Format.Models;
 
 using PixelFormat = Silk.NET.DXGI.Format;
 
-namespace Wortoles.Infrastructure.Heads;
+namespace Wortoles.Infrastructure.Portraits;
 
 /// <summary>
 /// Draws a head with Direct3D 11, into memory instead of a window. The models and pictures stay on the card from one drawing to the next, so
-/// turning a head only sends its new angle.
+/// turning one only sends its new angle.
 /// </summary>
-internal sealed unsafe partial class GpuHeadCanvas : IDisposable
+internal sealed unsafe partial class GpuPortraitCanvas : IDisposable
 {
     private const uint Samples = 4; // for each pixel; every Direct3D 11 card can
 
     private readonly Dictionary<object, ComPtr<ID3D11Buffer>[]> buffers = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<object, ComPtr<ID3D11ShaderResourceView>> pictures = new(ReferenceEqualityComparer.Instance);
-    private HeadScene? last;
+    private PortraitScene? last;
     private ComPtr<ID3D11Device> device;
     private ComPtr<ID3D11DeviceContext> context;
     private ComPtr<ID3D11Texture2D> color;
@@ -40,7 +40,7 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
     private ComPtr<ID3D11Buffer> constants;
 
     /// <summary>Throws when the machine has no such <paramref name="driver"/>.</summary>
-    public GpuHeadCanvas(D3DDriverType driver, int size)
+    public GpuPortraitCanvas(D3DDriverType driver, int size)
     {
         Size = size;
         try
@@ -56,8 +56,8 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
 
     public int Size { get; }
 
-    /// <summary>As <see cref="HeadRenderer.Draw"/>.</summary>
-    public byte[] Draw(HeadScene scene, float turn)
+    /// <summary>As <see cref="PortraitRenderer.Draw"/>.</summary>
+    public byte[] Draw(PortraitScene scene, float turn)
     {
         if (scene != last)
         {
@@ -69,7 +69,7 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
         context.ClearRenderTargetView(colorView, clear);
         context.ClearDepthStencilView(depthView, (uint)ClearFlag.Depth, 1, 0);
         Matrix4x4 view = scene.Turned(turn);
-        foreach (HeadPart part in scene.Parts)
+        foreach (PortraitPart part in scene.Parts)
         {
             Draw(part, part.Place * view, scene.Centre);
         }
@@ -114,7 +114,7 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
 
     private static ComPtr<ID3D10Blob> Compile(string entry, string target)
     {
-        using Stream file = typeof(GpuHeadCanvas).Assembly.GetManifestResourceStream("Head.hlsl")!;
+        using Stream file = typeof(GpuPortraitCanvas).Assembly.GetManifestResourceStream("Portrait.hlsl")!;
         byte[] source = new byte[file.Length];
         file.ReadExactly(source);
         ComPtr<ID3D10Blob> code = default;
@@ -215,14 +215,14 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
         return target;
     }
 
-    private void Draw(HeadPart part, Matrix4x4 place, float centre)
+    private void Draw(PortraitPart part, Matrix4x4 place, float centre)
     {
         Constants values = new()
         {
             Place = place,
-            View = new(centre, 2 / HeadScene.View, HeadScene.Cutout, part.IsHair ? 1 : 0),
-            Light = new(HeadScene.Light, HeadScene.Shade),
-            Tint = new(part.Tint, HeadScene.Glow),
+            View = new(centre, 2 / PortraitScene.View, PortraitScene.Cutout, part.IsHair ? 1 : 0),
+            Light = new(PortraitScene.Light, PortraitScene.Shade),
+            Tint = new(part.Tint, PortraitScene.Glow),
             Ink0 = part.Marks.Count > 0 ? new(part.Marks[0].Color, 1) : default,
             Ink1 = part.Marks.Count > 1 ? new(part.Marks[1].Color, 1) : default,
         };
@@ -294,10 +294,10 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
     }
 
     /// <summary>Takes off the card what <paramref name="next"/> does not need.</summary>
-    private void Forget(HeadScene? next)
+    private void Forget(PortraitScene? next)
     {
         HashSet<object> kept = new(ReferenceEqualityComparer.Instance);
-        foreach (HeadPart part in next?.Parts ?? [])
+        foreach (PortraitPart part in next?.Parts ?? [])
         {
             kept.UnionWith([part.Mesh, part.Part, part.Texture, .. part.Marks.Select(m => m.Texture)]);
         }
@@ -318,7 +318,7 @@ internal sealed unsafe partial class GpuHeadCanvas : IDisposable
         }
     }
 
-    /// <summary>What <c>Head.hlsl</c> calls <c>Part</c>.</summary>
+    /// <summary>What <c>Portrait.hlsl</c> calls <c>Part</c>.</summary>
     [StructLayout(LayoutKind.Sequential)]
     private struct Constants
     {

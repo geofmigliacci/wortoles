@@ -6,7 +6,7 @@ using Wortoles.Domain.Units;
 
 namespace Wortoles.App.Services;
 
-/// <summary>The game's pictures: item and skill icons cut from its atlases and kept in memory, landscapes, and heads drawn from its models.</summary>
+/// <summary>The game's pictures: item and skill icons cut from its atlases and kept in memory, landscapes, and portraits drawn from its models.</summary>
 public interface IItemIconProvider
 {
     /// <summary>Cuts every icon the pages draw (items, skills, effects, stars, Ways), once. Done when a save opens, after its catalog is loaded, so the pages never decode an atlas.
@@ -27,5 +27,5 @@ public interface IItemIconProvider
     IImage? GetStars(int quality);
 
     /// <summary>Draws a person's head, <paramref name="turn"/> degrees away from facing the viewer, off the UI thread; null when the game is missing or its models have changed.</summary>
-    Task<IImage?> DrawHeadAsync(Look look, float turn);
+    Task<IImage?> DrawPortraitAsync(Look look, float turn);
 }

@@ -11,7 +11,7 @@ using Wortoles.Domain;
 using Wortoles.Domain.GameData;
 using Wortoles.Domain.Units;
 using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Heads;
+using Wortoles.Infrastructure.Portraits;
 
 namespace Wortoles.App.Services;
 
@@ -31,10 +31,10 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
     private static readonly IconRef[] Stars = [new(Interface, 780, 531, 24, 42), new(Interface, 816, 528, 48, 48), new(Interface, 864, 528, 48, 48)];
 
     /// <summary>Twice the size the page shows it at, which smooths its edges.</summary>
-    private const int HeadSize = 640;
+    private const int PortraitSize = 640;
 
     private readonly IGameData data;
-    private readonly HeadRenderer heads;
+    private readonly PortraitRenderer renderer;
     private readonly Dictionary<Scene, Lazy<IImage?>> scenes;
     private readonly object gate = new();
     private readonly Dictionary<IconRef, IImage?> tiles = [];
@@ -44,7 +44,7 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
     public ItemIconProvider(IGameData data, ILogger<ItemIconProvider> logger)
     {
         this.data = data;
-        heads = new HeadRenderer(data, e => logger.LogWarning(e, "Heads are drawn without the graphics card"));
+        renderer = new PortraitRenderer(data, e => logger.LogWarning(e, "Portraits are drawn without the graphics card"));
         scenes = new()
         {
             [Scene.Countryside] = new(() => ReadScene(Regions, 0.01, 0.15)),
@@ -128,23 +128,23 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
 
     public IImage? GetStars(int quality) => quality is >= 1 and <= 3 ? GetIcon(Stars[quality - 1]) : null;
 
-    public Task<IImage?> DrawHeadAsync(Look look, float turn) => Task.Run(IImage? () =>
+    public Task<IImage?> DrawPortraitAsync(Look look, float turn) => Task.Run(IImage? () =>
     {
         try
         {
-            if (heads.Draw(look, turn, HeadSize) is not { } pixels)
+            if (renderer.Draw(look, turn, PortraitSize) is not { } pixels)
             {
                 return null;
             }
 
-            WriteableBitmap head = new(new PixelSize(HeadSize, HeadSize), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
-            using ILockedFramebuffer target = head.Lock();
-            for (int y = 0; y < HeadSize; y++)
+            WriteableBitmap portrait = new(new PixelSize(PortraitSize, PortraitSize), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using ILockedFramebuffer target = portrait.Lock();
+            for (int y = 0; y < PortraitSize; y++)
             {
-                Marshal.Copy(pixels, y * HeadSize * 4, target.Address + (y * target.RowBytes), HeadSize * 4);
+                Marshal.Copy(pixels, y * PortraitSize * 4, target.Address + (y * target.RowBytes), PortraitSize * 4);
             }
 
-            return head;
+            return portrait;
         }
         catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException)
         {
@@ -152,7 +152,7 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
         }
     });
 
-    public void Dispose() => heads.Dispose();
+    public void Dispose() => renderer.Dispose();
 
     private static Bitmap? Copy(Bitmap atlas, PixelRect area)
     {

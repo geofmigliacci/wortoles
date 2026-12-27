@@ -9,7 +9,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Heads\Head.hlsl" LogicalName="Head.hlsl" />
+    <EmbeddedResource Include="Portraits\Portrait.hlsl" LogicalName="Portrait.hlsl" />
   </ItemGroup>
 
   <ItemGroup>

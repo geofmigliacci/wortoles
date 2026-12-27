@@ -228,7 +228,7 @@ What the editor reads:
 
 ### 3D models
 
-Code: `Models/`. The `.fbx` files of `assets.pak` are HMD, the model format of the Heaps engine, and most `.png` files next to them are DDS textures (DXT1 or DXT5). `HeadRenderer` (`Heads/`) draws a head from `chars/Basemesh/ModelFace{n}`, `chars/Hair/Hair{n}`, `chars/Hair/Beard{n}` (a `W` ends the women's faces and hair), `chars/Face/Tattoo` and `chars/Face/Warpaint`.
+Code: `Models/`. The `.fbx` files of `assets.pak` are HMD, the model format of the Heaps engine, and most `.png` files next to them are DDS textures (DXT1 or DXT5). `PortraitRenderer` (`Portraits/`) draws a head from `chars/Basemesh/ModelFace{n}`, `chars/Hair/Hair{n}`, `chars/Hair/Beard{n}` (a `W` ends the women's faces and hair), `chars/Face/Tattoo` and `chars/Face/Warpaint`.
 
 ## Game code: `hlboot.dat`
 
