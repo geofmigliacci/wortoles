@@ -1,23 +1,44 @@
 <!doctype html>
 <!-- Source of docs/screenshots/nexus-header.png, the Nexus Mods page header (1300x372, drawn at 2x). It uses the screenshots, so make it again after retaking them.
      From the repo root, in PowerShell:
-     & "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --headless --allow-file-access-from-files --hide-scrollbars --force-device-scale-factor=2 --window-size=1300,372 "--screenshot=$PWD\docs\screenshots\nexus-header.png" "$PWD\docs\nexus-header.html" -->
+     & "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" --headless --allow-file-access-from-files --hide-scrollbars --force-device-scale-factor=2 --window-size=1300,372 "--screenshot=$PWD\docs\screenshots\nexus-header.png" "$PWD\docs\nexus-header.html"
+     nexus-character.png is the fighter of party-appearance.png, drawn by PortraitRenderer on a transparent background: the app cuts the shoulders off square. -->
 <meta charset="utf-8">
 <title>Wortoles: Nexus Mods header</title>
 <style>
   * { margin: 0; box-sizing: border-box }
   body { width: 1300px; height: 372px; overflow: hidden; position: relative; font-family: "Segoe UI", sans-serif; color: #fff;
-         background: radial-gradient(circle at 20% 45%, #3f3523 0, #25201a 42%, #161412 100%) }
+         background: radial-gradient(circle at 66% 30%, #a87c30 0, #56401f 28%, #1f1912 62%, #13100e 100%) }
   /* Kept at the top, clear of what the mod page shows over the bottom of the header */
-  .name { position: absolute; left: 56px; top: 0; height: 100%; width: 520px; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 52px }
-  .row { display: flex; align-items: center; gap: 22px }
-  .row img { width: 128px }
-  h1 { font-size: 76px; font-weight: 700; letter-spacing: -1px; line-height: 1 }
-  .tagline { font-size: 27px; font-weight: 600; color: #f2c35a; margin-top: 8px }
-  .shot { position: absolute; border-radius: 9px; transform: rotate(-4deg); box-shadow: 0 18px 50px #000b, 0 0 0 1px #ffffff24 }
+  .brand { position: absolute; left: 40px; top: 44px; display: flex; align-items: center; gap: 16px }
+  .brand img { width: 96px }
+  h1 { font-size: 60px; font-weight: 700; letter-spacing: -1px; line-height: 1 }
+  .tagline { font-size: 21px; font-weight: 600; color: #f2c35a; margin-top: 6px }
+  .features { position: absolute; left: 42px; top: 170px; width: 330px; display: flex; flex-wrap: wrap; gap: 8px }
+  .features span { display: flex; gap: 8px; align-items: center; font-size: 17px; font-weight: 600; background: #0f0d0bb8; border: 1px solid #e0aa3e88; border-radius: 18px; padding: 4px 13px }
+  .features span::before { content: ""; width: 7px; height: 7px; background: #e8b044; transform: rotate(45deg) }
+  /* A page: a part of a screenshot (1280 px wide), --x and --y its top left corner there, --s its scale */
+  .page { position: absolute; transform-origin: 0 0 }
+  .shot { overflow: hidden; position: relative; border-radius: 9px; box-shadow: 0 16px 40px #000d, 0 0 0 1.5px #e0aa3e;
+          background-position: calc(var(--x) * var(--s) * -1px) calc(var(--y) * var(--s) * -1px); background-size: calc(1280px * var(--s)) auto; background-repeat: no-repeat }
+  .label { position: absolute; top: -12px; font-size: 17px; font-weight: 700; color: #1a1510; background: #edb84c; border-radius: 14px; padding: 2px 13px; box-shadow: 0 4px 12px #000a }
+  .cover { position: absolute; background: #333 }
 </style>
-<img class="shot" style="width:680px; left:760px; top:-62px" src="screenshots/party-cavalier.png" alt="">
-<img class="shot" style="width:580px; left:640px; top:118px" src="screenshots/inventory-reinforcements.png" alt="">
-<div class="name">
-  <div class="row"><img src="../src/Wortoles.App/Assets/wortoles.svg" alt=""><div><h1>Wortoles</h1><p class="tagline">Save editor for Wartales</p></div></div>
+<div class="page" style="left:462px; top:26px; transform:rotate(-2deg)">
+  <div class="shot" style="--x:333; --y:125; --s:.47; width:438px; height:274px; background-image:url(screenshots/party-appearance.png)">
+    <div class="cover" style="left:8px; top:83px; width:179px; height:200px"></div>
+    <div class="cover" style="left:180px; top:264px; width:280px; height:20px"></div>
+    <img src="nexus-character.png" alt="" style="position:absolute; width:232px; left:-30px; top:48px">
+  </div>
+  <span class="label" style="left:300px">Looks</span>
 </div>
+<div class="page" style="left:886px; top:20px; transform:rotate(2deg)">
+  <div class="shot" style="--x:333; --y:290; --s:.47; width:438px; height:212px; background-image:url(screenshots/party-skills.png)"></div>
+  <span class="label" style="left:190px">Skills</span>
+</div>
+<div class="page" style="left:700px; top:166px">
+  <div class="shot" style="--x:17; --y:125; --s:.42; width:524px; height:176px; background-image:url(screenshots/inventory-reinforcements.png)"></div>
+  <span class="label" style="left:210px; top:-14px">Inventory</span>
+</div>
+<div class="brand"><img src="../src/Wortoles.App/Assets/wortoles.svg" alt=""><div><h1>Wortoles</h1><p class="tagline">Save editor for Wartales</p></div></div>
+<div class="features"><span>Fighters</span><span>Skills</span><span>Looks</span><span>Gear</span><span>Horses</span><span>Ways</span><span>Lycanthropy</span><span>Recipes</span></div>
