@@ -21,7 +21,7 @@ dotnet run --project src/Wortoles.App
 | --- | --- |
 | `src/Wortoles.Format` | Save container, Haxe serializer, hxbit reader/writer, HashLink bytecode cursor. No game knowledge. |
 | `src/Wortoles.Domain` | Business model, rules and the game catalog. References no project or package: keep it that way. |
-| `src/Wortoles.Infrastructure` | Save persistence, game data loading (`res.pak`/`assets.pak`), drawing 3D heads (`Portraits/`). No UI. |
+| `src/Wortoles.Infrastructure` | Save persistence, game data loading (`res.pak`/`assets.pak`), drawing 3D heads and horses (`Portraits/`). No UI. |
 | `src/Wortoles.App` | Avalonia UI: view models, views, styles, services. |
 | `tests/*` | xUnit v2 + AwesomeAssertions + NSubstitute, one project per source project; folders and namespaces mirror the source by feature. Shared support (`Fixtures`, `TestGame`, `TestDoubles`, `MainViewModelTestBase`) sits in the project root. |
 | `tools/Wortoles.Tools` | Run by hand: `extract-game-data` copies the game data the tests need out of the install. |
@@ -63,7 +63,7 @@ SaveService.Save(path, doc)         writes what differs
 
 Look: the stock FluentAvalonia theme, dark (the game's art is drawn for it), with the app icon's gold as accent (`CustomAccentColor` in `App.axaml`, the one hex colour). `App.axaml` only loads the theme and `Styles/AppStyles.axaml`, which holds only what the theme lacks.
 
-- **Use a FluentAvalonia control before drawing anything** (`FANavigationView`, `FASettingsExpander`, `FANumberBox`, `FACommandBar`, `FAComboBox`, `FAInfoBar`, `FAContentDialog`...); stock Avalonia `ProgressBar`, `CheckBox`, `TextBox` otherwise. Custom only where nothing exists: the chest grid with drag and drop, skill tiles and Way banners (`Button.tile`), `ListRow`, `IconTile`, `PlayerSwitcher`, `NumberBoxGuard`, `PortraitView` (the 3D head).
+- **Use a FluentAvalonia control before drawing anything** (`FANavigationView`, `FASettingsExpander`, `FANumberBox`, `FACommandBar`, `FAComboBox`, `FAInfoBar`, `FAContentDialog`...); stock Avalonia `ProgressBar`, `CheckBox`, `TextBox` otherwise. Custom only where nothing exists: the chest grid with drag and drop, skill tiles and Way banners (`Button.tile`), `ListRow`, `IconTile`, `PlayerSwitcher`, `NumberBoxGuard`, `PortraitView` (the 3D head or horse).
 - Rely on FluentAvalonia: no app tokens, no layout classes.
   - Text: the theme's `ControlTheme`s. `SubtitleTextBlockStyle` (an entity's name), `BodyStrongTextBlockStyle` (a row's name), `CaptionTextBlockStyle` (small print); add `Classes="secondary"` for hint grey. A game description is italic.
   - Colours and corners: theme resource keys. Never a hex value or a hand-set font size.

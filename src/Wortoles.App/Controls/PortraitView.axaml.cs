@@ -8,26 +8,26 @@ using Wortoles.Domain.Units;
 
 namespace Wortoles.App.Controls;
 
-/// <summary>A person's head in 3D, as the game would show it without a helmet. It turns when dragged, or with the left and right arrow keys.</summary>
+/// <summary>A person's head in 3D, as the game would show it without a helmet, or a horse. It turns when dragged, or with the left and right arrow keys.</summary>
 public partial class PortraitView : UserControl
 {
-    public static readonly StyledProperty<Look?> LookProperty = AvaloniaProperty.Register<PortraitView, Look?>(nameof(Look));
+    public static readonly StyledProperty<UnitLook?> LookProperty = AvaloniaProperty.Register<PortraitView, UnitLook?>(nameof(Look));
     public static readonly StyledProperty<IItemIconProvider?> IconsProperty = AvaloniaProperty.Register<PortraitView, IItemIconProvider?>(nameof(Icons));
 
     /// <summary>In degrees for each pixel: the face stays about under the mouse.</summary>
     private const float DragTurn = 0.75f;
 
     private const float KeyTurn = 15;
-    private (Look? Look, float Turn) drawn;
+    private (UnitLook? Look, float Turn) drawn;
     private float turn;
     private double dragX;
     private bool isDrawing;
 
     public PortraitView() => InitializeComponent();
 
-    public Look? Look { get => GetValue(LookProperty); set => SetValue(LookProperty, value); }
+    public UnitLook? Look { get => GetValue(LookProperty); set => SetValue(LookProperty, value); }
 
-    /// <summary>What draws the head.</summary>
+    /// <summary>What draws it.</summary>
     public IItemIconProvider? Icons { get => GetValue(IconsProperty); set => SetValue(IconsProperty, value); }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -76,7 +76,7 @@ public partial class PortraitView : UserControl
         _ = DrawAsync();
     }
 
-    /// <summary>Draws the head as it is now; when it changes or turns meanwhile, only the last one is drawn next.</summary>
+    /// <summary>Draws it as it is now; when it changes or turns meanwhile, only the last one is drawn next.</summary>
     private async Task DrawAsync()
     {
         if (isDrawing)
@@ -87,7 +87,7 @@ public partial class PortraitView : UserControl
         isDrawing = true;
         while (Icons is { } icons && Look is { } look && drawn != (look, turn))
         {
-            (Look, float) next = (look, turn);
+            (UnitLook, float) next = (look, turn);
             IImage? old = Picture.Source;
             Picture.Source = await icons.DrawPortraitAsync(look, turn);
             Missing.IsVisible = Picture.Source is null;

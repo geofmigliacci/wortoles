@@ -45,7 +45,7 @@ internal static class UnitRecords
         ["status"] = n => EditPlan.WList([.. LycanthropyRecords.NewStatuses(n.Save, n.Unit, n.Added)]),
         ["skinData"] = n => n.Skin,
         ["originRegion"] = _ => EditPlan.WStr("Worldwide"),
-        ["skinTextureIndex"] = Zero,
+        ["skinTextureIndex"] = n => n.Unit.HorseLook is { IsPony: true } pony ? HorseLookRecords.PonyBytes(pony) : [0],
         ["aptitudePoints"] = n => EditPlan.WInt(n.Unit.AptitudePoints),
         ["aptitudePointsPreselect"] = Empty,
         ["usedAptitudePoints"] = Zero,
@@ -289,8 +289,8 @@ internal static class UnitRecords
     }
 
     /// <summary>
-    /// The newcomer's look: a person has the one chosen in the editor, or else gets that of a villager or fighter of the save; a war horse gets that
-    /// of another one. The save keeps none for the other animals.
+    /// The newcomer's look: a person or a war horse has the one chosen in the editor, or else gets that of a villager or fighter, or of a war horse,
+    /// of the save. The save keeps none for the other animals.
     /// </summary>
     private static byte[] Skin(SaveContext save, Campaign campaign, Unit unit)
     {
@@ -307,6 +307,11 @@ internal static class UnitRecords
         if (unit.Look is { } chosen && models.FirstOrDefault(o => LookRecords.Read(save, o) is not null) is { } model)
         {
             return LookRecords.Bytes(model, chosen);
+        }
+
+        if (unit.HorseLook is { } coat && models.FirstOrDefault(o => HorseLookRecords.Read(save, o, "WarHorse") is not null) is { } horseModel)
+        {
+            return HorseLookRecords.Bytes(horseModel, coat);
         }
 
         List<FieldSpan> looks = [.. models

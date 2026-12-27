@@ -42,6 +42,27 @@ public class PortraitRendererTests
         failure.Should().BeNull();
     }
 
+    [Theory, InlineData(false), InlineData(true)]
+    public void Draw_AWarHorse_LaysThePatternOnItsCoat(bool gpu)
+    {
+        if (gpu && !OperatingSystem.IsWindows())
+        {
+            return; // no Direct3D there
+        }
+
+        IGameData game = Substitute.For<IGameData>();
+        game.ReadAtlas(Arg.Any<string>()).Returns((byte[]?)null);
+        game.ReadAtlas("chars/WarHorse/Model.fbx").Returns(Triangle("Mat_WarHorse", "unused.png"));
+        game.ReadAtlas("chars/WarHorse/WarHorse3_Albedo_1K.png").Returns(Plain(0xf800)); // red, in 5, 6 and 5 bits
+        game.ReadAtlas("chars/WarHorse/WarHorse4_Albedo_1K.png").Returns(Plain(0x001f)); // blue
+        game.ReadAtlas("chars/WarHorse/WarHorse_PintoMask2_1K.png").Returns(White());
+        using PortraitRenderer renderer = new(game) { Driver = gpu ? D3DDriverType.Warp : null };
+
+        Middle(renderer.Draw(new HorseLook(false, 3), 0, Size)!).Should().Match<byte[]>(p => p[0] == 0 && p[2] > 90 && p[3] == 255, "the coat is red");
+        Middle(renderer.Draw(new HorseLook(false, 3, 2, 4), 0, Size)!).Should().Match<byte[]>(p => p[0] > 90 && p[2] == 0, "the pattern covers it in blue");
+        renderer.Draw(new HorseLook(true, 1), 0, Size).Should().BeNull("a pony has a model of its own");
+    }
+
     [Fact]
     public void Draw_WithoutAGraphicsCard_SaysSoOnce_AndDrawsAnyway()
     {
@@ -71,15 +92,17 @@ public class PortraitRendererTests
 
     private static byte[] Middle(byte[] picture) => picture[(((Size / 2 * Size) + (Size / 2)) * 4)..][..4];
 
-    /// <summary>A 4x4 DXT1 texture.</summary>
-    private static byte[] White()
+    /// <summary>A 4x4 DXT1 texture of one colour.</summary>
+    private static byte[] White() => Plain(0xffff);
+
+    private static byte[] Plain(ushort color)
     {
         byte[] file = new byte[136];
         "DDS "u8.CopyTo(file);
         file[12] = file[16] = 4;
         file[28] = 1;
         "DXT1"u8.CopyTo(file.AsSpan(84));
-        file.AsSpan(128, 2).Fill(0xff); // the first colour; every pixel picks it
+        BitConverter.GetBytes(color).CopyTo(file, 128); // the first colour; every pixel picks it
         return file;
     }
 

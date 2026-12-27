@@ -1,4 +1,4 @@
-// Draws a part of a head. GpuPortraitCanvas fills Part and compiles both functions; CpuPortraitCanvas does the same sums without a graphics card.
+// Draws a part of a head or a horse. GpuPortraitCanvas fills Part and compiles both functions; CpuPortraitCanvas does the same sums without a graphics card.
 cbuffer Part : register(b0)
 {
     row_major float4x4 Place;

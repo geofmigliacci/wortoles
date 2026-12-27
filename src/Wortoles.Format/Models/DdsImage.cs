@@ -67,6 +67,23 @@ public sealed class DdsImage
         return image;
     }
 
+    /// <summary>This picture with <paramref name="top"/> laid over it, as much as <paramref name="strength"/> is red. All three have the same size.</summary>
+    public DdsImage Under(DdsImage top, DdsImage strength)
+    {
+        if ((top.Width, top.Height) != (Width, Height) || (strength.Width, strength.Height) != (Width, Height))
+        {
+            throw new InvalidDataException("The textures have different sizes.");
+        }
+
+        DdsImage mix = new(Width, Height);
+        for (int i = 0; i < rgba.Length; i++)
+        {
+            mix.rgba[i] = i % 4 == 3 ? rgba[i] : (byte)(rgba[i] + ((top.rgba[i] - rgba[i]) * strength.rgba[i - (i % 4)] / 255));
+        }
+
+        return mix;
+    }
+
     /// <summary>Two colours of 16 bits, then two bits for each pixel: one of the two or a mix. In DXT1 their order says whether the last value is a hole.</summary>
     private void Colors(ReadOnlySpan<byte> block, int left, int top, bool alphaBlocks)
     {

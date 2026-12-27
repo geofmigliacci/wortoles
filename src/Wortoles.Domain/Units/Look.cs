@@ -9,7 +9,7 @@ namespace Wortoles.Domain.Units;
 /// <param name="Beard">The number of the game's model, less one; <see cref="Shaven"/> without one, <see cref="WomansBeard"/> for a woman.</param>
 /// <param name="Tattoo">The number of the game's picture; 0 for none.</param>
 /// <param name="WarPaint">The number of the game's picture; 0 for none.</param>
-public sealed record Look(bool Woman, int Face, int Hair, int Beard, int Tattoo, int WarPaint, int SkinColor, int HairColor, int TattooColor, int WarPaintColor)
+public sealed record Look(bool Woman, int Face, int Hair, int Beard, int Tattoo, int WarPaint, int SkinColor, int HairColor, int TattooColor, int WarPaintColor) : UnitLook
 {
     public const int Bald = -1;
     public const int Shaven = -1;
@@ -75,7 +75,7 @@ public sealed record Look(bool Woman, int Face, int Hair, int Beard, int Tattoo,
     public static IReadOnlyList<int> MarkColors => AllMarkColors;
 
     /// <summary>Whether the game's character creation could have made it.</summary>
-    public bool IsValid => Faces.Contains(Face) && Hairs.Contains(Hair) && Beards.Contains(Beard) && Marks.Contains(Tattoo) && Marks.Contains(WarPaint)
+    public override bool IsValid => Faces.Contains(Face) && Hairs.Contains(Hair) && Beards.Contains(Beard) && Marks.Contains(Tattoo) && Marks.Contains(WarPaint)
         && SkinColors.Contains(SkinColor) && HairColors.Contains(HairColor) && MarkColors.Contains(TattooColor) && MarkColors.Contains(WarPaintColor);
 
     /// <summary>Another face, with the hair and colours that go with it: as in the game, a colour keeps its place in the list.</summary>
@@ -102,7 +102,7 @@ public sealed record Look(bool Woman, int Face, int Hair, int Beard, int Tattoo,
         return next.WithFace(next.Faces.Last(f => f <= Face));
     }
 
-    private static int SamePlace(int color, IReadOnlyList<int> from, IReadOnlyList<int> to) => to[Math.Clamp(from.ToList().IndexOf(color), 0, to.Count - 1)];
+    internal static int[] Opaque(params int[] colors) => [.. colors.Select(c => c | unchecked((int)0xff000000))];
 
-    private static int[] Opaque(params int[] colors) => [.. colors.Select(c => c | unchecked((int)0xff000000))];
+    private static int SamePlace(int color, IReadOnlyList<int> from, IReadOnlyList<int> to) => to[Math.Clamp(from.ToList().IndexOf(color), 0, to.Count - 1)];
 }

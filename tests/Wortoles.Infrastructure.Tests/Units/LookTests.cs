@@ -46,7 +46,7 @@ public class LookTests
         SaveDocument back = Fixtures.RoundTrip(doc);
 
         back.Campaign.Units.Single(u => u.Uid == fighter.Uid).Look.Should().Be(fighter.Look);
-        doc.Campaign.AddFighter(doc.Catalog.FindClass("Bear")!, "Bear", woman).Look.Should().BeNull();
+        doc.Campaign.AddFighter(doc.Catalog.FindClass("Bear")!, "Bear", woman).Should().Match<Unit>(b => b.Look == null && b.HorseLook == null);
     }
 
     [Fact]

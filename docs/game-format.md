@@ -168,7 +168,9 @@ An `st.Unit` holds the name, attributes (`upgrades`), traits, skills (`learntSki
 - `horseman._progress`: the cavalier's skills and current objective.
 - `werewolf.kind`: the lycanthrope's form, `Werewolf` or `WerewolfBear`. The unit's `status` list must hold the matching gene, `WerewolfGeneGamma` or `WerewolfGeneBeta`. An injection is one more status.
 
-A person's look is `woman` and `skinData`, an object without a class. `face`, `hair` and `beard` are the number of the model less one (-1 for no hair or beard, -2 for a woman's beard); `tattoo` and `warpaint` are picture numbers, 0 for none. The face sets `skinPalette`, which decides the hair styles and the colours (`Look`). Animals and saves from 2023 do not have all these fields.
+A person's look is `woman` and `skinData`, an object without a class. `face`, `hair` and `beard` are the number of the model less one (-1 for no hair or beard, -2 for a woman's beard); `tattoo` and `warpaint` are picture numbers, 0 for none. The face sets `skinPalette`, which decides the hair styles and the colours (`Look`). Saves from 2023 do not have all these fields.
+
+A war horse's `skinData` has `coatColor` (1 to 13) and may have `coatPattern` with `patternColor` (another coat), `faceMark` and `legMark` (1 to 8 each); a missing field or null is none. A pony has no `skinData`: its coat is `skinTextureIndex`, 0 to 10 (`HorseLook`).
 
 `job` points at the trait of the current profession, and `jobsLevel` holds the level of each one practised.
 
@@ -228,7 +230,7 @@ What the editor reads:
 
 ### 3D models
 
-Code: `Models/`. The `.fbx` files of `assets.pak` are HMD, the model format of the Heaps engine, and most `.png` files next to them are DDS textures (DXT1 or DXT5). `PortraitRenderer` (`Portraits/`) draws a head from `chars/Basemesh/ModelFace{n}`, `chars/Hair/Hair{n}`, `chars/Hair/Beard{n}` (a `W` ends the women's faces and hair), `chars/Face/Tattoo` and `chars/Face/Warpaint`.
+Code: `Models/`. The `.fbx` files of `assets.pak` are HMD, the model format of the Heaps engine, and most `.png` files next to them are DDS textures (DXT1 or DXT5). `PortraitRenderer` (`Portraits/`) draws a head from `chars/Basemesh/ModelFace{n}`, `chars/Hair/Hair{n}`, `chars/Hair/Beard{n}` (a `W` ends the women's faces and hair), `chars/Face/Tattoo` and `chars/Face/Warpaint`. It draws a horse from `chars/WarHorse` or `chars/Horse`: the pattern and the marks are masks that show another coat, the white one for the marks.
 
 ## Game code: `hlboot.dat`
 

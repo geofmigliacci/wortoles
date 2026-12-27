@@ -4,13 +4,13 @@ using Wortoles.Format.Models;
 
 namespace Wortoles.Infrastructure.Portraits;
 
-/// <summary>Draws a head without a graphics card, pixel by pixel.</summary>
+/// <summary>Draws a head or a horse without a graphics card, pixel by pixel.</summary>
 internal static class CpuPortraitCanvas
 {
     /// <summary>As <see cref="PortraitRenderer.Draw"/>.</summary>
     public static byte[] Draw(PortraitScene scene, float turn, int size)
     {
-        Canvas canvas = new(size, scene.Centre);
+        Canvas canvas = new(size, scene.Middle.Y, scene.View);
         Matrix4x4 view = scene.Turned(turn);
         foreach (PortraitPart part in scene.Parts)
         {
@@ -21,7 +21,7 @@ internal static class CpuPortraitCanvas
     }
 
     /// <summary>The nearest surface wins.</summary>
-    private sealed class Canvas(int size, float centre)
+    private sealed class Canvas(int size, float centre, float view)
     {
         private readonly float[] depths = [.. Enumerable.Repeat(float.NegativeInfinity, size * size)];
 
@@ -99,7 +99,7 @@ internal static class CpuPortraitCanvas
             Pixels[(at * 4) + 3] = 255;
         }
 
-        private Vector3 OnPicture(Vector3 p) => new((size / 2f) + (p.X * size / PortraitScene.View), (size / 2f) - ((p.Y - centre) * size / PortraitScene.View), p.Z);
+        private Vector3 OnPicture(Vector3 p) => new((size / 2f) + (p.X * size / view), (size / 2f) - ((p.Y - centre) * size / view), p.Z);
 
         private (int First, int Last) Span(float a, float b, float c) =>
             ((int)MathF.Max(0, MathF.Floor(MathF.Min(a, MathF.Min(b, c)))), (int)MathF.Min(size - 1, MathF.Ceiling(MathF.Max(a, MathF.Max(b, c)))));

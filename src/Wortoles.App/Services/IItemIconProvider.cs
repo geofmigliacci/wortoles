@@ -26,6 +26,6 @@ public interface IItemIconProvider
     /// <summary>The game's picture of 1 to 3 stars; null for any other number.</summary>
     IImage? GetStars(int quality);
 
-    /// <summary>Draws a person's head, <paramref name="turn"/> degrees away from facing the viewer, off the UI thread; null when the game is missing or its models have changed.</summary>
-    Task<IImage?> DrawPortraitAsync(Look look, float turn);
+    /// <summary>Draws a person's head or a horse, turned by <paramref name="turn"/> degrees, off the UI thread; null when the game is missing or its models have changed.</summary>
+    Task<IImage?> DrawPortraitAsync(UnitLook look, float turn);
 }

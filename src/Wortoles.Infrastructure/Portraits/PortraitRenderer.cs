@@ -9,13 +9,16 @@ using Wortoles.Infrastructure.GameData;
 namespace Wortoles.Infrastructure.Portraits;
 
 /// <summary>
-/// Draws a head with the game's own models and pictures, which have no ready-made portrait: on the graphics card, or without one when that fails.
+/// Draws a person's head or a whole horse with the game's own models and pictures, which have no ready-made portrait: on the graphics card, or without one when that fails.
 /// <paramref name="gpuFailed"/> is told why, once.
 /// </summary>
 public sealed class PortraitRenderer(IGameData data, Action<Exception>? gpuFailed = null) : IDisposable
 {
     private const int TextureWidth = 512;
     private const string HeadJoint = "JNT_HeadJ";
+
+    /// <summary>The height of a picture of a head, in the game's metres.</summary>
+    private const float HeadHeight = 0.42f;
 
     /// <summary>A hair model lies on its back, facing the side.</summary>
     private static readonly Matrix4x4 HairTurn =
@@ -25,23 +28,25 @@ public sealed class PortraitRenderer(IGameData data, Action<Exception>? gpuFaile
 
     /// <summary>The files of the last scene: the next one mostly needs the same.</summary>
     private Dictionary<string, object?> files = [];
-    private (Look Look, PortraitScene Scene)? last;
+    private (UnitLook Look, PortraitScene Scene)? last;
     private GpuPortraitCanvas? gpu;
 
     /// <summary>What draws on the "graphics card"; null for none. A test takes Windows' own software one, which every machine has.</summary>
     internal D3DDriverType? Driver { get; set; } = D3DDriverType.Hardware;
 
     /// <summary>
-    /// The head, turned by <paramref name="turn"/> degrees from facing the viewer, on a transparent square of <paramref name="size"/> pixels, four
+    /// The head, turned by <paramref name="turn"/> degrees from facing the viewer, or the horse, from standing half sideways, on a transparent square of <paramref name="size"/> pixels, four
     /// bytes each (blue, green, red, alpha), the top row first. Null when the game or one of its models is missing.
     /// </summary>
-    public byte[]? Draw(Look look, float turn, int size)
+    public byte[]? Draw(UnitLook look, float turn, int size)
     {
         lock (gate)
         {
             if (last?.Look != look)
             {
-                last = Scene(look) is { } built ? (look, built) : null;
+                Dictionary<string, object?> old = files;
+                files = [];
+                last = (look is HorseLook horse ? Horse(horse, old) : look is Look person ? Head(person, old) : null) is { } built ? (look, built) : null;
             }
 
             return last is { Scene: { } scene } ? Draw(scene, turn, size) : null;
@@ -68,7 +73,7 @@ public sealed class PortraitRenderer(IGameData data, Action<Exception>? gpuFaile
 
                 return gpu.Draw(scene, turn);
             }
-            catch (Exception e) // no card, no Direct3D, not Windows: whatever it is, the head can still be drawn
+            catch (Exception e) // no card, no Direct3D, not Windows: whatever it is, it can still be drawn
             {
                 Driver = null;
                 gpu?.Dispose();
@@ -80,10 +85,71 @@ public sealed class PortraitRenderer(IGameData data, Action<Exception>? gpuFaile
         return CpuPortraitCanvas.Draw(scene, turn, size);
     }
 
-    private PortraitScene? Scene(Look look)
+    private PortraitScene? Horse(HorseLook look, Dictionary<string, object?> old)
     {
-        Dictionary<string, object?> old = files;
-        files = [];
+        if (Model(look.IsPony ? "chars/Horse/Model.fbx" : "chars/WarHorse/Model.fbx", old) is not { } model)
+        {
+            return null;
+        }
+
+        DdsImage? Laid(DdsImage? under, string top, string strength) =>
+            under is not null && Texture(top, old) is { } color && Texture(strength, old) is { } where ? under.Under(color, where) : under;
+
+        const string Folder = "chars/WarHorse/WarHorse";
+        string Coat(int number) => $"{Folder}{number}_Albedo_1K.png";
+        string Mane(int number) => $"{Folder}Hair{number}_Albedo_256.png";
+        DdsImage? coat;
+        DdsImage? mane;
+        if (look.IsPony)
+        {
+            coat = Texture($"chars/Horse/Horse{look.Coat:00}_Albedo_1K.png", old);
+            mane = Texture($"chars/Horse/Horse{look.Coat:00}_Fur_Albedo_1K.png", old);
+        }
+        else
+        {
+            coat = Texture(Coat(look.Coat), old);
+            mane = Texture(Mane(look.Coat), old);
+            if (look.Pattern > 0)
+            {
+                coat = Laid(coat, Coat(look.PatternColor), $"{Folder}_PintoMask{look.Pattern}_1K.png");
+                mane = Laid(mane, Mane(look.PatternColor), $"{Folder}Hair_PintoMask_256.png");
+            }
+
+            // The marks show the white coat
+            coat = look.FaceMark > 0 ? Laid(coat, Coat(1), $"{Folder}_FaceMark{look.FaceMark}_1K.png") : coat;
+            coat = look.LegMark > 0 ? Laid(coat, Coat(1), $"{Folder}_LegsMark{look.LegMark}_1K.png") : coat;
+        }
+
+        // Half sideways; a pony's model already lies across
+        Matrix4x4 place = Matrix4x4.CreateRotationY((look.IsPony ? -45 : 45) * MathF.PI / 180);
+        List<PortraitPart> parts = [];
+        foreach ((HmdMesh mesh, HmdPart part) in model.Meshes.SelectMany(m => m.Parts.Select(p => (m, p))))
+        {
+            (DdsImage? texture, float strength, bool isHair) = part.Material switch
+            {
+                "Mat_WarHorse" or "Mat_Horse1" => (coat, PortraitScene.ColorStrength, false),
+                "Mat_WarHorseHair" or "Mat_Horse_Fur1" => (mane, PortraitScene.ColorStrength, true),
+                _ => (Texture(part.Texture, old), 1, true), // the harness
+            };
+            if (texture is not null)
+            {
+                parts.Add(new PortraitPart(mesh, part, place, texture, new Vector3(strength), [], isHair));
+            }
+        }
+
+        if (parts.Count == 0)
+        {
+            return null;
+        }
+
+        // As large as fits whichever way it is turned
+        Vector3[] corners = [.. parts.Select(p => p.Mesh).Distinct().SelectMany(m => m.Positions).Select(p => Vector3.Transform(p, place))];
+        Vector3 middle = (corners.Aggregate(Vector3.Min) + corners.Aggregate(Vector3.Max)) / 2;
+        return new PortraitScene(middle, corners.Max(c => new Vector2(c.X - middle.X, c.Z - middle.Z).Length()) * 2.05f, parts);
+    }
+
+    private PortraitScene? Head(Look look, Dictionary<string, object?> old)
+    {
         string sex = look.Woman ? "W" : string.Empty;
         if (Model($"chars/Basemesh/ModelFace{look.Face + 1}{sex}.fbx", old) is not { } body || body.FindJoint(HeadJoint) is not { } head)
         {
@@ -129,7 +195,7 @@ public sealed class PortraitRenderer(IGameData data, Action<Exception>? gpuFaile
             Add(beard, onHead * head, look.HairColor, "Jewelry", isHair: true);
         }
 
-        return new PortraitScene(head.Translation, parts);
+        return new PortraitScene(head.Translation + new Vector3(0, 0.075f, 0), HeadHeight, parts);
     }
 
     private HmdModel? Model(string file, Dictionary<string, object?> old) => Load(file, old, HmdModel.Read);

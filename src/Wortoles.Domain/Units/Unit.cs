@@ -36,6 +36,7 @@ public sealed class Unit
     private SkillTree? skills;
     private Cavalier? cavalier;
     private Look? look;
+    private HorseLook? horseLook;
 
     internal Unit(Campaign campaign, int uid)
     {
@@ -151,6 +152,21 @@ public sealed class Unit
             }
 
             look = look is null ? throw new NotSupportedException("This unit's look cannot be edited.") : value;
+        }
+    }
+
+    /// <summary>The coat of a war horse or a pony; null for any other unit, or when it cannot be edited.</summary>
+    public HorseLook? HorseLook
+    {
+        get => horseLook;
+        set
+        {
+            if (value is not { IsValid: true })
+            {
+                throw new ArgumentException("The game has no such coat.", nameof(value));
+            }
+
+            horseLook = horseLook?.IsPony == value.IsPony ? value : throw new NotSupportedException("This unit cannot have that coat.");
         }
     }
 
@@ -464,6 +480,15 @@ public sealed class Unit
             unit.LoadLook(looks.Length == 0 ? null : looks[unit.Uid % looks.Length]);
         }
 
+        if (unitClass.Id == "Pony")
+        {
+            unit.LoadHorseLook(new HorseLook(true, 1));
+        }
+        else if (unitClass.IsMount)
+        {
+            unit.LoadHorseLook(campaign.Units.Select(u => u.HorseLook).FirstOrDefault(l => l is { IsPony: false }));
+        }
+
         unit.Skills = SkillTree.Create(unit, campaign.Catalog);
         if (unit.Skills?.Tiers.FirstOrDefault(t => t.Level == 0) is { Skills: [Skill first, ..] })
         {
@@ -499,6 +524,9 @@ public sealed class Unit
 
     /// <summary>Called by the mapper, for a look that can be edited.</summary>
     internal void LoadLook(Look? saved) => look = saved;
+
+    /// <summary>Called by the mapper, for a coat that can be edited.</summary>
+    internal void LoadHorseLook(HorseLook? saved) => horseLook = saved;
 
     internal void Load(string? kind, int level, int aptitudePoints, int xp, int usedUpgrades, IReadOnlyList<UnitUpgrade> upgrades,
         IReadOnlyList<string> learnt, IReadOnlyDictionary<string, int> skillLevels, IEnumerable<UnitTrait> saved, int salary = 0)

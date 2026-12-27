@@ -76,6 +76,7 @@ internal sealed class UnitMapper : ISaveMapper
             }
 
             unit.LoadLook(LookRecords.Read(save, o));
+            unit.LoadHorseLook(HorseLookRecords.Read(save, o, unit.ClassId));
             unit.Skills = SkillTree.Create(unit, campaign.Catalog);
             units.Add(unit);
         }
@@ -101,6 +102,7 @@ internal sealed class UnitMapper : ISaveMapper
             WriteSkills(save.Graph, plan, o, unit);
             WriteTraits(save, plan, o, unit, gone, added);
             LookRecords.Write(plan, o, unit);
+            HorseLookRecords.Write(plan, o, unit);
             LycanthropyRecords.Write(save, campaign.Catalog, plan, o, unit, gone, added);
         }
 

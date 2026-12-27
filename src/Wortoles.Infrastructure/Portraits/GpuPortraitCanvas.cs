@@ -14,7 +14,7 @@ using PixelFormat = Silk.NET.DXGI.Format;
 namespace Wortoles.Infrastructure.Portraits;
 
 /// <summary>
-/// Draws a head with Direct3D 11, into memory instead of a window. The models and pictures stay on the card from one drawing to the next, so
+/// Draws a head or a horse with Direct3D 11, into memory instead of a window. The models and pictures stay on the card from one drawing to the next, so
 /// turning one only sends its new angle.
 /// </summary>
 internal sealed unsafe partial class GpuPortraitCanvas : IDisposable
@@ -71,7 +71,7 @@ internal sealed unsafe partial class GpuPortraitCanvas : IDisposable
         Matrix4x4 view = scene.Turned(turn);
         foreach (PortraitPart part in scene.Parts)
         {
-            Draw(part, part.Place * view, scene.Centre);
+            Draw(part, part.Place * view, scene);
         }
 
         context.ResolveSubresource(flat, 0, color, 0, PixelFormat.FormatB8G8R8A8Unorm);
@@ -215,12 +215,12 @@ internal sealed unsafe partial class GpuPortraitCanvas : IDisposable
         return target;
     }
 
-    private void Draw(PortraitPart part, Matrix4x4 place, float centre)
+    private void Draw(PortraitPart part, Matrix4x4 place, PortraitScene scene)
     {
         Constants values = new()
         {
             Place = place,
-            View = new(centre, 2 / PortraitScene.View, PortraitScene.Cutout, part.IsHair ? 1 : 0),
+            View = new(scene.Middle.Y, 2 / scene.View, PortraitScene.Cutout, part.IsHair ? 1 : 0),
             Light = new(PortraitScene.Light, PortraitScene.Shade),
             Tint = new(part.Tint, PortraitScene.Glow),
             Ink0 = part.Marks.Count > 0 ? new(part.Marks[0].Color, 1) : default,

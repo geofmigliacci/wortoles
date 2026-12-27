@@ -132,7 +132,7 @@ public partial class UnitRow : ObservableObject
     /// <summary>Null for a unit that cannot be a lycanthrope (an animal).</summary>
     public LycanthropySheet? Lycanthropy { get; }
 
-    /// <summary>Null for a unit whose look cannot be edited (an animal).</summary>
+    /// <summary>Null for a unit whose look cannot be edited (a bear).</summary>
     public AppearanceSheet? Appearance { get; }
 
     public bool HasAttributes => Attributes.Count > 0;

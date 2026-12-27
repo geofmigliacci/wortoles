@@ -128,7 +128,7 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
 
     public IImage? GetStars(int quality) => quality is >= 1 and <= 3 ? GetIcon(Stars[quality - 1]) : null;
 
-    public Task<IImage?> DrawPortraitAsync(Look look, float turn) => Task.Run(IImage? () =>
+    public Task<IImage?> DrawPortraitAsync(UnitLook look, float turn) => Task.Run(IImage? () =>
     {
         try
         {

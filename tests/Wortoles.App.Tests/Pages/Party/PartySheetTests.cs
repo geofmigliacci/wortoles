@@ -72,8 +72,8 @@ public sealed class PartySheetTests : MainViewModelTestBase
     public async Task Appearance_IsChosenByPlace_ShownInThePreview_AndSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
-        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Appearance?.Sex == 0);
-        AppearanceSheet sheet = unit.Appearance!;
+        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Appearance is FighterAppearance { Sex: 0 });
+        FighterAppearance sheet = (FighterAppearance)unit.Appearance!;
         vm.Party.SelectedUnit = unit;
         vm.Party.AppearanceTab.IsShown.Should().BeTrue();
         sheet.Icons.Should().Be(Icons, "the preview draws with it");
@@ -94,7 +94,30 @@ public sealed class PartySheetTests : MainViewModelTestBase
         Look chosen = unit.Unit.Look!;
         await vm.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Look.Should().Be(chosen);
-        vm.Party.Units.First(u => u.InParty && u.Lycanthropy is null).Appearance.Should().BeNull("an animal has no such look");
+    }
+
+    [Fact]
+    public async Task Appearance_OfAHorse_IsItsCoat_AndSaves()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Appearance is HorseAppearance { IsWarHorse: true });
+        HorseAppearance sheet = (HorseAppearance)unit.Appearance!;
+        vm.Party.SelectedUnit = unit;
+        vm.Party.AppearanceTab.IsShown.Should().BeTrue();
+
+        sheet.Coats[2].ChooseCommand.Execute(null);
+        sheet.Pattern = 0;
+        sheet.HasPattern.Should().BeFalse();
+        sheet.PatternColors.Should().HaveCount(13).And.NotContain(c => c.IsSelected);
+        sheet.Pattern = 99;
+        sheet.Pattern.Should().Be(8, "a number past the last picture gives the last one");
+        sheet.PatternColors[4].ChooseCommand.Execute(null);
+        (sheet.FaceMark, sheet.LegMark) = (4, 0);
+        sheet.Coats.Should().ContainSingle(c => c.IsSelected).Which.Should().Be(sheet.Coats[2]);
+
+        vm.IsDirty.Should().BeTrue();
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Appearance!.Look.Should().Be(new HorseLook(false, 3, 8, 5, 4, 0));
     }
 
     [Fact]
