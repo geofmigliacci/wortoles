@@ -26,7 +26,6 @@ public partial class UnitRow : ObservableObject
     private readonly IDialogService dialogs;
     private readonly Action<string> report;
     private UnitLook? drawnLook;
-    private IImage? head;
     [ObservableProperty] private string xpText = string.Empty;
     [ObservableProperty] private double xpPercent;
     [ObservableProperty] private string? traitMessage;
@@ -71,7 +70,10 @@ public partial class UnitRow : ObservableObject
     public IImage? Emblem => Skills?.CurrentSpec?.Icon;
 
     /// <summary>What the list of fighters shows: the unit's head once it is drawn, or the class of a unit without a look to draw (a bear).</summary>
-    public IImage? ListPicture => Appearance is null ? ClassIcon : head;
+    public IImage? ListPicture => Appearance is null ? ClassIcon : Head?.Picture;
+
+    /// <summary>The last head drawn, with the look it shows; null until the first one is.</summary>
+    public (UnitLook Look, IImage? Picture)? Head { get; private set; }
 
     /// <summary>The class beside its name in the list; null for a horse, whose head says it, and for a unit whose picture it already is.</summary>
     public IImage? ListClassIcon => Appearance is FighterAppearance ? ClassIcon : null;
@@ -173,8 +175,18 @@ public partial class UnitRow : ObservableObject
         IImage? drawn = await icons.DrawHeadAsync(look);
         if (look == drawnLook) // else it changed meanwhile, and that one is on its way
         {
-            head = drawn;
+            Head = (look, drawn);
             OnPropertyChanged(nameof(ListPicture));
+        }
+    }
+
+    /// <summary>Shows a head already drawn, if there is one of the unit's look: saving reads every unit again, and drawing them again would make the list flicker.</summary>
+    public void TakeHead(IReadOnlyDictionary<UnitLook, IImage> drawn)
+    {
+        if (Appearance?.Look is { } look && drawn.TryGetValue(look, out IImage? picture))
+        {
+            drawnLook = look;
+            Head = (look, picture);
         }
     }
 

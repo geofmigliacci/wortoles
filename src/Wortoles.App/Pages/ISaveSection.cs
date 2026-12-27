@@ -14,7 +14,7 @@ public interface ISaveSection
     /// <summary>What the user has selected (player, fighter, tab), as an opaque value for <see cref="RestoreView"/>; null when there is nothing to keep.</summary>
     object? CaptureView() => null;
 
-    /// <summary>Re-selects what <see cref="CaptureView"/> returned, after the section was refilled from the re-read save. Anything that no longer exists is ignored.</summary>
+    /// <summary>Called after every load. Re-selects what <see cref="CaptureView"/> returned when the save was only read again; null for a save just opened. Anything that no longer exists is ignored.</summary>
     void RestoreView(object? state)
     {
     }

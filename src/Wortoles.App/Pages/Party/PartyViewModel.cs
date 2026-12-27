@@ -66,6 +66,15 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     public Task LoadAsync(Campaign? campaign, GameCatalog? catalog)
     {
         SelectedUnit = null;
+        Dictionary<UnitLook, IImage> heads = [];
+        foreach (UnitRow row in Units)
+        {
+            if (row.Head is { Look: { } look, Picture: { } picture })
+            {
+                heads[look] = picture;
+            }
+        }
+
         Units.Clear();
         this.campaign = campaign;
         this.catalog = catalog;
@@ -74,12 +83,13 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
             IImage? gold = GoldIcon(catalog);
             foreach (Unit unit in campaign.Units)
             {
-                Units.Add(Row(unit, catalog, gold));
+                UnitRow row = Row(unit, catalog, gold);
+                row.TakeHead(heads);
+                Units.Add(row);
             }
         }
 
         UnitsChanged();
-        SelectedUnit = VisibleUnits.FirstOrDefault();
         _ = DrawHeadsAsync([.. VisibleUnits]);
         EditsChanged?.Invoke();
         return Task.CompletedTask;
@@ -87,13 +97,12 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
 
     public object? CaptureView() => (SelectedUnit?.Unit.Uid, SelectedTab);
 
+    /// <summary>Selects once, straight after a load: a fighter or a tab shown on the way would be seen for a moment.</summary>
     public void RestoreView(object? state)
     {
-        if (state is (int uid, SheetTab tab))
-        {
-            SelectedUnit = Units.FirstOrDefault(u => u.Unit.Uid == uid);
-            SelectedTab = tab;
-        }
+        (int? uid, SheetTab tab) = state is (int u, SheetTab t) ? ((int?)u, t) : (null, FighterTab);
+        SelectedUnit = Units.FirstOrDefault(r => r.Unit.Uid == uid) ?? VisibleUnits.FirstOrDefault();
+        SelectedTab = tab;
     }
 
     [RelayCommand]
@@ -154,10 +163,15 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
 
     partial void OnSelectedUnitChanged(UnitRow? value)
     {
-        SkillsTab.IsShown = value?.HasSkills == true;
-        CavalierTab.IsShown = value?.HasCavalier == true;
-        LycanthropyTab.IsShown = value?.Lycanthropy is not null;
-        AppearanceTab.IsShown = value?.Appearance is not null;
+        if (value is null)
+        {
+            return; // no sheet is shown; the tabs wait for the next fighter
+        }
+
+        SkillsTab.IsShown = value.HasSkills;
+        CavalierTab.IsShown = value.HasCavalier;
+        LycanthropyTab.IsShown = value.Lycanthropy is not null;
+        AppearanceTab.IsShown = value.Appearance is not null;
         if (SelectedTab is { IsShown: false })
         {
             SelectedTab = FighterTab;

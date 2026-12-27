@@ -106,6 +106,10 @@
             <Style Selector="ListBoxItem">
               <Setter Property="Padding" Value="6,0,8,0" />
             </Style>
+            <!-- The page is disabled while it saves: faded for that moment, the heads would flicker -->
+            <Style Selector="ListBoxItem:disabled">
+              <Setter Property="Opacity" Value="1" />
+            </Style>
           </ListBox.Styles>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="party:UnitRow">

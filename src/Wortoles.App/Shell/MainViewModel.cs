@@ -335,20 +335,24 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>Fills every section from the save; the task ends once they can be shown. The editor itself is shown by <see cref="Finish"/>.</summary>
-    private Task Fill(LoadedSave save)
+    private Task Fill(LoadedSave save, object?[]? views = null)
     {
         doc = save.Doc;
         CurrentPath = save.Path;
         CurrentSummary = save.Summary;
-        return LoadSections(doc);
+        return LoadSections(doc, views);
     }
 
-    private async Task LoadSections(SaveDocument? loaded)
+    private async Task LoadSections(SaveDocument? loaded, object?[]? views = null)
     {
         loading = true;
         try
         {
             await Task.WhenAll(sections.Select(s => s.LoadAsync(loaded?.Campaign, loaded?.Catalog)));
+            for (int i = 0; i < sections.Length; i++)
+            {
+                sections[i].RestoreView(views?[i]);
+            }
         }
         finally
         {
@@ -472,11 +476,7 @@ public partial class MainViewModel : ObservableObject
         try
         {
             object?[] views = [.. sections.Select(s => s.CaptureView())];
-            await Fill(await session.OpenAsync(path));
-            for (int i = 0; i < sections.Length; i++)
-            {
-                sections[i].RestoreView(views[i]);
-            }
+            await Fill(await session.OpenAsync(path), views);
         }
         catch (Exception e)
         {

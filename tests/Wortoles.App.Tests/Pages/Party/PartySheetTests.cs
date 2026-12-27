@@ -127,6 +127,23 @@ public sealed class PartySheetTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task List_KeepsTheHeads_WhenTheSaveIsReadAgainAfterSaving()
+    {
+        Icons.DrawHeadAsync(Arg.Any<UnitLook>()).Returns(_ => Task.FromResult<IImage?>(Substitute.For<IImage>()));
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        UnitRow changed = vm.Party.VisibleUnits.First(u => u.Appearance is FighterAppearance { Sex: 0 });
+        ((FighterAppearance)changed.Appearance!).Face = 11;
+        IImage?[] before = [.. vm.Party.VisibleUnits.Select(u => u.ListPicture)];
+        Icons.ClearReceivedCalls();
+
+        await vm.SaveCommand.ExecuteAsync(null);
+
+        vm.Party.VisibleUnits.Should().NotContain(changed, "the save was read again");
+        vm.Party.VisibleUnits.Select(u => u.ListPicture).Should().Equal(before);
+        await Icons.DidNotReceive().DrawHeadAsync(Arg.Any<UnitLook>());
+    }
+
+    [Fact]
     public async Task Appearance_IsChosenByPlace_ShownInThePreview_AndSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
