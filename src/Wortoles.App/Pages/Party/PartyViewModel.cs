@@ -43,7 +43,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     public SheetTab CavalierTab { get; } = new("Cavalier");
     public SheetTab LycanthropyTab { get; } = new("Lycanthropy");
     public SheetTab AppearanceTab { get; } = new("Appearance");
-    public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, CavalierTab, LycanthropyTab, AppearanceTab];
+    public IReadOnlyList<SheetTab> Tabs => [FighterTab, AppearanceTab, SkillsTab, CavalierTab, LycanthropyTab];
 
     /// <summary>The tab shown; it stays from one fighter to the next when the other has it too.</summary>
     public SheetTab? SelectedTab
