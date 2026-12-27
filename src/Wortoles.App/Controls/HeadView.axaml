@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Wortoles.App.Controls.HeadView"
+             Background="Transparent" Cursor="SizeWestEast" Focusable="True" AutomationProperties.Name="Preview of the head">
+  <Panel>
+    <!-- As high as the control: a narrow one cuts the shoulders, never the bottom -->
+    <Image Name="Picture" Stretch="UniformToFill" RenderOptions.BitmapInterpolationMode="HighQuality" />
+    <TextBlock Name="Missing" Classes="secondary" Text="No preview: the game's 3D models could not be read." TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" IsVisible="False" />
+  </Panel>
+</UserControl>

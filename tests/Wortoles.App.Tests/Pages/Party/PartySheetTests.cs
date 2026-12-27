@@ -69,6 +69,35 @@ public sealed class PartySheetTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task Appearance_IsChosenByPlace_ShownInThePreview_AndSaves()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Appearance?.Sex == 0);
+        AppearanceSheet sheet = unit.Appearance!;
+        vm.Party.SelectedUnit = unit;
+        vm.Party.AppearanceTab.IsShown.Should().BeTrue();
+        sheet.Icons.Should().Be(Icons, "the preview draws with it");
+
+        sheet.Face = 11;
+        sheet.HairHeader.Should().Be("Hair (0-8)");
+        sheet.Hair = 99;
+        sheet.Hair.Should().Be(8, "a number past the last style gives the last one");
+        sheet.SkinColors[3].ChooseCommand.Execute(null);
+        sheet.SkinColors.Should().HaveCount(7).And.ContainSingle(c => c.IsSelected).Which.Should().Be(sheet.SkinColors[3]);
+        sheet.Sex = -1; // a drop-down says this while it changes owner
+        sheet.CanHaveBeard.Should().BeTrue();
+        sheet.Sex = 1;
+        sheet.CanHaveBeard.Should().BeFalse();
+        sheet.Look.Should().Be(unit.Unit.Look, "the preview shows it");
+
+        vm.IsDirty.Should().BeTrue();
+        Look chosen = unit.Unit.Look!;
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Look.Should().Be(chosen);
+        vm.Party.Units.First(u => u.InParty && u.Lycanthropy is null).Appearance.Should().BeNull("an animal has no such look");
+    }
+
+    [Fact]
     public async Task InjectionAndMutations_AreToggledOnTheirTiles_AndSave()
     {
         MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);

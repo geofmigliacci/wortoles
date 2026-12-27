@@ -42,7 +42,8 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     public SheetTab SkillsTab { get; } = new("Skills");
     public SheetTab CavalierTab { get; } = new("Cavalier");
     public SheetTab LycanthropyTab { get; } = new("Lycanthropy");
-    public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, CavalierTab, LycanthropyTab];
+    public SheetTab AppearanceTab { get; } = new("Appearance");
+    public IReadOnlyList<SheetTab> Tabs => [FighterTab, SkillsTab, CavalierTab, LycanthropyTab, AppearanceTab];
 
     /// <summary>The tab shown; it stays from one fighter to the next when the other has it too.</summary>
     public SheetTab? SelectedTab
@@ -154,6 +155,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         SkillsTab.IsShown = value?.HasSkills == true;
         CavalierTab.IsShown = value?.HasCavalier == true;
         LycanthropyTab.IsShown = value?.Lycanthropy is not null;
+        AppearanceTab.IsShown = value?.Appearance is not null;
         if (SelectedTab is { IsShown: false })
         {
             SelectedTab = FighterTab;

@@ -1,18 +1,24 @@
+using System.Runtime.InteropServices;
+
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
+using Microsoft.Extensions.Logging;
+
 using Wortoles.Domain;
 using Wortoles.Domain.GameData;
+using Wortoles.Domain.Units;
 using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.Heads;
 
 namespace Wortoles.App.Services;
 
 /// <summary>
 /// Copies item icons out of the game's PNG atlases. An atlas is decoded, cut and released: kept whole, they are 250 MB of mostly unused pixels.
 /// </summary>
-public sealed class ItemIconProvider : IItemIconProvider
+public sealed class ItemIconProvider : IItemIconProvider, IDisposable
 {
     /// <summary>Three square tiles side by side: uncommon, rare, legendary.</summary>
     private const string RarityStrip = "ui/elements/RarityBackground.png";
@@ -24,16 +30,21 @@ public sealed class ItemIconProvider : IItemIconProvider
     /// <summary>One, two and three stars, as the rows QualityStar_1 to 3 of the game's <c>icon</c> sheet give them.</summary>
     private static readonly IconRef[] Stars = [new(Interface, 780, 531, 24, 42), new(Interface, 816, 528, 48, 48), new(Interface, 864, 528, 48, 48)];
 
+    /// <summary>Twice the size the page shows it at, which smooths its edges.</summary>
+    private const int HeadSize = 640;
+
     private readonly IGameData data;
+    private readonly HeadRenderer heads;
     private readonly Dictionary<Scene, Lazy<IImage?>> scenes;
     private readonly object gate = new();
     private readonly Dictionary<IconRef, IImage?> tiles = [];
     private readonly HashSet<IconRef> portraits = [];
     private IImage?[]? rarities;
 
-    public ItemIconProvider(IGameData data)
+    public ItemIconProvider(IGameData data, ILogger<ItemIconProvider> logger)
     {
         this.data = data;
+        heads = new HeadRenderer(data, e => logger.LogWarning(e, "Heads are drawn without the graphics card"));
         scenes = new()
         {
             [Scene.Countryside] = new(() => ReadScene(Regions, 0.01, 0.15)),
@@ -116,6 +127,32 @@ public sealed class ItemIconProvider : IItemIconProvider
     public IImage? GetScene(Scene scene) => scenes[scene].Value;
 
     public IImage? GetStars(int quality) => quality is >= 1 and <= 3 ? GetIcon(Stars[quality - 1]) : null;
+
+    public Task<IImage?> DrawHeadAsync(Look look, float turn) => Task.Run(IImage? () =>
+    {
+        try
+        {
+            if (heads.Draw(look, turn, HeadSize) is not { } pixels)
+            {
+                return null;
+            }
+
+            WriteableBitmap head = new(new PixelSize(HeadSize, HeadSize), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using ILockedFramebuffer target = head.Lock();
+            for (int y = 0; y < HeadSize; y++)
+            {
+                Marshal.Copy(pixels, y * HeadSize * 4, target.Address + (y * target.RowBytes), HeadSize * 4);
+            }
+
+            return head;
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null; // the files of another version of the game; the look can still be edited
+        }
+    });
+
+    public void Dispose() => heads.Dispose();
 
     private static Bitmap? Copy(Bitmap atlas, PixelRect area)
     {

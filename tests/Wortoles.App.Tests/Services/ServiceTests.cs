@@ -1,5 +1,7 @@
 using FluentAvalonia.UI.Controls;
 
+using Microsoft.Extensions.Logging.Abstractions;
+
 using Wortoles.App.Services;
 using Wortoles.App.Shell;
 using Wortoles.Domain;
@@ -47,7 +49,7 @@ public class ServiceTests
             Skills = [new Skill("Taunt", "Taunt", null, b)],
             Ways = [new Way("PathMight", "Might", null, a, [], [], [])],
         };
-        ItemIconProvider icons = new(data);
+        ItemIconProvider icons = new(data, NullLogger<ItemIconProvider>.Instance);
 
         await icons.PreloadAsync(game, []);
         await icons.PreloadAsync(game, []);

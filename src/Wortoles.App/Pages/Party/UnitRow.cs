@@ -48,6 +48,8 @@ public partial class UnitRow : ObservableObject
         Cavalier = CavalierSkills.Create(unit, icons, Try);
         Lycanthropy = LycanthropySheet.Create(unit, icons, Try, LycanthropyChanged);
 
+        Appearance = AppearanceSheet.Create(unit, icons, Try);
+
         LoadAttributes();
         UpdateXpText();
     }
@@ -129,6 +131,9 @@ public partial class UnitRow : ObservableObject
 
     /// <summary>Null for a unit that cannot be a lycanthrope (an animal).</summary>
     public LycanthropySheet? Lycanthropy { get; }
+
+    /// <summary>Null for a unit whose look cannot be edited (an animal).</summary>
+    public AppearanceSheet? Appearance { get; }
 
     public bool HasAttributes => Attributes.Count > 0;
     public bool HasTraitChoices => TraitChoices.Count > 0;

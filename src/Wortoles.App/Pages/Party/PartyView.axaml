@@ -71,6 +71,16 @@
       </Button>
     </DataTemplate>
 
+    <!-- The colours to choose from, beside the number they go with -->
+    <DataTemplate x:Key="ColorTemplate" x:DataType="party:ColorTile">
+      <Button Classes="tile" Classes.selected="{Binding IsSelected}" Padding="4" Command="{Binding ChooseCommand}" ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}">
+        <Border Width="24" Height="24" CornerRadius="{DynamicResource ControlCornerRadius}" Background="{Binding Brush}" />
+      </Button>
+    </DataTemplate>
+    <ItemsPanelTemplate x:Key="ColorsPanel">
+      <WrapPanel ItemSpacing="8" LineSpacing="8" />
+    </ItemsPanelTemplate>
+
     <!-- A Cavalier skill: its picture above its name, then the objective that unlocks it -->
     <DataTemplate x:Key="CavalierSkillTemplate" x:DataType="party:SkillTile">
       <Button Classes="tile" Classes.selected="{Binding IsSelected}" Command="{Binding ToggleCommand}" ToolTip.Tip="{Binding Description}" AutomationProperties.Name="{Binding Name}">
@@ -423,6 +433,64 @@
                   </ItemsControl>
                 </StackPanel>
               </StackPanel>
+            </Border>
+          </ScrollViewer>
+
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" Margin="0,0,-12,0" Padding="0,0,12,0" IsVisible="{Binding AppearanceTab.IsSelected}" Container.Name="look" Container.Sizing="Width">
+            <ScrollViewer.Styles>
+              <Style Selector="StackPanel.choices">
+                <Setter Property="Grid.Column" Value="1" />
+              </Style>
+              <ContainerQuery Name="look" Query="max-width:720">
+                <Style Selector="StackPanel.choices">
+                  <Setter Property="Grid.Column" Value="0" />
+                  <Setter Property="Grid.ColumnSpan" Value="2" />
+                  <Setter Property="Grid.Row" Value="1" />
+                </Style>
+              </ContainerQuery>
+              <Style Selector="ItemsControl.colors">
+                <Setter Property="ItemTemplate" Value="{StaticResource ColorTemplate}" />
+                <Setter Property="ItemsPanel" Value="{StaticResource ColorsPanel}" />
+                <Setter Property="VerticalAlignment" Value="Bottom" />
+              </Style>
+            </ScrollViewer.Styles>
+
+            <!-- No padding: the head goes to the card's edges, so that the bust ends at its bottom -->
+            <Border Classes="card" Padding="0" ClipToBounds="True" VerticalAlignment="Top" DataContext="{Binding SelectedUnit.Appearance}" x:DataType="party:AppearanceSheet">
+              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                <ctl:HeadView Width="384" MinHeight="384" Look="{Binding Look}" Icons="{Binding Icons}" />
+                <StackPanel Classes="choices" Spacing="16" Margin="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Text="Sex" />
+                    <ui:FAComboBox MinWidth="140" SelectedIndex="{Binding Sex, Mode=TwoWay}" AutomationProperties.Name="Sex">
+                      <ui:FAComboBoxItem Content="Male" />
+                      <ui:FAComboBoxItem Content="Female" />
+                    </ui:FAComboBox>
+                  </StackPanel>
+                  <DockPanel HorizontalSpacing="12">
+                    <ui:FANumberBox Header="{Binding FaceHeader}" Minimum="1" Maximum="99" Value="{Binding Face, Mode=TwoWay}" />
+                    <ItemsControl Classes="colors" ItemsSource="{Binding SkinColors}" />
+                  </DockPanel>
+                  <DockPanel HorizontalSpacing="12">
+                    <ui:FANumberBox Header="{Binding HairHeader}" Minimum="0" Maximum="99" Value="{Binding Hair, Mode=TwoWay}" />
+                    <ItemsControl Classes="colors" ItemsSource="{Binding HairColors}" />
+                  </DockPanel>
+                  <DockPanel HorizontalSpacing="12" IsVisible="{Binding CanHaveBeard, FallbackValue=False}">
+                    <ui:FANumberBox Header="{Binding BeardHeader}" Minimum="0" Maximum="99" Value="{Binding Beard, Mode=TwoWay}" />
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="It has the colour of the hair." VerticalAlignment="Bottom" Margin="0,0,0,8" />
+                  </DockPanel>
+                  <DockPanel HorizontalSpacing="12">
+                    <ui:FANumberBox Header="{Binding TattooHeader}" Minimum="0" Maximum="99" Value="{Binding Tattoo, Mode=TwoWay}" />
+                    <ItemsControl Classes="colors" ItemsSource="{Binding TattooColors}" />
+                  </DockPanel>
+                  <DockPanel HorizontalSpacing="12">
+                    <ui:FANumberBox Header="{Binding WarPaintHeader}" Minimum="0" Maximum="99" Value="{Binding WarPaint, Mode=TwoWay}" />
+                    <ItemsControl Classes="colors" ItemsSource="{Binding WarPaintColors}" />
+                  </DockPanel>
+                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" TextWrapping="Wrap"
+                             Text="0 is none. The face decides which hair styles and colours there are, as in the game." />
+                </StackPanel>
+              </Grid>
             </Border>
           </ScrollViewer>
         </Panel>
