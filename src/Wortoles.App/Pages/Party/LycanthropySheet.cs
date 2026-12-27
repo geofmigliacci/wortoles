@@ -42,6 +42,9 @@ public sealed class LycanthropySheet : ObservableObject
 
     public bool IsInfected => unit.LycanthropeForm is not null;
 
+    /// <summary>What to say of the fighter in a word or two; null for one that is not infected.</summary>
+    public string? Summary => IsInfected ? $"Lycanthrope ({FormName(unit.LycanthropeForm!).ToLowerInvariant()})" : null;
+
     /// <summary>The head of the wolf or the bear; null for a fighter that is not infected.</summary>
     public IImage? Portrait => Forms.FirstOrDefault(f => f.IsSelected)?.Icon;
 
@@ -70,6 +73,7 @@ public sealed class LycanthropySheet : ObservableObject
 
         OnPropertyChanged(nameof(IsInfected));
         OnPropertyChanged(nameof(Portrait));
+        OnPropertyChanged(nameof(Summary));
     }
 
     private static string FormName(string form) => form == "WerewolfBear" ? "Bear" : "Wolf";

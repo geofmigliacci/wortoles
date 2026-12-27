@@ -109,7 +109,29 @@
           </ListBox.Styles>
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="party:UnitRow">
-              <ctl:ListRow Icon="{Binding ListIcon}" KeepIconSpace="True" Title="{Binding Display}" Subtitle="{Binding ClassName}" Trailing="{Binding Level, StringFormat='Level {0}'}" />
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12" Margin="4">
+                <Border Width="40" Height="40" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True" Background="{DynamicResource ControlFillColorDefaultBrush}">
+                  <Image Source="{Binding ListPicture}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding Display}" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Border Width="16" Height="16" CornerRadius="{DynamicResource ControlCornerRadius}" ClipToBounds="True"
+                            IsVisible="{Binding ListClassIcon, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <Image Source="{Binding ListClassIcon}" RenderOptions.BitmapInterpolationMode="HighQuality" />
+                    </Border>
+                    <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ClassName}" />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <Image Source="{Binding RiderMark}" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality" ToolTip.Tip="Cavalier"
+                         AutomationProperties.Name="Cavalier" IsVisible="{Binding RiderMark, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <Image Source="{Binding LycanthropeMark}" Width="24" Height="24" RenderOptions.BitmapInterpolationMode="HighQuality"
+                         ToolTip.Tip="{Binding Lycanthropy.Summary, FallbackValue={x:Null}}" AutomationProperties.Name="{Binding Lycanthropy.Summary, FallbackValue={x:Null}}"
+                         IsVisible="{Binding LycanthropeMark, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding Level, StringFormat='Level {0}'}" VerticalAlignment="Center" Margin="4,0,0,0" />
+                </StackPanel>
+              </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>

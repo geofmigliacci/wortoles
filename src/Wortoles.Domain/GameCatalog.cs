@@ -91,6 +91,9 @@ public sealed class GameCatalog
 
     public Skill? FindSkill(string id) => skills.GetValueOrDefault(id);
 
+    /// <summary>The first skill of a class that the game data knows, whose icon and text stand for the class.</summary>
+    public Skill? FirstSkill(UnitClass unitClass) => unitClass.Skills.Select(s => FindSkill(s.Skill)).FirstOrDefault(s => s is not null);
+
     /// <summary>The weapon class that <paramref name="unitClass"/> is or specializes; null for an animal.</summary>
     public UnitClass? WeaponClassOf(UnitClass unitClass) =>
         unitClass.WeaponType is null ? null : classes.Values.FirstOrDefault(c => c.IsWeaponClass && c.WeaponType == unitClass.WeaponType);

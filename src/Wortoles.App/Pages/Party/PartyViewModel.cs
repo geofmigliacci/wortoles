@@ -80,6 +80,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
 
         UnitsChanged();
         SelectedUnit = VisibleUnits.FirstOrDefault();
+        _ = DrawHeadsAsync([.. VisibleUnits]);
         EditsChanged?.Invoke();
         return Task.CompletedTask;
     }
@@ -120,6 +121,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         Units.Add(row);
         UnitsChanged();
         SelectedUnit = row;
+        _ = row.DrawHeadAsync();
         EditsChanged?.Invoke();
     }
 
@@ -159,6 +161,15 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         if (SelectedTab is { IsShown: false })
         {
             SelectedTab = FighterTab;
+        }
+    }
+
+    /// <summary>One after the other: they share the graphics card, and each would hold a thread while it waits.</summary>
+    private async Task DrawHeadsAsync(IReadOnlyList<UnitRow> rows)
+    {
+        foreach (UnitRow row in rows.TakeWhile(r => Units.Contains(r))) // until another save is opened
+        {
+            await row.DrawHeadAsync();
         }
     }
 

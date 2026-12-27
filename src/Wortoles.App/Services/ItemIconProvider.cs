@@ -27,11 +27,23 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
     private const string Regions = "ui/elements/newGame/regions.png";
     private const string Interface = "ui/Icons/TXT_OW_UI_ICONS_48PX.png";
 
+    /// <summary>Twice the size the page shows it at, which smooths its edges.</summary>
+    private const int PortraitSize = 640;
+
+    /// <summary>A head in a list is 40 wide: sharp up to a screen at 300%.</summary>
+    private const int HeadSize = 120;
+
     /// <summary>One, two and three stars, as the rows QualityStar_1 to 3 of the game's <c>icon</c> sheet give them.</summary>
     private static readonly IconRef[] Stars = [new(Interface, 780, 531, 24, 42), new(Interface, 816, 528, 48, 48), new(Interface, 864, 528, 48, 48)];
 
-    /// <summary>Twice the size the page shows it at, which smooths its edges.</summary>
-    private const int PortraitSize = 640;
+    private static readonly IconRef Rider = new(Interface, 480, 912, 48, 48);
+    private static readonly IconRef Lycanthrope = new(Interface, 0, 912, 48, 48);
+
+    /// <summary>Where the face is in a person's portrait.</summary>
+    private static readonly PixelRect Face = new(109, 64, 422, 422);
+
+    /// <summary>Where the head is in a horse's portrait.</summary>
+    private static readonly PixelRect HorseHead = new(333, 0, 256, 256);
 
     private readonly IGameData data;
     private readonly PortraitRenderer renderer;
@@ -64,6 +76,10 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
         };
     }
 
+    public IImage? RiderMark => GetIcon(Rider);
+
+    public IImage? LycanthropeMark => GetIcon(Lycanthrope);
+
     public Task PreloadAsync(GameCatalog catalog, IEnumerable<Scene> scenes) => Task.Run(() =>
     {
         List<IconRef> beasts = [.. catalog.LycanthropeForms.Select(f => f.Icon).OfType<IconRef>()];
@@ -82,6 +98,8 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
         Cut(catalog.Items.Select(i => i.Icon)
             .Concat(catalog.Skills.SelectMany(s => s.Notes.Select(n => n.Icon).Prepend(s.Icon)))
             .Concat(Stars)
+            .Append(Rider)
+            .Append(Lycanthrope)
             .Concat(beasts)
             .Concat(catalog.Ways.SelectMany(w => w.Knowledge.Select(k => k.Icon).Prepend(w.Icon)))
             .OfType<IconRef>());
@@ -128,28 +146,18 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
 
     public IImage? GetStars(int quality) => quality is >= 1 and <= 3 ? GetIcon(Stars[quality - 1]) : null;
 
-    public Task<IImage?> DrawPortraitAsync(UnitLook look, float turn) => Task.Run(IImage? () =>
+    public Task<IImage?> DrawPortraitAsync(UnitLook look, float turn) => Task.Run(IImage? () => Draw(look, turn));
+
+    public Task<IImage?> DrawHeadAsync(UnitLook look) => Task.Run(IImage? () =>
     {
-        try
+        using Bitmap? portrait = Draw(look, 0);
+        if (portrait is null)
         {
-            if (renderer.Draw(look, turn, PortraitSize) is not { } pixels)
-            {
-                return null;
-            }
-
-            WriteableBitmap portrait = new(new PixelSize(PortraitSize, PortraitSize), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
-            using ILockedFramebuffer target = portrait.Lock();
-            for (int y = 0; y < PortraitSize; y++)
-            {
-                Marshal.Copy(pixels, y * PortraitSize * 4, target.Address + (y * target.RowBytes), PortraitSize * 4);
-            }
-
-            return portrait;
+            return null;
         }
-        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException)
-        {
-            return null; // the files of another version of the game; the look can still be edited
-        }
+
+        using Bitmap? head = Copy(portrait, look is HorseLook ? HorseHead : Face);
+        return head?.CreateScaledBitmap(new PixelSize(HeadSize, HeadSize), BitmapInterpolationMode.HighQuality);
     });
 
     public void Dispose() => renderer.Dispose();
@@ -178,6 +186,31 @@ public sealed class ItemIconProvider : IItemIconProvider, IDisposable
         using (tile)
         {
             return tile.CreateScaledBitmap(new PixelSize(tile.PixelSize.Width * 2 / 3, tile.PixelSize.Height * 2 / 3), BitmapInterpolationMode.HighQuality);
+        }
+    }
+
+    /// <summary>Null when the game is missing or its models have changed.</summary>
+    private WriteableBitmap? Draw(UnitLook look, float turn)
+    {
+        try
+        {
+            if (renderer.Draw(look, turn, PortraitSize) is not { } pixels)
+            {
+                return null;
+            }
+
+            WriteableBitmap portrait = new(new PixelSize(PortraitSize, PortraitSize), new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
+            using ILockedFramebuffer target = portrait.Lock();
+            for (int y = 0; y < PortraitSize; y++)
+            {
+                Marshal.Copy(pixels, y * PortraitSize * 4, target.Address + (y * target.RowBytes), PortraitSize * 4);
+            }
+
+            return portrait;
+        }
+        catch (Exception e) when (e is IOException or InvalidDataException or ArgumentException or IndexOutOfRangeException)
+        {
+            return null; // the files of another version of the game; the look can still be edited
         }
     }
 

@@ -1,6 +1,9 @@
+using Avalonia.Media;
+
 using Wortoles.App.Pages.Party;
 using Wortoles.App.Services;
 using Wortoles.App.Shell;
+using Wortoles.Domain.GameData;
 using Wortoles.Domain.Units;
 using Wortoles.Infrastructure.Tests;
 
@@ -66,6 +69,61 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
         await vm.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.Where(u => u.Unit.LycanthropeForm is not null).Should().ContainSingle().Which.Display.Should().Be(other.Display);
+    }
+
+    [Fact]
+    public async Task List_MarksRidersAndLycanthropes_AndFollowsTheForm()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
+        UnitRow wolf = Fighter(vm, "Thierthert");
+        UnitRow rider = Fighter(vm, "Harria");
+        (wolf.LycanthropeMark, wolf.RiderMark, wolf.Lycanthropy!.Summary).Should().Be((Icons.LycanthropeMark, null, "Lycanthrope (wolf)"));
+        (rider.LycanthropeMark, rider.RiderMark, rider.Lycanthropy!.Summary).Should().Be((null, Icons.RiderMark, null));
+
+        List<string?> told = [];
+        rider.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        rider.Lycanthropy.Forms.Single(f => f.Name == "Bear").ChooseCommand.Execute(null);
+
+        (rider.LycanthropeMark, rider.RiderMark, rider.Lycanthropy.Summary).Should().Be((Icons.LycanthropeMark, Icons.RiderMark, "Lycanthrope (bear)"));
+        told.Should().Contain(nameof(UnitRow.LycanthropeMark));
+    }
+
+    [Fact]
+    public async Task List_ShowsTheClassIcon_WithoutASpecializationToo_ButNotForAHorse()
+    {
+        IconRef? asked = null;
+        IImage icon = Substitute.For<IImage>();
+        Icons.GetIcon(Arg.Do<IconRef?>(i => asked = i)).Returns(icon);
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
+
+        Fighter(vm, "Harria").Emblem.Should().BeNull("she has no specialization");
+        Fighter(vm, "Harria").ListClassIcon.Should().Be(icon);
+        asked.Should().NotBeNull().And.Be(Fighter(vm, "Harria").Unit.ClassIcon);
+        vm.Party.Units.First(u => u.InParty && u.Appearance is HorseAppearance).ListClassIcon.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task List_DrawsEachHeadOnce_AndAgainOnlyWhenTheLookChanges()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
+        UnitRow[] shown = [.. vm.Party.VisibleUnits.Where(u => u.Appearance is not null)];
+        await Icons.Received(shown.Length).DrawHeadAsync(Arg.Any<UnitLook>());
+        UnitRow unit = shown.First(u => u.Appearance is FighterAppearance { Sex: 0 });
+        FighterAppearance sheet = (FighterAppearance)unit.Appearance!;
+        TaskCompletionSource<IImage?> slow = new();
+        IImage first = Substitute.For<IImage>();
+        IImage last = Substitute.For<IImage>();
+        Icons.ClearReceivedCalls();
+        Icons.DrawHeadAsync(Arg.Any<UnitLook>()).Returns(slow.Task, Task.FromResult<IImage?>(last));
+
+        sheet.Face = sheet.Face; // no change
+        await Icons.DidNotReceive().DrawHeadAsync(Arg.Any<UnitLook>());
+        sheet.Face = 11;
+        sheet.Face = 12;
+        slow.SetResult(first);
+
+        await Icons.Received(2).DrawHeadAsync(Arg.Any<UnitLook>());
+        unit.ListPicture.Should().Be(last, "a slow drawing of an older look comes too late");
     }
 
     [Fact]

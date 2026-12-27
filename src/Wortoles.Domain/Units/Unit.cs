@@ -68,6 +68,9 @@ public sealed class Unit
     /// <summary>The class as the game names it (Scorpion), or its id when the game data does not know it.</summary>
     public string ClassName => UnitClass?.Name ?? ClassId;
 
+    /// <summary>The picture that stands for the class: its first skill's; null when the class is unknown or has no skill.</summary>
+    public IconRef? ClassIcon => UnitClass is { } unitClass ? campaign.Catalog.FirstSkill(unitClass)?.Icon : null;
+
     /// <summary>A horse a fighter can ride.</summary>
     public bool IsMount => UnitClass?.IsMount == true;
 

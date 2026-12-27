@@ -25,6 +25,8 @@ public partial class UnitRow : ObservableObject
     private readonly IItemIconProvider? icons;
     private readonly IDialogService dialogs;
     private readonly Action<string> report;
+    private UnitLook? drawnLook;
+    private IImage? head;
     [ObservableProperty] private string xpText = string.Empty;
     [ObservableProperty] private double xpPercent;
     [ObservableProperty] private string? traitMessage;
@@ -49,6 +51,7 @@ public partial class UnitRow : ObservableObject
         Lycanthropy = LycanthropySheet.Create(unit, icons, Try, LycanthropyChanged);
 
         Appearance = AppearanceSheet.Create(unit, icons, Try);
+        Appearance?.PropertyChanged += (_, _) => _ = DrawHeadAsync();
 
         LoadAttributes();
         UpdateXpText();
@@ -67,8 +70,17 @@ public partial class UnitRow : ObservableObject
     /// <summary>The picture of the unit's specialization; null when it has none.</summary>
     public IImage? Emblem => Skills?.CurrentSpec?.Icon;
 
-    /// <summary>What the list of fighters shows: the beast of a lycanthrope, else the specialization.</summary>
-    public IImage? ListIcon => Lycanthropy?.Portrait ?? Emblem;
+    /// <summary>What the list of fighters shows: the unit's head once it is drawn, or the class of a unit without a look to draw (a bear).</summary>
+    public IImage? ListPicture => Appearance is null ? ClassIcon : head;
+
+    /// <summary>The class beside its name in the list; null for a horse, whose head says it, and for a unit whose picture it already is.</summary>
+    public IImage? ListClassIcon => Appearance is FighterAppearance ? ClassIcon : null;
+
+    /// <summary>The game's horse's head for a rider; null for the others.</summary>
+    public IImage? RiderMark => HasCavalier ? icons?.RiderMark : null;
+
+    /// <summary>The game's wolf's head for a lycanthrope; null for the others.</summary>
+    public IImage? LycanthropeMark => Lycanthropy?.IsInfected == true ? icons?.LycanthropeMark : null;
 
     /// <summary>The picture behind the unit's name; null without the game.</summary>
     public IImage? Scenery => icons?.GetScene(FighterScene.Of(Unit));
@@ -146,6 +158,25 @@ public partial class UnitRow : ObservableObject
     public string JobButton => Unit.Job is null ? "Give profession" : "Change profession";
     public bool HasSkills => Skills is not null;
     public bool HasCavalier => Cavalier is not null;
+
+    private IImage? ClassIcon => icons?.GetIcon(Unit.ClassIcon);
+
+    /// <summary>Draws the unit's head for the list, unless it is drawn as it looks now. A changed look draws it again.</summary>
+    public async Task DrawHeadAsync()
+    {
+        if (icons is null || Appearance?.Look is not { } look || look == drawnLook)
+        {
+            return;
+        }
+
+        drawnLook = look;
+        IImage? drawn = await icons.DrawHeadAsync(look);
+        if (look == drawnLook) // else it changed meanwhile, and that one is on its way
+        {
+            head = drawn;
+            OnPropertyChanged(nameof(ListPicture));
+        }
+    }
 
     [RelayCommand]
     private async Task AddTraitAsync()
@@ -235,7 +266,7 @@ public partial class UnitRow : ObservableObject
         {
             sheet.Refresh(); // the lycanthropy goes with its trait
             Skills?.Improvements.Refresh();
-            OnPropertyChanged(nameof(ListIcon));
+            OnPropertyChanged(nameof(LycanthropeMark));
             OnPropertyChanged(nameof(Scenery));
         }
 
@@ -247,7 +278,7 @@ public partial class UnitRow : ObservableObject
     {
         LoadTraitsAndJobs();
         Skills?.Improvements.Refresh();
-        OnPropertyChanged(nameof(ListIcon));
+        OnPropertyChanged(nameof(LycanthropeMark));
         OnPropertyChanged(nameof(Scenery));
     }
 
@@ -256,7 +287,8 @@ public partial class UnitRow : ObservableObject
     {
         OnPropertyChanged(nameof(ClassName));
         OnPropertyChanged(nameof(Emblem));
-        OnPropertyChanged(nameof(ListIcon));
+        OnPropertyChanged(nameof(ListPicture));
+        OnPropertyChanged(nameof(ListClassIcon));
         Attributes.Clear();
         LoadAttributes();
         OnPropertyChanged(nameof(HasAttributes));

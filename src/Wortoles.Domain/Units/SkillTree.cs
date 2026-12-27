@@ -51,8 +51,8 @@ public sealed class SkillTree
 
     private bool HasDoubledLevel => BelowExtraPick().Any(t => t.Skills.Count(s => IsPicked(s.Id)) > 1);
 
-    /// <summary>The first skill of a specialization that the game data knows, whose icon and text stand for it.</summary>
-    public Skill? FirstSkill(UnitClass specialization) => specialization.Skills.Select(s => data.FindSkill(s.Skill)).FirstOrDefault(s => s is not null);
+    /// <inheritdoc cref="GameCatalog.FirstSkill"/>
+    public Skill? FirstSkill(UnitClass specialization) => data.FirstSkill(specialization);
 
     public bool IsPicked(string skill) => unit.LearntSkills.Contains(skill);
 
