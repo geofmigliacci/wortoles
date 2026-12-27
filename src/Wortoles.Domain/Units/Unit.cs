@@ -35,6 +35,7 @@ public sealed class Unit
     private int xp;
     private SkillTree? skills;
     private Cavalier? cavalier;
+    private Look? look;
 
     internal Unit(Campaign campaign, int uid)
     {
@@ -137,6 +138,21 @@ public sealed class Unit
     public IReadOnlyList<Item> LycanthropeMutations => LycanthropeForm is { } form ? [.. campaign.Catalog.LycanthropeMutations.Where(m => m.ForClasses.Count == 0 || m.ForClasses.Contains(form))] : [];
 
     public IReadOnlyList<string> LearntSkills { get; private set; } = [];
+
+    /// <summary>The unit's face, hair and colours; null when they cannot be edited (an animal, a character with a face of its own, a save from 2023).</summary>
+    public Look? Look
+    {
+        get => look;
+        set
+        {
+            if (value is not { IsValid: true })
+            {
+                throw new ArgumentException("The game has no such look.", nameof(value));
+            }
+
+            look = look is null ? throw new NotSupportedException("This unit's look cannot be edited.") : value;
+        }
+    }
 
     /// <summary>Improved skills: skill id to level, 2 for the improved version.</summary>
     public IReadOnlyDictionary<string, int> SkillLevels { get; private set; } = new Dictionary<string, int>();
@@ -442,6 +458,12 @@ public sealed class Unit
         };
         unit.Load(start.Id, 1, 0, 0, 0, [], [], new Dictionary<string, int>(), [], StartingSalary);
         unit.LoadJobs(null, []);
+        if (unitClass.WeaponType is not null)
+        {
+            Look[] looks = [.. campaign.Units.Where(u => u.Look?.Woman == woman && (u.ClassId == "Civil" || u.UnitClass?.WeaponType is not null)).Select(u => u.Look!)];
+            unit.LoadLook(looks.Length == 0 ? null : looks[unit.Uid % looks.Length]);
+        }
+
         unit.Skills = SkillTree.Create(unit, campaign.Catalog);
         if (unit.Skills?.Tiers.FirstOrDefault(t => t.Level == 0) is { Skills: [Skill first, ..] })
         {
@@ -474,6 +496,9 @@ public sealed class Unit
 
     /// <summary>Called by the mapper for a unit whose save keeps <see cref="UnitField.Lycanthropy"/>.</summary>
     internal void LoadLycanthropy(string? form, string? injection) => (LycanthropeForm, LycanthropeInjection) = (form, injection);
+
+    /// <summary>Called by the mapper, for a look that can be edited.</summary>
+    internal void LoadLook(Look? saved) => look = saved;
 
     internal void Load(string? kind, int level, int aptitudePoints, int xp, int usedUpgrades, IReadOnlyList<UnitUpgrade> upgrades,
         IReadOnlyList<string> learnt, IReadOnlyDictionary<string, int> skillLevels, IEnumerable<UnitTrait> saved, int salary = 0)

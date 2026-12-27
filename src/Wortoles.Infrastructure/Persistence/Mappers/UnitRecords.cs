@@ -20,9 +20,6 @@ internal static class UnitRecords
     /// <summary>The flags the party members of a new game have.</summary>
     private const int PartyFlags = 69632;
 
-    /// <summary>Set in a look that belongs to a story character or to scenery.</summary>
-    private static readonly string[] SpecialLooks = ["clothSkin", "faceSkin", "bodySkin", "weaponPOI"];
-
     private static readonly string[] CampFields = ["content", "gridX", "gridY", "gridZ", "rotation", "slotIdx"];
 
     /// <summary>The objects written with a unit; their layout must be exactly this.</summary>
@@ -39,7 +36,7 @@ internal static class UnitRecords
     {
         ["persist"] = _ => [2],                                     // World
         ["name"] = n => EditPlan.WStr(n.Unit.Name!),
-        ["woman"] = n => [(byte)(n.Recruit.Woman ? 1 : 0)],
+        ["woman"] = n => [(byte)((n.Unit.Look?.Woman ?? n.Recruit.Woman) ? 1 : 0)],
         ["flags"] = _ => EditPlan.WInt(PartyFlags),
         ["assignedTool"] = Zero,
         ["learntSkills"] = n => EditPlan.WStrings(n.Unit.LearntSkills),
@@ -292,8 +289,8 @@ internal static class UnitRecords
     }
 
     /// <summary>
-    /// The newcomer's look: a person gets that of a villager or fighter of the save, a war horse that of another one. The save keeps none for the
-    /// other animals.
+    /// The newcomer's look: a person has the one chosen in the editor, or else gets that of a villager or fighter of the save; a war horse gets that
+    /// of another one. The save keeps none for the other animals.
     /// </summary>
     private static byte[] Skin(SaveContext save, Campaign campaign, Unit unit)
     {
@@ -304,14 +301,19 @@ internal static class UnitRecords
             return [0];
         }
 
-        List<FieldSpan> looks = [.. campaign.Units
+        List<ObjectRecord> models = [.. campaign.Units
             .Where(u => save.Graph.Contains(u.Uid) && (horse ? u.ClassId == "WarHorse" : u.ClassId == "Civil" || people.Contains(u.ClassId)))
-            .Select(u => save.Graph[u.Uid])
+            .Select(u => save.Graph[u.Uid])];
+        if (unit.Look is { } chosen && models.FirstOrDefault(o => LookRecords.Read(save, o) is not null) is { } model)
+        {
+            return LookRecords.Bytes(model, chosen);
+        }
+
+        List<FieldSpan> looks = [.. models
             .Where(o => horse || o.Get<bool>("woman") == unit.Recruit.Woman)
             .Select(o => o.Field("skinData"))
             .OfType<FieldSpan>()
-            .Where(f => f.Value is Dictionary<string, object?> look && look.ContainsKey(horse ? "coatColor" : "face")
-                && !SpecialLooks.Any(k => look.GetValueOrDefault(k) is not null))];
+            .Where(f => f.Value is Dictionary<string, object?> look && look.ContainsKey(horse ? "coatColor" : "face") && !LookRecords.IsSpecial(look))];
         if (looks.Count == 0)
         {
             throw new NotSupportedException($"This save has no {(horse ? "war horse" : "character")} whose look {unit.Name} could take.");

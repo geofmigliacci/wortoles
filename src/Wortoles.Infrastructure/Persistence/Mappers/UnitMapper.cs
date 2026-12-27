@@ -75,6 +75,7 @@ internal sealed class UnitMapper : ISaveMapper
                 unit.LoadLycanthropy(turnsInto, turnsInto is null ? null : LycanthropyRecords.Injections(graph, o, campaign.Catalog).FirstOrDefault()?.Get<string>("kind"));
             }
 
+            unit.LoadLook(LookRecords.Read(save, o));
             unit.Skills = SkillTree.Create(unit, campaign.Catalog);
             units.Add(unit);
         }
@@ -99,6 +100,7 @@ internal sealed class UnitMapper : ISaveMapper
             WriteUpgrades(plan, o, unit);
             WriteSkills(save.Graph, plan, o, unit);
             WriteTraits(save, plan, o, unit, gone, added);
+            LookRecords.Write(plan, o, unit);
             LycanthropyRecords.Write(save, campaign.Catalog, plan, o, unit, gone, added);
         }
 
