@@ -168,6 +168,8 @@ An `st.Unit` holds the name, attributes (`upgrades`), traits, skills (`learntSki
 - `horseman._progress`: the cavalier's skills and current objective.
 - `werewolf.kind`: the lycanthrope's form, `Werewolf` or `WerewolfBear`. The unit's `status` list must hold the matching gene, `WerewolfGeneGamma` or `WerewolfGeneBeta`. An injection is one more status.
 
+A person's look is `woman` and `skinData`, an object without a class. `face`, `hair` and `beard` are the number of the model less one (-1 for no hair or beard, -2 for a woman's beard); `tattoo` and `warpaint` are picture numbers, 0 for none. The face sets `skinPalette`, which decides the hair styles and the colours (`Look`). Animals and saves from 2023 do not have all these fields.
+
 `job` points at the trait of the current profession, and `jobsLevel` holds the level of each one practised.
 
 A party member is named in four places: `allUnits`, `uiPrefs.orderedUnits` (the order shown, when present), `st.GameState.persistStates` and the `entries` of `st.player.Camp`. Adding or removing one must update them all (`UnitRecords`).
@@ -223,6 +225,10 @@ What the editor reads:
 - **`data.cdb`:** the game's tables, as [CastleDB](http://castledb.org) JSON: `sheets`, each with a `name` and `lines`. The editor uses `item`, `itemType`, `attribute`, `skill`, `status`, `trait`, `unitClass`, `craft`, `counter`, `goal`, `bonus`, `constant` and `icon`. Its texts are in French.
 - **`lang/export_en.xml`:** the English texts, by sheet and id.
 - **The pictures** that `data.cdb` names.
+
+### 3D models
+
+Code: `Models/`. The `.fbx` files of `assets.pak` are HMD, the model format of the Heaps engine, and most `.png` files next to them are DDS textures (DXT1 or DXT5). `HeadRenderer` (`Heads/`) draws a head from `chars/Basemesh/ModelFace{n}`, `chars/Hair/Hair{n}`, `chars/Hair/Beard{n}` (a `W` ends the women's faces and hair), `chars/Face/Tattoo` and `chars/Face/Warpaint`.
 
 ## Game code: `hlboot.dat`
 

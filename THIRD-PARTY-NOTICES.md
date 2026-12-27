@@ -27,9 +27,15 @@ The released `Wortoles.App.exe` bundles the .NET runtime, the Inter font and the
 | MicroCom.Runtime | MIT | Copyright 2021 © Nikita Tsukanov |
 | Microsoft.Extensions.DependencyInjection | MIT | © Microsoft Corporation. All rights reserved. |
 | Microsoft.Extensions.Logging | MIT | © Microsoft Corporation. All rights reserved. |
+| Microsoft.DotNet.PlatformAbstractions | MIT | © Microsoft Corporation. All rights reserved. |
+| Microsoft.Extensions.DependencyModel | MIT | © Microsoft Corporation. All rights reserved. |
 | Serilog.Extensions.Logging | Apache-2.0 (below) | Microsoft, Serilog Contributors |
 | Serilog.Sinks.File | Apache-2.0 (below) | Serilog Contributors |
 | Serilog | Apache-2.0 (below) | Copyright © Serilog Contributors |
+| Silk.NET.Core | MIT | (c) .NET Foundation and Contributors |
+| Silk.NET.Direct3D11 | MIT | (c) .NET Foundation and Contributors |
+| Silk.NET.DXGI | MIT | (c) .NET Foundation and Contributors |
+| Silk.NET.Maths | MIT | (c) .NET Foundation and Contributors |
 | SkiaSharp.NativeAssets.Win32 | MIT | © Microsoft Corporation. All rights reserved. |
 | SkiaSharp | MIT | © Microsoft Corporation. All rights reserved. |
 | Tmds.DBus.Protocol | MIT | Tom Deseyn |
