@@ -72,6 +72,10 @@ Add or remove fighters and animals. Edit level, XP, attributes, base wage, trait
     <td width="50%"><img src="docs/screenshots/party-skills.png" alt="The Skills tab: the skills to pick at each level, and the specialization"><br><sub>Skills and specialization</sub></td>
   </tr>
   <tr>
+    <td width="50%"><img src="docs/screenshots/party-appearance.png" alt="The Appearance tab of a fighter: a 3D preview of the head next to the sex, face, hair, tattoo and war paint with their colours"><br><sub>A fighter's look, with a 3D preview you can turn</sub></td>
+    <td width="50%"><img src="docs/screenshots/party-appearance-horse.png" alt="The Appearance tab of a war horse: a 3D preview next to the coat, pattern, face mark and leg marks"><br><sub>A horse's coat and marks</sub></td>
+  </tr>
+  <tr>
     <td width="50%"><img src="docs/screenshots/party-cavalier.png" alt="The Cavalier tab: rows of skills with the objective that unlocks each"><br><sub>Cavalier skills and their objectives</sub></td>
     <td width="50%"><img src="docs/screenshots/party-lycanthropy.png" alt="The Lycanthropy tab: the form, the injection and the mutations"><br><sub>Lycanthropy</sub></td>
   </tr>
