@@ -36,6 +36,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- 0 to 9: how hard .NET works to give unused memory back. -->
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <ItemGroup>
     <AvaloniaResource Include="Assets\wortoles.ico" />
     <AvaloniaResource Include="Assets\wortoles-error.ico" />
   </ItemGroup>
