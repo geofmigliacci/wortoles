@@ -13,6 +13,8 @@ using Wortoles.Infrastructure.Tests;
 namespace Wortoles.App.Tests.Pages.Party;
 
 /// <summary>Shows the real page in a window without a screen, for what the view models alone cannot show.</summary>
+[CollectionDefinition(nameof(PartyViewTests), DisableParallelization = true)] // another test that makes a brush would take the UI thread
+[Collection(nameof(PartyViewTests))]
 public class PartyViewTests : MainViewModelTestBase
 {
     /// <summary>From each fighter to each other, and back.</summary>

@@ -168,6 +168,8 @@ An `st.Unit` holds the name, attributes (`upgrades`), traits, skills (`learntSki
 - `horseman._progress`: the cavalier's skills and current objective.
 - `werewolf.kind`: the lycanthrope's form, `Werewolf` or `WerewolfBear`. The unit's `status` list must hold the matching gene, `WerewolfGeneGamma` or `WerewolfGeneBeta`. An injection is one more status.
 
+`name` can be shared by several units. The game's rename window takes 3 to 13 characters (UTF-16 units), removes ``! $ % ^ & * ( ) _ + | ~ = { } [ ] : ; < > ? . / \`` and keeps spaces. It ignores a typed character its font lacks, but not a pasted one; no font of the game (`ui/fonts/*.fnt` in `assets.pak`) has emoji, so the editor refuses them. In `flags`, bit 11 (`WasRenamed`) is set by a rename that changes more than the case, and bit 6 (`LockName`) forbids renaming. Messages already in the log keep the old name.
+
 A person's look is `woman` and `skinData`, an object without a class. `face`, `hair` and `beard` are the number of the model less one (-1 for no hair or beard, -2 for a woman's beard); `tattoo` and `warpaint` are picture numbers, 0 for none. The face sets `skinPalette`, which decides the hair styles and the colours (`Look`). Saves from 2023 do not have all these fields.
 
 A war horse's `skinData` has `coatColor` (1 to 13) and may have `coatPattern` with `patternColor` (another coat), `faceMark` and `legMark` (1 to 8 each); a missing field or null is none. A pony has no `skinData`: its coat is `skinTextureIndex`, 0 to 10 (`HorseLook`).

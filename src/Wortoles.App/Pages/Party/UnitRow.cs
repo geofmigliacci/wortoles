@@ -63,6 +63,9 @@ public partial class UnitRow : ObservableObject
 
     public string Display => Unit.Name ?? Unit.Kind ?? string.Empty;
 
+    /// <summary>Whether the game lets a player rename the unit.</summary>
+    public bool CanRename => Unit.Stored.HasFlag(UnitField.Name);
+
     /// <summary>The class as the game names it (Scorpion), or its id when the game data does not know it.</summary>
     public string ClassName => Unit.ClassName;
 
@@ -187,6 +190,15 @@ public partial class UnitRow : ObservableObject
         {
             drawnLook = look;
             Head = (look, picture);
+        }
+    }
+
+    [RelayCommand]
+    private async Task RenameAsync()
+    {
+        if (await dialogs.RenameFighterAsync(Display) is { } name && name != Unit.Name && Try(() => Unit.Rename(name)))
+        {
+            OnPropertyChanged(nameof(Display));
         }
     }
 

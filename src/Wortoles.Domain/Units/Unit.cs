@@ -11,7 +11,6 @@ public sealed class Unit
     public const int MaxAptitudePoints = 999;
     public const int MaxXp = 1_000_000;
     public const int MaxSalary = 9_999;
-    public const int MaxNameLength = 24;
 
     /// <summary>The largest attribute bonus, either way.</summary>
     public const int MaxBonus = 999;
@@ -23,7 +22,7 @@ public sealed class Unit
     private const int StartingSalary = 14;
 
     private const UnitField AllFields = UnitField.Level | UnitField.Xp | UnitField.AptitudePoints | UnitField.Upgrades | UnitField.LearntSkills
-        | UnitField.SkillLevels | UnitField.Class | UnitField.UsedUpgrades | UnitField.Traits | UnitField.Salary;
+        | UnitField.SkillLevels | UnitField.Class | UnitField.UsedUpgrades | UnitField.Traits | UnitField.Salary | UnitField.Name;
 
     private readonly Campaign campaign;
     private readonly List<UnitTrait> traits = [];
@@ -46,7 +45,7 @@ public sealed class Unit
     }
 
     public int Uid { get; }
-    public string? Name { get; internal init; }
+    public string? Name { get; internal set; }
 
     /// <summary>The unit's class id; a specialization is one too (<c>ArbalistSpe01</c>).</summary>
     public string? Kind { get; private set; }
@@ -219,6 +218,22 @@ public sealed class Unit
 
     /// <summary>Set for a unit that was added in the editor; null for one read from the save.</summary>
     internal Recruit? Recruit { get; init; }
+
+    /// <summary>Gives the unit another name, one the game would take (<see cref="UnitRules.NameProblem"/>).</summary>
+    public void Rename(string name)
+    {
+        if (UnitRules.NameProblem(name) is { } problem)
+        {
+            throw new ArgumentException(problem, nameof(name));
+        }
+
+        if (!Stored.HasFlag(UnitField.Name))
+        {
+            throw new NotSupportedException("Wartales does not let this unit be renamed.");
+        }
+
+        Name = name;
+    }
 
     public void SetUpgrades(IReadOnlyList<UnitUpgrade> upgrades)
     {

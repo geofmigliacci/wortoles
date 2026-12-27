@@ -41,13 +41,14 @@ public sealed class Campaign
 
     /// <summary>
     /// Adds a fighter or an animal to the party: level 1, with the class's first starting skill, its starting gear and the trait the game ties to it.
-    /// <paramref name="unitClass"/> is one of <see cref="GameCatalog.Recruits"/>.
+    /// <paramref name="unitClass"/> is one of <see cref="GameCatalog.Recruits"/>. Without a <paramref name="name"/> the newcomer gets the class's, however long;
+    /// any other follows <see cref="UnitRules.NameProblem"/>.
     /// </summary>
-    public Unit AddFighter(UnitClass unitClass, string name, bool woman)
+    public Unit AddFighter(UnitClass unitClass, string? name, bool woman)
     {
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > Unit.MaxNameLength)
+        if (name is not null && UnitRules.NameProblem(name) is { } problem)
         {
-            throw new ArgumentException($"A name of 1 to {Unit.MaxNameLength} characters is needed.", nameof(name));
+            throw new ArgumentException(problem, nameof(name));
         }
 
         if (Catalog.Recruits.All(c => c.Id != unitClass.Id))
@@ -60,7 +61,7 @@ public sealed class Campaign
             throw new NotSupportedException(WhyNotChangeParty);
         }
 
-        Unit unit = Unit.Create(this, unitClass, name.Trim(), woman, Units[0].TraitRefusal);
+        Unit unit = Unit.Create(this, unitClass, name ?? unitClass.Name, woman, Units[0].TraitRefusal);
         Units = [.. Units, unit];
         return unit;
     }

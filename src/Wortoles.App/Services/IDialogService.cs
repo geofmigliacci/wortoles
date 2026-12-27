@@ -25,6 +25,9 @@ public interface IDialogService
     /// <summary>Shows the add-fighter dialog; true when the user confirmed.</summary>
     Task<bool> PickFighterAsync(AddFighterViewModel dialog);
 
+    /// <summary>Asks for a fighter's new name; one the game takes, or null when the user cancelled.</summary>
+    Task<string?> RenameFighterAsync(string name);
+
     /// <summary>Asks before a fighter is removed from the party; true when the user confirmed.</summary>
     Task<bool> ConfirmRemoveFighterAsync(string name);
 

@@ -64,7 +64,7 @@ Only `.dat` saves are supported. The list shows those in the `save` folder of th
 
 ### Party
 
-Add or remove fighters and animals. Edit level, XP, attributes, base wage, traits, professions, skills and specialization, the cavalier's skills, lycanthropy (wolf or bear) with its injection and mutations, and the look: face, hair, tattoos and colours, or a horse's coat and marks, with a 3D preview.
+Add, remove or rename fighters and animals. Edit level, XP, attributes, base wage, traits, professions, skills and specialization, the cavalier's skills, lycanthropy (wolf or bear) with its injection and mutations, and the look: face, hair, tattoos and colours, or a horse's coat and marks, with a 3D preview.
 
 <table>
   <tr>

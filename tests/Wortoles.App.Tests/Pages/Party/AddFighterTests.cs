@@ -11,7 +11,7 @@ public class AddFighterTests : MainViewModelTestBase
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
         int before = vm.Party.FighterCount;
-        Pick("Hunter", name: " Robin ", sex: 1);
+        Pick("Hunter", name: "Robin", sex: 1);
 
         await vm.Party.AddFighterCommand.ExecuteAsync(null);
 
@@ -93,6 +93,20 @@ public class AddFighterTests : MainViewModelTestBase
         dialog.Description.Should().StartWith("Skills: ").And.NotContain("content");
         dialog.Selected = dialog.Results.First(c => c.Class.Content is not null);
         dialog.Description.Should().Contain("only add it if your game has it");
+    }
+
+    [Fact]
+    public void Name_FollowsTheRenameRules_AndCanBeLeftEmpty()
+    {
+        AddFighterViewModel dialog = new(TestGame.Data, Icons) { Name = "Robin" };
+        dialog.CanAdd.Should().BeFalse("no class is selected");
+        dialog.Selected = dialog.Results.First();
+        dialog.CanAdd.Should().BeTrue();
+
+        dialog.Name = "Dr. Bob";
+        (dialog.CanAdd, dialog.NameProblem).Should().Be((false, "Wartales does not allow . in a name."));
+        dialog.Name = "  ";
+        (dialog.CanAdd, dialog.NameProblem).Should().Be((true, null));
     }
 
     [Fact]

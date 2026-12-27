@@ -55,6 +55,9 @@ public abstract partial class PickerViewModel<T> : ObservableObject, IPickerView
 
     public bool HasSelection => Selected is not null;
 
+    /// <summary>Whether the dialog can be confirmed.</summary>
+    public virtual bool CanAdd => HasSelection;
+
     /// <summary>Says that the search matches no entry; null when it does, or when there is no search.</summary>
     public EmptyNotice? Notice => Search.Trim() is { Length: > 0 } text && !Results.Any()
         ? new(FASymbol.Find, $"No result for \"{text}\"", SearchHint, "Clear search", ClearSearchCommand)

@@ -10,6 +10,10 @@ namespace Wortoles.Infrastructure.Persistence.Mappers;
 /// <summary>Units, their traits and skills.</summary>
 internal sealed class UnitMapper : ISaveMapper
 {
+    /// <summary>The bits of a unit's <c>flags</c> (the game's <c>st.UnitFlag</c>) about its name.</summary>
+    private const int LockName = 1 << 6;
+    private const int WasRenamed = 1 << 11;
+
     private const string TraitClass = SaveClasses.UnitTrait;
     private static readonly string[] TraitFields = ["persist", "kind", "level", "xp", "hidden", "target"];
 
@@ -37,7 +41,8 @@ internal sealed class UnitMapper : ISaveMapper
                 | (o.Field("skillLevels") is null ? UnitField.None : UnitField.SkillLevels)
                 | (o.Field("kind") is null && classBase is null ? UnitField.None : UnitField.Class)
                 | (o.Field("traits") is null ? UnitField.None : UnitField.Traits)
-                | (o.Field("baseSalary") is null ? UnitField.None : UnitField.Salary);
+                | (o.Field("baseSalary") is null ? UnitField.None : UnitField.Salary)
+                | (o.Get<string>("name") is null || o.Field("flags")?.Value is not int flags || (flags & LockName) != 0 ? UnitField.None : UnitField.Name);
             string? kind = o.Get<string>("kind") ?? classBase?.Get<string>("kind");
             FieldSpan? form = LycanthropyRecords.FormField(graph, o);
             if (knownLycanthropy && form is not null && party.Contains(o.Uid) && campaign.Catalog.FindClass(kind ?? string.Empty)?.WeaponType is not null)
@@ -93,6 +98,7 @@ internal sealed class UnitMapper : ISaveMapper
         {
             ObjectRecord o = save.Graph[unit.Uid];
             ObjectRecord holder = ProgressOf(save.Graph, o) ?? o;
+            WriteName(plan, o, unit);
             WriteInt(plan, holder.Field("level"), unit.Level);
             WriteInt(plan, holder.Field("xp"), unit.Xp);
             WriteInt(plan, holder.Field("usedUpgrades"), unit.UsedUpgrades);
@@ -137,6 +143,21 @@ internal sealed class UnitMapper : ISaveMapper
         if (field is not null && (field.Value as int? ?? 0) != value)
         {
             plan.SetInt(field, value);
+        }
+    }
+
+    /// <summary>As the game renames a unit: one whose name changed by more than its case is marked, or the game may put a character's first name back.</summary>
+    private static void WriteName(EditPlan plan, ObjectRecord o, Unit unit)
+    {
+        if (o.Get<string>("name") is not { } old || unit.Name is not { } name || name == old)
+        {
+            return;
+        }
+
+        plan.Set(o.Field("name")!, EditPlan.WStr(name));
+        if (!string.Equals(name.Trim(), old.Trim(), StringComparison.OrdinalIgnoreCase))
+        {
+            WriteInt(plan, o.Field("flags"), o.Get<int>("flags") | WasRenamed);
         }
     }
 

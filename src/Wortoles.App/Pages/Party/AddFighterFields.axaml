@@ -3,7 +3,7 @@
              xmlns:ui="using:FluentAvalonia.UI.Controls"
              xmlns:party="using:Wortoles.App.Pages.Party"
              x:Class="Wortoles.App.Pages.Party.AddFighterFields" x:DataType="party:AddFighterViewModel">
-  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="8" IsEnabled="{Binding HasSelection}">
+  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" IsEnabled="{Binding HasSelection}">
     <TextBlock Text="Name" />
     <TextBox Grid.Row="1" MaxLength="{Binding MaxNameLength}" Text="{Binding Name, Mode=TwoWay}" PlaceholderText="{Binding DefaultName}" />
     <TextBlock Grid.Column="1" Text="Sex" />
@@ -11,5 +11,7 @@
       <ui:FAComboBoxItem Content="Male" />
       <ui:FAComboBoxItem Content="Female" />
     </ui:FAComboBox>
+    <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="secondary" TextWrapping="Wrap" Text="{Binding NameProblem}"
+               IsVisible="{Binding NameProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
   </Grid>
 </UserControl>

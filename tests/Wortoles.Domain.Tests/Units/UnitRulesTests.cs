@@ -15,6 +15,39 @@ public class UnitRulesTests
         UnitRules.WithTotal(ups, "Dexterity", 4, 6).Should().Equal(new("Strength", true, 2), new("Strength", false, 4), new("Movement", false, 1), new("Dexterity", false, 2));
     }
 
+    [Theory]
+    [InlineData("Bob", null)]
+    [InlineData("Sombre Twinky", null)] // 13, given in game
+    [InlineData("Zoé-l'Ours #2", null)]
+    [InlineData("   ", null)]
+    [InlineData("", "at least 3")]
+    [InlineData("Al", "at least 3")]
+    [InlineData("Ferocious Bear", "at most 13")]
+    [InlineData("Dr. Bob", "allow . in")]
+    [InlineData(@"a\b", "allow \\ in")]
+    [InlineData("a]b", "allow ] in")]
+    [InlineData("snake_case", "allow _ in")]
+    public void NameProblem_FollowsTheGamesRenameWindow(string name, string? problem)
+    {
+        if (problem is null)
+        {
+            UnitRules.NameProblem(name).Should().BeNull();
+        }
+        else
+        {
+            UnitRules.NameProblem(name).Should().Contain(problem);
+        }
+    }
+
+    [Fact]
+    public void NameProblem_RefusesEmojiAndSymbols_ButNotOtherAlphabets()
+    {
+        string[] refused = ["Bob😀", "Bob😀"[..4], "Bob⚔", "Bob★", "Bob ❤️", "Bob 1️⃣"];
+        refused.Should().OnlyContain(n => UnitRules.NameProblem(n) == "Wartales cannot show emoji or symbols in a name.");
+        string[] accepted = ["Željko", "Иван", "李小龙", "홍길동"];
+        accepted.Should().OnlyContain(n => UnitRules.NameProblem(n) == null);
+    }
+
     [Fact]
     public void TraitProblem_RefusesDuplicatesAndConflicts()
     {

@@ -15,7 +15,8 @@ public class AddFighterTests
     {
         SaveDocument doc = Fixtures.Open(name);
         int before = doc.Campaign.Units.Count(u => u.InParty);
-        List<Unit> added = [.. doc.Catalog.Recruits.Select((c, i) => doc.Campaign.AddFighter(c, c.Id, i % 2 == 1))];
+        List<Unit> added = [.. doc.Catalog.Recruits.Select((c, i) => doc.Campaign.AddFighter(c, null, i % 2 == 1))];
+        added.Select(u => u.Kind).Should().Equal(doc.Catalog.Recruits.Select(c => c.Id));
 
         doc.HasChanges.Should().BeTrue();
         SaveDocument back = Fixtures.RoundTrip(doc);
@@ -26,7 +27,7 @@ public class AddFighterTests
         {
             Unit read = back.Campaign.Units.Single(u => u.Uid == unit.Uid);
             read.Should().BeEquivalentTo(
-                new { unit.Name, Kind = unit.Name, unit.Level, unit.UsedUpgrades, unit.LearntSkills, unit.Salary, unit.Stored, unit.CanHaveJobs, InParty = true });
+                new { unit.Name, unit.Kind, unit.Level, unit.UsedUpgrades, unit.LearntSkills, unit.Salary, unit.Stored, unit.CanHaveJobs, InParty = true });
             read.Traits.Select(t => t.Kind).Should().Equal(unit.Traits.Select(t => t.Kind));
         }
     }
@@ -130,7 +131,7 @@ public class AddFighterTests
         ObjectRecord saved = back.OfClass("ent.Player").First();
         List<object?> order = (List<object?>)saved.Get<Dictionary<string, object?>>("uiPrefs")!["orderedUnits"]!;
         order.Should().HaveCount(party.Count + 2);
-        order.OfType<Ref>().TakeLast(2).Select(r => back[r.Uid].Get<string>("name")).Should().Equal("New Bear", "New Hunter");
+        order.OfType<Ref>().TakeLast(2).Select(r => back[r.Uid].Get<string>("name")).Should().Equal("Bear", "Hunter");
         back.FollowAll(saved, "allUnits").Select(u => u.Uid).Should().NotContain(pony.Uid).And.HaveCount(party.Count + 1);
     }
 
@@ -151,14 +152,15 @@ public class AddFighterTests
         UnitClass bear = TestGame.Data.FindClass("Bear")!;
         Action boss = () => campaign.AddFighter(TestGame.Data.FindClass("Werewolf")!, "Wolfy", false);
         Action noName = () => campaign.AddFighter(bear, "  ", false);
-        Action longName = () => campaign.AddFighter(bear, new string('x', Unit.MaxNameLength + 1), false);
+        Action longName = () => campaign.AddFighter(bear, "Ferocious Bear", false);
 
         boss.Should().Throw<ArgumentException>();
         noName.Should().Throw<ArgumentException>();
         longName.Should().Throw<ArgumentException>();
+        campaign.AddFighter(TestGame.Data.FindClass("BearFierce")!, null, false).Name.Should().Be("Ferocious Bear", "a class's own name can be longer");
     }
 
-    private static Unit Add(SaveDocument doc, string kind) => doc.Campaign.AddFighter(doc.Catalog.FindClass(kind)!, "New " + kind, false);
+    private static Unit Add(SaveDocument doc, string kind) => doc.Campaign.AddFighter(doc.Catalog.FindClass(kind)!, null, false);
 
     /// <summary>The fields outside any unit or class data that name the unit, its own record included.</summary>
     private static HashSet<string> Lists(WalkResult walk, int uid)

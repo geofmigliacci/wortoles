@@ -17,6 +17,40 @@ public class UnitEditTests
         FluentActions.Invoking(() => unit.Level = 0).Should().Throw<ArgumentOutOfRangeException>();
     }
 
+    [Theory]
+    [MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
+    public void Rename_RoundTrips_ForTheWholeParty_AndMarksTheUnit(string fixture)
+    {
+        SaveDocument d = Fixtures.Open(fixture);
+        Unit[] party = [.. d.Campaign.Units.Where(u => u.InParty)];
+        foreach (Unit unit in party)
+        {
+            unit.Rename("Zoé Ours"); // two units can share a name
+        }
+
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        back.Campaign.Units.Where(u => u.InParty).Should().HaveCount(party.Length).And.OnlyContain(u => u.Name == "Zoé Ours");
+        SaveGraph graph = new(Fixtures.Walk(back.File));
+        party.Should().OnlyContain(u => (graph[u.Uid].Get<int>("flags") & 2048) != 0);
+        back.Campaign.Units.Where(u => !u.InParty).Select(u => u.Name).Should().Equal(d.Campaign.Units.Where(u => !u.InParty).Select(u => u.Name));
+    }
+
+    [Fact]
+    public void Rename_OfTheCaseOnly_LeavesTheUnitUnmarked_AndABadNameIsRefused()
+    {
+        SaveDocument d = Fixtures.Open(Fixtures.Cavalier);
+        Unit unit = d.Campaign.Units.First(u => u.InParty && u.Name == "Ricry");
+        unit.Invoking(u => u.Rename("R.")).Should().Throw<ArgumentException>();
+        d.HasChanges.Should().BeFalse();
+
+        unit.Rename("RICRY");
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        Find(back, unit.Uid).Name.Should().Be("RICRY");
+        (new SaveGraph(Fixtures.Walk(back.File))[unit.Uid].Get<int>("flags") & 2048).Should().Be(0);
+    }
+
     [Fact]
     public void Upgrades_RoundTrip_AndOtherUnitsAreUntouched()
     {

@@ -125,7 +125,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
             return;
         }
 
-        Unit unit = party.AddFighter(choice.Class, string.IsNullOrWhiteSpace(dialog.Name) ? dialog.DefaultName : dialog.Name, dialog.Sex == 1);
+        Unit unit = party.AddFighter(choice.Class, string.IsNullOrWhiteSpace(dialog.Name) ? null : dialog.Name, dialog.Sex == 1);
         UnitRow row = Row(unit, game, GoldIcon(game));
         Units.Add(row);
         UnitsChanged();

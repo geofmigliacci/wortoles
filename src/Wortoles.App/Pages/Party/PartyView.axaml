@@ -170,7 +170,13 @@
             <Image Source="{Binding Emblem}" Width="48" Height="48"
                    IsVisible="{Binding Emblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel Spacing="4" VerticalAlignment="Center">
-              <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Display}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Theme="{StaticResource SubtitleTextBlockStyle}" Text="{Binding Display}" VerticalAlignment="Center" />
+                <Button Background="Transparent" BorderBrush="Transparent" Padding="4" Command="{Binding RenameCommand}" IsVisible="{Binding CanRename}"
+                        ToolTip.Tip="Rename" AutomationProperties.Name="Rename">
+                  <ui:FASymbolIcon Symbol="Edit" />
+                </Button>
+              </StackPanel>
               <StackPanel Orientation="Horizontal" Spacing="4">
                 <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="secondary" Text="{Binding ClassName}" />
                 <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding HasSalary}">

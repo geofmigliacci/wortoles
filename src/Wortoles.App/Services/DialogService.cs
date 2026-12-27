@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Input.Platform;
@@ -12,6 +13,7 @@ using Wortoles.App.Pages.Inventory;
 using Wortoles.App.Pages.Party;
 using Wortoles.App.Shell;
 using Wortoles.Domain.GameData;
+using Wortoles.Domain.Units;
 using Wortoles.Infrastructure.Persistence.Storage;
 
 namespace Wortoles.App.Services;
@@ -73,6 +75,36 @@ public sealed class DialogService : IDialogService
     {
         SearchPickerView view = new() { DataContext = dialog, Width = 460, Extra = new AddFighterFields { DataContext = dialog } };
         return await ShowPickerAsync("Add fighter", view, dialog);
+    }
+
+    public async Task<string?> RenameFighterAsync(string name)
+    {
+        TextBox box = new() { Text = name, MaxLength = UnitRules.MaxRenameLength };
+        AutomationProperties.SetName(box, "Name");
+        TextBlock problem = new() { Classes = { "secondary" }, TextWrapping = TextWrapping.Wrap };
+        FAContentDialog dialog = new()
+        {
+            Title = $"Rename {name}",
+            Content = new StackPanel { Spacing = 8, Children = { box, problem } },
+            PrimaryButtonText = "Rename",
+            CloseButtonText = "Cancel",
+            DefaultButton = FAContentDialogButton.Primary,
+        };
+        void Check()
+        {
+            string? why = UnitRules.NameProblem(box.Text ?? string.Empty);
+            problem.Text = why ?? $"{UnitRules.MinRenameLength} to {UnitRules.MaxRenameLength} characters, as in Wartales.";
+            dialog.IsPrimaryButtonEnabled = why is null;
+        }
+
+        Check();
+        box.TextChanged += (_, _) => Check();
+        dialog.Opened += (_, _) =>
+        {
+            _ = box.Focus();
+            box.SelectAll();
+        };
+        return await dialog.ShowAsync(Owner) == FAContentDialogResult.Primary ? box.Text : null;
     }
 
     public async Task<bool> ConfirmRemoveFighterAsync(string name)
@@ -157,7 +189,7 @@ public sealed class DialogService : IDialogService
         return await ShowPickerAsync(title, new AddItemView { DataContext = dialog, Width = 850, Height = height }, dialog);
     }
 
-    /// <summary>Shows a picker; "Add" only works once something is selected. True when the user confirmed.</summary>
+    /// <summary>Shows a picker; "Add" only works once the picker says so. True when the user confirmed.</summary>
     private static async Task<bool> ShowPickerAsync<T>(string title, Control view, PickerViewModel<T> dialog) where T : class
     {
         FAContentDialog picker = new()
@@ -170,13 +202,7 @@ public sealed class DialogService : IDialogService
             IsPrimaryButtonEnabled = false,
             Resources = { ["ContentDialogMaxWidth"] = 900d },
         };
-        dialog.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(PickerViewModel<T>.HasSelection))
-            {
-                picker.IsPrimaryButtonEnabled = dialog.HasSelection;
-            }
-        };
+        dialog.PropertyChanged += (_, _) => picker.IsPrimaryButtonEnabled = dialog.CanAdd;
         return await picker.ShowAsync(Owner) == FAContentDialogResult.Primary;
     }
 }

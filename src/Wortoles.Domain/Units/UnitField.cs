@@ -16,4 +16,5 @@ public enum UnitField
     Traits = 256,
     Salary = 512,
     Lycanthropy = 1024,
+    Name = 2048,
 }

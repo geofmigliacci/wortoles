@@ -11,7 +11,7 @@ namespace Wortoles.App.Pages.Party;
 public sealed partial class AddFighterViewModel : PickerViewModel<FighterChoice>
 {
     private readonly List<FighterChoice> all;
-    [ObservableProperty] private string name = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NameProblem))] private string name = string.Empty;
 
     /// <summary>0 for male, 1 for female, as the drop-down lists them.</summary>
     [ObservableProperty] private int sex;
@@ -29,7 +29,12 @@ public sealed partial class AddFighterViewModel : PickerViewModel<FighterChoice>
 
     public override string? Description => Selected?.Description;
 
-    public int MaxNameLength { get; } = Unit.MaxNameLength;
+    public int MaxNameLength { get; } = UnitRules.MaxRenameLength;
+
+    public override bool CanAdd => base.CanAdd && NameProblem is null;
+
+    /// <summary>Why the game would not take the name typed; null when it would, or when none is typed.</summary>
+    public string? NameProblem => string.IsNullOrWhiteSpace(Name) ? null : UnitRules.NameProblem(Name);
 
     /// <summary>The class's name, which a newcomer gets when none is typed.</summary>
     public string DefaultName => Selected?.Name ?? string.Empty;

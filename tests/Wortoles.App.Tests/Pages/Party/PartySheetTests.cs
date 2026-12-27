@@ -12,6 +12,23 @@ namespace Wortoles.App.Tests.Pages.Party;
 public sealed class PartySheetTests : MainViewModelTestBase
 {
     [Fact]
+    public async Task Rename_ShowsTheNewName_AndSaves_AndCancellingChangesNothing()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        UnitRow unit = Fighter(vm, "Ricry");
+        Dialogs.RenameFighterAsync("Ricry").Returns((string?)null);
+        await unit.RenameCommand.ExecuteAsync(null);
+        vm.IsDirty.Should().BeFalse();
+
+        Dialogs.RenameFighterAsync("Ricry").Returns("Robin");
+        await unit.RenameCommand.ExecuteAsync(null);
+
+        (unit.CanRename, unit.Display, vm.IsDirty).Should().Be((true, "Robin", true));
+        await vm.SaveCommand.ExecuteAsync(null);
+        Fighter(vm, "Robin").Unit.Uid.Should().Be(unit.Unit.Uid);
+    }
+
+    [Fact]
     public async Task Professions_TheCurrentComesFirst_NotAmongTheTraits_AndEditingThemSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
