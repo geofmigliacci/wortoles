@@ -316,6 +316,11 @@ internal sealed unsafe partial class GpuPortraitCanvas : IDisposable
             _ = pictures.Remove(gone, out ComPtr<ID3D11ShaderResourceView> old);
             old.Dispose();
         }
+
+        if (next is not null)
+        {
+            context.Flush(); // Direct3D only frees what was disposed when it sends its commands; without this, each drawing leaves its pictures on the card
+        }
     }
 
     /// <summary>What <c>Portrait.hlsl</c> calls <c>Part</c>.</summary>
