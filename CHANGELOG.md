@@ -1,4 +1,32 @@
 # Changelog
+<a name="0.3.0"></a>
+## [0.3.0](https://www.github.com/geofmigliacci/wortoles/releases/tag/v0.3.0) (2026-12-28)
+
+### Features
+
+* **party:** edit a fighter's appearance, with a 3D preview ([1745dc7](https://www.github.com/geofmigliacci/wortoles/commit/1745dc7de3202feed88ad59029ddbd0ce5346446))
+* **party:** edit the appearance of horses and ponies ([49a2160](https://www.github.com/geofmigliacci/wortoles/commit/49a216077bef0f0d21a3f0f089c762a9ea3d0429))
+* **party:** rename fighters with the game's own rules ([a4aae6c](https://www.github.com/geofmigliacci/wortoles/commit/a4aae6c2d93723e1e51e9394fa2c87dce3363e4a))
+* **party:** show portraits in the fighter list ([ee66edb](https://www.github.com/geofmigliacci/wortoles/commit/ee66edb341beff3e206a1a7de6bcf5b41b1568fb))
+* **party:** show the Appearance tab right after Fighter ([2c5c180](https://www.github.com/geofmigliacci/wortoles/commit/2c5c180bd2a18cf9839340fe4845b6220c5fc3e8))
+
+### Bug Fixes
+
+* **party:** free the graphics memory of portraits already drawn ([877cf98](https://www.github.com/geofmigliacci/wortoles/commit/877cf98d24035a09066d475c483587b98a82b017))
+* **party:** stop a fighter's number boxes at the last choice ([07756e5](https://www.github.com/geofmigliacci/wortoles/commit/07756e5273acfaef5373e1ffcce07c2a820f649f))
+* **party:** stop the flicker when a save is written ([9560c3a](https://www.github.com/geofmigliacci/wortoles/commit/9560c3a08c6036c1f107481d43429813c4ada355))
+
+### Performance
+
+* give unused memory back sooner ([ff887ee](https://www.github.com/geofmigliacci/wortoles/commit/ff887eea5be242ba3818125d51872120a74eb751))
+
+### Refactoring
+
+* draw a fighter's head from the game's models ([c2c69ef](https://www.github.com/geofmigliacci/wortoles/commit/c2c69efa83fa62a07b0c32cba697c55bd928f906))
+* rename Heads to Portraits ([0d54a73](https://www.github.com/geofmigliacci/wortoles/commit/0d54a73db0350f01fd62d1c038c5372f420ef33d))
+* **format:** add a reader for the game's 3D models and textures ([120b64b](https://www.github.com/geofmigliacci/wortoles/commit/120b64ba876c1e60fa4e5cc28dcc19b72fe17929))
+* **party:** read and write a fighter's look ([0d6b430](https://www.github.com/geofmigliacci/wortoles/commit/0d6b430ae561088304398350e72b23749c9bdbf3))
+
 <a name="0.2.0"></a>
 ## [0.2.0](https://www.github.com/geofmigliacci/wortoles/releases/tag/v0.2.0) (2026-12-21)
 
