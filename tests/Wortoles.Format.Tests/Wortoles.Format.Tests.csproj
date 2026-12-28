@@ -26,6 +26,8 @@
   <ItemGroup>
     <Content Include="..\Fixtures\*.dat" Link="Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Compile Include="..\Wortoles.Infrastructure.Tests\Fixtures.cs" Link="Fixtures.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\FakeModel.cs" Link="FakeModel.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\FakeTexture.cs" Link="FakeTexture.cs" />
     <Compile Include="..\Wortoles.Infrastructure.Tests\TempSave.cs" Link="TempSave.cs" />
   </ItemGroup>
 

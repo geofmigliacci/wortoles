@@ -33,6 +33,8 @@
   <ItemGroup>
     <Compile Include="..\Wortoles.Infrastructure.Tests\Fixtures.cs" Link="Fixtures.cs" />
     <Compile Include="..\Wortoles.Infrastructure.Tests\Fixtures.Service.cs" Link="Fixtures.Service.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\FakeModel.cs" Link="FakeModel.cs" />
+    <Compile Include="..\Wortoles.Infrastructure.Tests\FakeTexture.cs" Link="FakeTexture.cs" />
     <Compile Include="..\Wortoles.Infrastructure.Tests\TempSave.cs" Link="TempSave.cs" />
     <Compile Include="..\Wortoles.Infrastructure.Tests\TempSave.Service.cs" Link="TempSave.Service.cs" />
     <Compile Include="..\Wortoles.Infrastructure.Tests\TestGame.cs" Link="TestGame.cs" />

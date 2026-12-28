@@ -17,11 +17,11 @@ namespace Wortoles.App.Tests.Pages.Party;
 [Collection(nameof(PartyViewTests))]
 public class PartyViewTests : MainViewModelTestBase
 {
+    /// <summary>One for all tests: Avalonia keeps the thread of the first, and a second one can fail to start.</summary>
+    internal static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(App));
+
     /// <summary>From each fighter to each other, and back.</summary>
     private static readonly int[] Order = [0, 1, 0, 2, 0, 2, 1, 2, 1, 0];
-
-    /// <summary>One for all tests: Avalonia keeps the thread of the first, and a second one can fail to start.</summary>
-    private static readonly HeadlessUnitTestSession Session = HeadlessUnitTestSession.StartNew(typeof(App));
 
     /// <summary>The boxes are kept from one fighter to the next: a lower limit must not cut the number of the one before.</summary>
     [Fact]
