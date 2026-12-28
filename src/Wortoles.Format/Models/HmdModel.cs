@@ -221,7 +221,8 @@ public sealed class HmdModel
         for (int i = 0; i < splits; i++)
         {
             _ = r.ReadByte();
-            r.BaseStream.Position += r.ReadByte() * sizeof(ushort);
+            int size = r.ReadByte(); // on its own line: += takes the position before it reads the byte
+            r.BaseStream.Position += size * sizeof(ushort);
         }
     }
 
