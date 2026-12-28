@@ -9,14 +9,22 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the one before. A push to main is a group of its own, so it always finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   test:
-    runs-on: windows-latest # the app is for Windows, and Direct3D is only there
+    runs-on: windows-2025 # the app is for Windows, and Direct3D is only there
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: "**/packages.lock.json"
       - run: dotnet restore --locked-mode
       - run: dotnet format Wortoles.slnx --verify-no-changes --no-restore
       - run: dotnet test --no-restore -c Release --settings coverlet.runsettings --collect:"XPlat Code Coverage" --results-directory results
