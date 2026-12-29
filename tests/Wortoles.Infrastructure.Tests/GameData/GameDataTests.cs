@@ -75,6 +75,34 @@ public sealed class GameDataTests : IDisposable
     }
 
     [Fact]
+    public async Task Load_KeepsTheLastRow_WhenTheGameFilesRepeatAnId()
+    {
+        const string RepeatedCdb = """
+            {"sheets":[
+              {"name":"itemType","lines":[{"id":"ArmorHeavy","name":"Old"},{"id":"ArmorHeavy","name":"Heavy"}]},
+              {"name":"attribute","lines":[{"id":"Armor","name":"Old"},{"id":"Armor","name":"Armour"}]},
+              {"name":"icon","lines":[{"id":"PathMight","text":"Old"},{"id":"PathMight","text":"Power"}]},
+              {"name":"constant","lines":[{"id":"PathMight"},{"id":"PathMight"}]},
+              {"name":"item","lines":[
+                {"id":"HeavyArmorUncoCompanions","type":"ArmorHeavy","desc":"::value::","props":{"value":1}},
+                {"id":"HeavyArmorUncoCompanions","type":"ArmorHeavy","desc":"::value::","props":{"value":2},"baseBonus":[{"attribute":"Armor","value":9}]}]}]}
+            """;
+        const string RepeatedTexts = """
+            <cdb>
+              <sheet name="goal"><G><desc>a</desc></G><G><desc>b</desc></G></sheet>
+              <sheet name="status"><S><name>a</name></S><S><name>b</name></S></sheet>
+            </cdb>
+            """;
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(RepeatedCdb)), ("lang/export_en.xml", Encoding.UTF8.GetBytes(RepeatedTexts)));
+
+        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+
+        Item armor = data.Items.Should().ContainSingle().Subject;
+        (armor.Kind, armor.TypeName, armor.Description).Should().Be(("HeavyArmorUncoCompanions", "Heavy", "2"));
+        armor.Stats.Should().ContainSingle().Which.Name.Should().Be("Armour");
+    }
+
+    [Fact]
     public async Task Load_EnglishExportReplacesNamesAndDescriptions()
     {
         TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)));

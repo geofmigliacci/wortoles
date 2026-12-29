@@ -220,7 +220,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
     {
         Dictionary<string, Goal> result = new(StringComparer.Ordinal);
         Dictionary<string, string> names = xml is null ? [] : Names(xml);
-        Dictionary<string, string?> english = Sheet(xml, "goal").ToDictionary(e => e.Name.LocalName, e => e.Element("desc")?.Value, StringComparer.Ordinal);
+        Dictionary<string, string?> english = ById(xml, "goal").ToDictionary(e => e.Key, e => e.Value.Element("desc")?.Value, StringComparer.Ordinal);
         foreach (JsonElement line in Lines(doc, "goal"))
         {
             if (line.TryGetProperty("id", out JsonElement id) && id.GetString() is { Length: > 0 } goalId)
@@ -318,8 +318,8 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
     internal static void DescribeItems(Dictionary<string, Item> items, IReadOnlyDictionary<string, Skill> skills, JsonDocument doc, XDocument? xml)
     {
         Dictionary<string, string> english = xml is null ? [] : Names(xml);
-        Dictionary<string, string> types = Lines(doc, "itemType").Where(l => Text(l, "id") is not null && Text(l, "name") is not null)
-            .ToDictionary(l => Text(l, "id")!, l => Text(l, "name")!, StringComparer.Ordinal);
+        Dictionary<string, string> types = ById(doc, "itemType").Where(l => Text(l.Value, "name") is not null)
+            .ToDictionary(l => l.Key, l => Text(l.Value, "name")!, StringComparer.Ordinal);
         foreach (XElement e in Sheet(xml, "itemType"))
         {
             if (Clean(e.Element("name")?.Value) is { } name)
@@ -328,7 +328,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             }
         }
 
-        Dictionary<string, JsonElement> attributes = Lines(doc, "attribute").Where(l => Text(l, "id") is not null).ToDictionary(l => Text(l, "id")!, StringComparer.Ordinal);
+        Dictionary<string, JsonElement> attributes = ById(doc, "attribute");
         ItemStat Describe(ItemStat stat) => !attributes.TryGetValue(stat.Attribute, out JsonElement a) ? stat : stat with
         {
             Name = english.GetValueOrDefault(stat.Attribute) ?? Text(a, "name"),
@@ -336,8 +336,8 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             IsFixed = Flag(a, "noScaling"),
         };
 
-        Dictionary<string, double> values = Lines(doc, "item").Where(l => Text(l, "id") is not null && l.TryGetProperty("props", out JsonElement p) && p.ValueKind == JsonValueKind.Object)
-            .ToDictionary(l => Text(l, "id")!, l => Num(l.GetProperty("props"), "value"), StringComparer.Ordinal);
+        Dictionary<string, double> values = ById(doc, "item").Where(l => l.Value.TryGetProperty("props", out JsonElement p) && p.ValueKind == JsonValueKind.Object)
+            .ToDictionary(l => l.Key, l => Num(l.Value.GetProperty("props"), "value"), StringComparer.Ordinal);
         foreach (Item item in items.Values.ToList())
         {
             items[item.Kind] = item with
@@ -441,8 +441,8 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
     /// <summary>The four Ways with their challenges (<c>counter</c>), knowledge (<c>craft</c>) and level rewards (<c>constant</c>/<c>bonus</c>). Texts are the game's French until <see cref="ApplyEnglishWays"/>.</summary>
     internal static List<Way> ParseWays(JsonDocument doc, IReadOnlyDictionary<string, Item> items)
     {
-        Dictionary<string, JsonElement> icons = Lines(doc, "icon").Where(l => l.TryGetProperty("id", out JsonElement i) && WayIds.Contains(i.GetString())).ToDictionary(l => l.GetProperty("id").GetString()!);
-        Dictionary<string, JsonElement> constants = Lines(doc, "constant").Where(l => l.TryGetProperty("id", out JsonElement i) && WayIds.Contains(i.GetString())).ToDictionary(l => l.GetProperty("id").GetString()!);
+        Dictionary<string, JsonElement> icons = ById(doc, "icon");
+        Dictionary<string, JsonElement> constants = ById(doc, "constant");
         Dictionary<string, JsonElement> bonuses = [];
         foreach (JsonElement l in Lines(doc, "bonus"))
         {
@@ -673,6 +673,33 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             .Where(s => s.GetProperty("name").GetString() == sheetName)
             .SelectMany(s => s.GetProperty("lines").EnumerateArray());
 
+    /// <summary>The rows of a sheet by id. The game's files can repeat an id: the last row counts, as in <see cref="ParseItems(JsonDocument)"/>.</summary>
+    private static Dictionary<string, JsonElement> ById(JsonDocument doc, string sheetName)
+    {
+        Dictionary<string, JsonElement> rows = new(StringComparer.Ordinal);
+        foreach (JsonElement line in Lines(doc, sheetName))
+        {
+            if (Text(line, "id") is { } id)
+            {
+                rows[id] = line;
+            }
+        }
+
+        return rows;
+    }
+
+    /// <summary>The English texts of a sheet by id; the last one counts when an id is repeated.</summary>
+    private static Dictionary<string, XElement> ById(XDocument? xml, string sheetName)
+    {
+        Dictionary<string, XElement> texts = new(StringComparer.Ordinal);
+        foreach (XElement e in Sheet(xml, sheetName))
+        {
+            texts[e.Name.LocalName] = e;
+        }
+
+        return texts;
+    }
+
     private static void AddNumbers(Dictionary<string, double> into, JsonElement obj)
     {
         foreach (JsonProperty p in obj.EnumerateObject().Where(p => p.Value.ValueKind == JsonValueKind.Number))
@@ -799,7 +826,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             }
         }
 
-        Dictionary<string, XElement> statuses = Sheet(xml, "status").ToDictionary(e => e.Name.LocalName, StringComparer.Ordinal);
+        Dictionary<string, XElement> statuses = ById(xml, "status");
         SkillNote? Note(XElement? e) => e is not null && Clean(e.Element("name")?.Value ?? e.Element("text")?.Value) is { } name && Clean(TextWithBreaks(e.Element("desc"))) is { } desc
             ? new SkillNote(GameText.Fill(name, _ => null, names)!, GameText.PlainText(GameText.Fill(desc, GameText.NumbersOf(numbers.GetValueOrDefault(e.Name.LocalName)), names))!, icons.GetValueOrDefault(e.Name.LocalName))
             : null;
@@ -807,7 +834,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
 
         // The game leaves out some of the statuses its oils name (Fury, Burning): theirs are read from the text too.
         HashSet<string> oils = [.. Lines(doc, "item").Where(l => Text(l, "type") == "Oil" && l.TryGetProperty("props", out _)).Select(l => Text(l.GetProperty("props"), "passiveSkill")).OfType<string>()];
-        Dictionary<string, string> texts = Sheet(xml, "skill").Where(e => oils.Contains(e.Name.LocalName)).ToDictionary(e => e.Name.LocalName, e => e.Element("desc")?.Value ?? string.Empty, StringComparer.Ordinal);
+        Dictionary<string, string> texts = ById(xml, "skill").Where(e => oils.Contains(e.Key)).ToDictionary(e => e.Key, e => e.Value.Element("desc")?.Value ?? string.Empty, StringComparer.Ordinal);
 
         foreach (JsonElement line in Lines(doc, "skill"))
         {
