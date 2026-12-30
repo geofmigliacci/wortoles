@@ -38,6 +38,21 @@ public class SaveAnonymiserTests
         before.Campaign.Units.Where(u => u.InParty).Should().OnlyContain(u => !Regex.IsMatch(text, $@"\b{Regex.Escape(u.Name!)}\b"));
     }
 
+    /// <summary>N000013 is in the party. N000030 has left, and only the dialogs still name them.</summary>
+    [Theory]
+    [InlineData("N000013", "Gaspard")]
+    [InlineData("N000030", "Mathieu")]
+    public void Anonymise_RenamesACharacter_InTheDialogsToo(string placeholder, string name)
+    {
+        SaveFile save = Fixtures.Read(Fixtures.TwoPlayers2024);
+        save.Body = Encoding.Latin1.GetBytes(Encoding.Latin1.GetString(save.Body).Replace(placeholder, name)); // as many letters, so nothing moves
+        Encoding.UTF8.GetString(save.Body).Should().Contain($"Suggéré par {name}.");
+
+        SaveFile result = SaveAnonymiser.Anonymise(save);
+
+        Encoding.UTF8.GetString(result.Body).Should().NotContain(name);
+    }
+
     [Fact]
     public void Anonymise_DropsTheOlderSavesTheGameKeepsInside()
     {
