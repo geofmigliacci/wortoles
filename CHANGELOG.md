@@ -1,4 +1,15 @@
 # Changelog
+<a name="0.3.1"></a>
+## [0.3.1](https://www.github.com/geofmigliacci/wortoles/releases/tag/v0.3.1) (2026-12-30)
+
+### Bug Fixes
+
+* **format:** skip the joints of a split skin to the right byte ([ea1ad0c](https://www.github.com/geofmigliacci/wortoles/commit/ea1ad0cc501bf6ca9c6af782d0206e2e68b5631c))
+* **infra:** open saves when the game data repeats an id ([c7ccaf3](https://www.github.com/geofmigliacci/wortoles/commit/c7ccaf393b7b4d605ef2b32a9241c61a92326cf2))
+* **party:** add a trait to a fighter whose first trait belongs to another unit ([c6112fb](https://www.github.com/geofmigliacci/wortoles/commit/c6112fb3d44a9e0a29edc671bb43399f9d8aba7d))
+* **party:** save when a fighter's profession is not among its traits ([c2eab16](https://www.github.com/geofmigliacci/wortoles/commit/c2eab165124176e50390bdd0b55a7f534ffcd1b3))
+* **tools:** drop the backups newer saves keep inside when anonymising ([1a756ce](https://www.github.com/geofmigliacci/wortoles/commit/1a756ceba0724f95f8b98da770f8921d5f8290e5))
+
 <a name="0.3.0"></a>
 ## [0.3.0](https://www.github.com/geofmigliacci/wortoles/releases/tag/v0.3.0) (2026-12-28)
 
