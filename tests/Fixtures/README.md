@@ -23,7 +23,7 @@ The three saves with a build number in their name were added before the tool rep
 
 ## Naming
 
-`v<gameVersion>_<N>players.dat`: the game version is not stored in the save header, so it lives only in the file name. `1.0.build<N>` means Steam build `<N>` (`buildid` in `steamapps/appmanifest_1527950.acf`), used when the game's own version number is not known. If the name is taken, add a number: `v<gameVersion>_<N>players_2.dat`.
+`v<gameVersion>_<N>players.dat`: the game version is not stored in the save header, so it lives only in the file name. `1.0.build<N>` means Steam build `<N>` (`buildid` in `steamapps/appmanifest_1527950.acf`), used when the game's own version number is not known, and `v1.0` alone when the build is not known either. If the name is taken, add a number: `v<gameVersion>_<N>players_2.dat`.
 
 The saves are named in `tests/Wortoles.Infrastructure.Tests/Fixtures.cs` (what each contains is in its doc comment). Every file must be listed in `Fixtures.All`; `Registry_ListsEveryCommittedSave` fails otherwise.
 

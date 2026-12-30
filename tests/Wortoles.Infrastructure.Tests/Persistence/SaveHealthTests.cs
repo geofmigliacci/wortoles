@@ -146,7 +146,7 @@ public class SaveHealthTests
             {
                 foreach (PlayerChallenge challenge in Challenges(P(x, walker)))
                 {
-                    challenge.Advance(challenge.Current + 1);
+                    challenge.Advance(Math.Max(0, challenge.Current + 1)); // the game can leave a counter below 0
                 }
             }));
             edits.Add(new("forget the last knowledge", x => P(x, walker).SetLearnt([.. walker.Learnt.SkipLast(1)])));

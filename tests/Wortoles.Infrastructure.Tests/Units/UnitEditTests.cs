@@ -200,6 +200,38 @@ public class UnitEditTests
         after.Traits.Should().HaveCount(traits + 1);
     }
 
+    /// <summary>The save used to be refused whatever was edited: "object count is not what the edits imply".</summary>
+    [Fact]
+    public void Jobs_OneThatIsNotAmongTheTraits_StaysUntilAnotherIsGiven()
+    {
+        SaveDocument d = Fixtures.Open(Fixtures.TwoPlayers2024);
+        Unit u = d.Campaign.Units.Single(x => x.InParty && x.Job is null && x.Jobs.Count > 0);
+        d.HasChanges.Should().BeFalse();
+
+        u.Level--;
+        SaveDocument back = Fixtures.RoundTrip(d);
+
+        SaveGraph after = new(Fixtures.Walk(back.File));
+        after.Follow(after[u.Uid], "job")!.Get<string>("kind").Should().Be("Alchemist");
+        Find(back, u.Uid).Level.Should().Be(u.Level);
+
+        Find(back, u.Uid).SetJob("Blacksmith");
+        Unit changed = Find(Fixtures.RoundTrip(back), u.Uid);
+        changed.Job!.Kind.Should().Be("Blacksmith");
+        changed.Jobs.Select(j => (j.Kind, j.Level)).Should().Contain(("Alchemist", 5), "the unit keeps its level in each profession");
+    }
+
+    /// <summary>The first trait of this fighter names another unit as its owner and holds the only full copy of it: a new trait must not repeat that.</summary>
+    [Fact]
+    public void Traits_CanBeAdded_WhenTheFirstOneHoldsItsOwnerInFull()
+    {
+        SaveDocument d = Fixtures.Open(Fixtures.TwoPlayers2024);
+        Unit u = d.Campaign.Units.Single(x => x.InParty && x.Job is null && x.Jobs.Count > 0);
+        u.AddTrait("Brave");
+
+        Find(Fixtures.RoundTrip(d), u.Uid).Traits.Select(t => t.Kind).Should().Equal(u.Traits.Select(t => t.Kind));
+    }
+
     [Fact]
     public void Salary_RoundTrips_AndStaysInRange()
     {

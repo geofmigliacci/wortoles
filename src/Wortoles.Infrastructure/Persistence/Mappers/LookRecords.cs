@@ -99,7 +99,7 @@ internal static class LookRecords
         int[] v = [.. LookFields.Select(k => fields.GetValueOrDefault(k)).OfType<int>()];
         if (v.Length < LookFields.Length)
         {
-            return null; // an animal, or a save from 2023
+            return null; // an animal, or a save from 2024 or before
         }
 
         Look look = new(woman, v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7], v[8]);

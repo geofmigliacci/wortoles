@@ -29,10 +29,16 @@ internal static partial class Fixtures
     public const string Lycanthrope = "v1.0.build27409922_1player.dat";
 
     /// <summary>
+    /// Version 1.0 from May 2024, co-op with two players. An Alchemist in the party has a current profession that is not among its
+    /// traits: the unit's <c>job</c> holds the only copy. The party is stored in the older way, without <c>deadUnits</c> or <c>backupData</c>.
+    /// </summary>
+    public const string TwoPlayers2024 = "v1.0_2players.dat";
+
+    /// <summary>
     /// Every save. Add a new one here: theories over it assume nothing about a save's content
     /// (<c>[MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]</c>).
     /// </summary>
-    public static TheoryData<string> All => [ThreePlayers, Cavalier, Lycanthrope];
+    public static TheoryData<string> All => [ThreePlayers, Cavalier, Lycanthrope, TwoPlayers2024];
 
     public static string Path(string name)
     {
