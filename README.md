@@ -51,6 +51,8 @@ The executable is not signed, so Windows SmartScreen warns the first time: choos
 
 Only `.dat` saves are supported. The list shows those in the `save` folder of the game; **Browse...** opens one kept elsewhere.
 
+**Modded games are not supported.** If you play with mods, use Wortoles at your own risk.
+
 ## Your saves
 
 > [!WARNING]
