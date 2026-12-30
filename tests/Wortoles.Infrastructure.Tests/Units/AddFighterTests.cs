@@ -10,7 +10,10 @@ namespace Wortoles.Infrastructure.Tests.Units;
 
 public class AddFighterTests
 {
-    [Theory, MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
+    [Theory]
+    [InlineData(Fixtures.ThreePlayers)]
+    [InlineData(Fixtures.Cavalier)]
+    [InlineData(Fixtures.Lycanthrope)]
     public void EveryRecruit_CanBeAddedAndReadsBack(string name)
     {
         SaveDocument doc = Fixtures.Open(name);
@@ -32,7 +35,10 @@ public class AddFighterTests
         }
     }
 
-    [Theory, MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
+    [Theory]
+    [InlineData(Fixtures.ThreePlayers)]
+    [InlineData(Fixtures.Cavalier)]
+    [InlineData(Fixtures.Lycanthrope)]
     public void NewFighter_IsNamedWhereverThePartyIs(string name)
     {
         SaveDocument doc = Fixtures.Open(name);

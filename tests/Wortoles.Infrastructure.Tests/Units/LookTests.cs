@@ -9,7 +9,10 @@ namespace Wortoles.Infrastructure.Tests.Units;
 
 public class LookTests
 {
-    [Theory, MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
+    [Theory]
+    [InlineData(Fixtures.ThreePlayers)]
+    [InlineData(Fixtures.Cavalier)]
+    [InlineData(Fixtures.Lycanthrope)]
     public void EveryFighter_CanGetAnotherLook_AndItsOwnBack(string name)
     {
         SaveDocument doc = Fixtures.Open(name);

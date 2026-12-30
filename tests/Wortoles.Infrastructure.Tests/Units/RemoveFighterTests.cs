@@ -17,7 +17,10 @@ public class RemoveFighterTests
     }
 
     /// <summary>Each member in turn, the first included: it holds the only full copy of much that the rest of the save uses.</summary>
-    [Theory, MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
+    [Theory]
+    [InlineData(Fixtures.ThreePlayers)]
+    [InlineData(Fixtures.Cavalier)]
+    [InlineData(Fixtures.Lycanthrope)]
     public void EachFighter_CanLeave_AndEverythingElseStaysAsItWas(string name)
     {
         SaveGraph before = new(Fixtures.Walk(Fixtures.Read(name)));

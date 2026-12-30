@@ -2,10 +2,10 @@
 
 Real Wartales saves, anonymized (save name `Save`, players `Player1..N`, user ids `S00000001..N`). Tests that edit a save work on a temp copy (`using TempSave save = new(fixture);`), never on the committed file.
 
-There are two kinds of test on these saves:
+A test on these saves is one of two kinds, and never returns early because of the save it got:
 
 - **Checks on every save** are a `[Theory]` over `Fixtures.All`. They assume nothing about what a save holds. `SaveHealthTests` makes one edit of each kind the editor offers, picked from whatever the save has, and each one must build or be refused with a clear message.
-- **Feature tests** are a `[Fact]` that names one save (`Fixtures.ThreePlayers` or `Fixtures.Cavalier`) and checks exact behaviour. Adding a save never breaks them.
+- **Feature tests** name the saves they need, with a `[Fact]` on one save or an `[InlineData(Fixtures.X)]` for each, and check exact behaviour. Adding a save never breaks them; name the new one in a feature test only when it brings something new.
 
 ## When a save shows a bug
 

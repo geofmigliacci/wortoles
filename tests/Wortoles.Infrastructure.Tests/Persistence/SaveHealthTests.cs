@@ -121,6 +121,16 @@ public class SaveHealthTests
 
     [Theory]
     [MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
+    public void Party_MembersAndLooks_CanBeChanged(string fixture) => Check(fixture, c =>
+    [
+        new("add a fighter", x => x.AddFighter(TestGame.Data.FindClass("Wolf")!, "Wolf", false)),
+        .. c.Units.Where(u => u.InParty).Take(1).Select(u => new Edit($"{Who(u)}: leave", x => x.RemoveFighter(U(x, u)))),
+        .. c.Units.Where(u => u.InParty && u.Look is not null).Take(1).Select(u => new Edit($"{Who(u)}: another look", x => U(x, u).Look = u.Look!.WithWoman(!u.Look.Woman))),
+        .. c.Units.Where(u => u.InParty && u.HorseLook is not null).Take(1).Select(u => new Edit($"{Who(u)}: another coat", x => U(x, u).HorseLook = u.HorseLook! with { Coat = u.HorseLook.Coat == 1 ? 2 : 1 })),
+    ]);
+
+    [Theory]
+    [MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
     public void Ways_AndCompendium_CanBeChanged(string fixture) => Check(fixture, c =>
     {
         List<Edit> edits = [];
