@@ -54,6 +54,21 @@ public class SaveAnonymiserTests
     }
 
     [Fact]
+    public void Anonymise_RefusesANameTooShortToReplace()
+    {
+        SaveFile save = Fixtures.Read(Fixtures.ThreePlayers);
+        FieldSpan name = new ObjectWalker().Walk(save.Body, new HashSet<string> { "st.Unit" })
+            .Objects.First(o => o.Class == "st.Unit" && o.Fields is not null && o.Get<float>("playerJoinedTime") > 0).Fields!["name"];
+        EditPlan plan = new();
+        plan.Set(name, EditPlan.WStr("X"));
+        save.Body = plan.Apply(save.Body);
+
+        Action act = () => SaveAnonymiser.Anonymise(save);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*too short*");
+    }
+
+    [Fact]
     public void Anonymise_DropsTheOlderSavesTheGameKeepsInside()
     {
         SaveFile clean = SaveAnonymiser.Anonymise(Fixtures.Read(Fixtures.ThreePlayers));
