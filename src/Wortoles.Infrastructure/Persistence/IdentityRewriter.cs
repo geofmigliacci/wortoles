@@ -18,6 +18,9 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
     /// <summary>The game writes a player's name into its log lines as <c>&lt;font color="#RRGGBB"&gt;name&lt;/font&gt;</c>.</summary>
     private const string FontTag = "<font color=\"#RRGGBB\">";
 
+    /// <summary>Where the game's state keeps whole older saves, each in a map: <c>backups</c> in saves from 2024, <c>backupData</c> in newer ones.</summary>
+    private static readonly string[] BackupFields = ["backups", "backupData"];
+
     private readonly SaveContext save = new(file.Body, walker);
 
     /// <summary>Header players, the body's player objects, the header's own id, then every other account id in the body.</summary>
@@ -72,7 +75,7 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
             throw new InvalidDataException("Verify: the save name did not read back as planned.");
         }
 
-        if (state.Field("backups")?.Value is ICollection { Count: > 0 })
+        if (BackupFields.Any(name => state.Field(name)?.Value is ICollection { Count: > 0 }))
         {
             throw new InvalidDataException("Verify: the embedded backup is still there.");
         }
@@ -123,10 +126,13 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
             Rewrite(own, EditPlan.WStr(gameName));
         }
 
-        // Its "last village" backup is a whole compressed save that nothing here can see into: empty the map.
-        if (state.Field("backups") is { Value: not null } backups)
+        // Its backups are whole compressed saves that nothing here can see into: empty the map.
+        foreach (string name in BackupFields)
         {
-            Rewrite(backups, EditPlan.WInt(1));
+            if (state.Field(name) is { Value: not null } backups)
+            {
+                Rewrite(backups, EditPlan.WInt(1));
+            }
         }
 
         // A match inside a field rewritten above must not be edited twice.

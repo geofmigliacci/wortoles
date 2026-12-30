@@ -25,6 +25,20 @@ public class SaveAnonymiserTests
     }
 
     [Fact]
+    public void Anonymise_DropsTheOlderSavesTheGameKeepsInside()
+    {
+        SaveFile clean = Fixtures.Read(Fixtures.ThreePlayers);
+        FieldSpan backups = new ObjectWalker().Walk(clean.Body, new HashSet<string> { "st.GameState" })
+            .Objects.Single(o => o.Class == "st.GameState" && o.Fields is not null).Fields!["backupData"];
+        EditPlan plan = new();
+        plan.Set(backups, EditPlan.WList([[1, .. EditPlan.WStr("WTA5")]])); // the first key, then the bytes of a save
+        SaveFile dirty = Fixtures.Read(Fixtures.ThreePlayers);
+        dirty.Body = plan.Apply(clean.Body);
+
+        SaveAnonymiser.Anonymise(dirty).Body.Should().Equal(clean.Body);
+    }
+
+    [Fact]
     public void Anonymise_RefusesASaveThatStillHoldsAnother()
     {
         SaveFile save = Fixtures.Read(Fixtures.ThreePlayers);

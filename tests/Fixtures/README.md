@@ -13,7 +13,7 @@ Add it with the tool below, put its name in `Fixtures.All` and run the tests. If
 
 ## Adding a save
 
-Never commit a save as the game wrote it. Add it with the tool, from the repo root: it writes `tests/Fixtures/<name>.dat` with account ids, player names and the save name replaced, and never overwrites a file. It also removes the game's "last village" backup, a whole older save stored inside the save.
+Never commit a save as the game wrote it. Add it with the tool, from the repo root: it writes `tests/Fixtures/<name>.dat` with account ids, player names and the save name replaced, and never overwrites a file. It also removes the backups the game keeps inside the save, each a whole older save.
 
 ```sh
 dotnet run --project tools/Wortoles.Tools -- add-fixture <save> <name>
