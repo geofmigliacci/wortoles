@@ -13,13 +13,13 @@ Add it with the tool below, put its name in `Fixtures.All` and run the tests. If
 
 ## Adding a save
 
-Never commit a save as the game wrote it. Add it with the tool, from the repo root: it writes `tests/Fixtures/<name>.dat` with account ids, player names and the save name replaced, and never overwrites a file. It also removes the backups the game keeps inside the save, each a whole older save.
+Never commit a save as the game wrote it. Add it with the tool, from the repo root: it writes `tests/Fixtures/<name>.dat` with account ids, player names, the save and troop names and the names of the party's characters (`N00001`...) replaced, and never overwrites a file. It also removes the backups the game keeps inside the save, each a whole older save.
 
 ```sh
 dotnet run --project tools/Wortoles.Tools -- add-fixture <save> <name>
 ```
 
-It does not change the troop name or characters renamed in game: check those yourself.
+The three saves with a build number in their name were added before the tool replaced troop and character names, so they keep theirs.
 
 ## Naming
 

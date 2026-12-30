@@ -21,7 +21,7 @@ public static class SaveAnonymiser
         file.Write(clean);
     }
 
-    /// <summary>Account ids become S00000001..N, player names Player1..N and the save name "Save".</summary>
+    /// <summary>Account ids become S00000001..N, player names Player1..N, the save name "Save", the troop "Troop" and its characters N0001..N.</summary>
     public static SaveFile Anonymise(SaveFile save)
     {
         IdentityRewriter document = new(save, new ObjectWalker());
@@ -37,7 +37,8 @@ public static class SaveAnonymiser
             }
         }
 
-        SaveFile clean = document.Replace(ids, names, "Save");
+        SaveFile clean = document.Replace(ids, names, "Save", "Troop");
+        clean.Body = RenameCharacters(clean.Body);
         Check(clean, ids, names, document.SaveNames);
         return clean;
     }
@@ -66,6 +67,66 @@ public static class SaveAnonymiser
             throw new InvalidOperationException($"The result still holds {left}: nothing was written.");
         }
     }
+
+    /// <summary>
+    /// Replaces the name of everyone who was ever in the party, which a player may have chosen, wherever the save writes it: on its own or in a text.
+    /// The new name takes as many bytes, so nothing else moves. A name that is also a kind of the game, such as Pony, stays.
+    /// </summary>
+    private static byte[] RenameCharacters(byte[] body)
+    {
+        SaveGraph graph = new(new ObjectWalker().Walk(body, new HashSet<string> { "*" }));
+        HashSet<int> members = [.. graph.OfClass(SaveClasses.Player).SelectMany(p => graph.FollowAll(p, "allUnits")).Select(u => u.Uid)];
+        HashSet<string> kinds = [.. graph.Walk.Objects.Select(o => o.Get<string>("kind")).OfType<string>()];
+        string[] names =
+        [
+            .. graph.OfClass(SaveClasses.Unit).Where(u => members.Contains(u.Uid) || u.Get<float>("playerJoinedTime") > 0).Select(u => u.Get<string>("name"))
+                // Someone who left may only be named where a dialog says who suggested a choice.
+                .Concat(Regex.Matches(Encoding.UTF8.GetString(body), @"<comment>[^<]* ([^ <]+)\.</comment>").Select(m => m.Groups[1].Value))
+                .OfType<string>().Where(n => n.Length > 0 && !kinds.Contains(n)).Distinct(),
+        ];
+
+        byte[] renamed = [.. body];
+        for (int i = 0; i < names.Length; i++)
+        {
+            byte[] old = Encoding.UTF8.GetBytes(names[i]);
+            string number = (i + 1).ToString(CultureInfo.InvariantCulture);
+            if (number.Length >= old.Length)
+            {
+                throw new InvalidOperationException("A character's name is too short to replace: nothing was written.");
+            }
+
+            byte[] placeholder = Encoding.UTF8.GetBytes("N" + number.PadLeft(old.Length - 1, '0'));
+            for (int from = 0, at; (at = body.AsSpan(from).IndexOf(old)) >= 0; from += at + 1)
+            {
+                if (IsWord(body, from + at, old.Length))
+                {
+                    placeholder.CopyTo(renamed, from + at);
+                }
+            }
+        }
+
+        return renamed;
+    }
+
+    /// <summary>
+    /// Whether the bytes are a whole word: no letter touches them, other than the length the save writes before a string.
+    /// ponytail: a name that ends a text of 31 bytes or more, with no full stop, is missed when the next string's length looks like a letter.
+    /// </summary>
+    private static bool IsWord(byte[] body, int at, int length)
+    {
+        int end = at + length;
+        bool starts = !IsLetter(body[at - 1]) || IsText(body, at, body[at - 1] - 1);
+
+        // A length below 32 is no character of a text, so it can only be where a string starts.
+        bool ends = end == body.Length || !IsLetter(body[end])
+            || Enumerable.Range(0, Math.Max(0, 31 - length)).Any(back => body[at - back - 1] == length + back + 1 && IsText(body, at - back, length + back));
+        return starts && ends;
+    }
+
+    private static bool IsLetter(byte b) => b >= 0x80 || char.IsAsciiLetterOrDigit((char)b) || b == '_';
+
+    private static bool IsText(byte[] body, int start, int length) =>
+        length > 0 && start + length <= body.Length && body.AsSpan(start, length).IndexOfAnyInRange((byte)0, (byte)31) < 0;
 
     private static bool Holds(byte[] data, ReadOnlySpan<byte> pattern) => data.AsSpan().IndexOf(pattern) >= 0;
 }

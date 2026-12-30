@@ -9,7 +9,7 @@ using Wortoles.Tools;
 // From the repo root: dotnet run --project tools/Wortoles.Tools -- extract-game-data [output]
 // Copies the data.cdb sheets and English texts Wortoles reads into tests/Fixtures/game, so tests run without the game.
 // dotnet run --project tools/Wortoles.Tools -- add-fixture <save> <name>
-// Copies a save to tests/Fixtures/<name>.dat with account ids, player names and the save name replaced.
+// Copies a save to tests/Fixtures/<name>.dat with account ids, player names, the save and troop names and the characters' names replaced.
 if (args is ["add-fixture", string input, string name])
 {
     string fixture = Path.Combine("tests", "Fixtures", name.EndsWith(".dat", StringComparison.OrdinalIgnoreCase) ? name : name + ".dat");
@@ -23,7 +23,7 @@ if (args is ["add-fixture", string input, string name])
         return 1;
     }
 
-    Console.WriteLine($"Written to {fixture}. Now add it to Fixtures.All. Characters you renamed in game keep their names: check them yourself.");
+    Console.WriteLine($"Written to {fixture}. Now add it to Fixtures.All.");
     return 0;
 }
 

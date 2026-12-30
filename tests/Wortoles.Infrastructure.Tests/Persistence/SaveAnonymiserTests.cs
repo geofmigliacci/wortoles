@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 
 using Wortoles.Format.Container;
 using Wortoles.Format.Edits;
@@ -13,7 +14,7 @@ public class SaveAnonymiserTests
     [Fact]
     public void Anonymise_PutsThePlaceholdersBack()
     {
-        SaveFile clean = Fixtures.Read(Fixtures.ThreePlayers);
+        SaveFile clean = SaveAnonymiser.Anonymise(Fixtures.Read(Fixtures.ThreePlayers));
         SaveFile dirty = Dirty(clean);
         Encoding.UTF8.GetString(dirty.Body).Should().Contain(">Christopher</font>", "the game's log lines carry the names too");
         Encoding.UTF8.GetString(dirty.Body).Should().Contain("My campaign", "the game's state repeats the save name");
@@ -25,9 +26,22 @@ public class SaveAnonymiserTests
     }
 
     [Fact]
+    public void Anonymise_RenamesTheCharacters_AndNothingElse()
+    {
+        SaveDocument before = Fixtures.Open(Fixtures.ThreePlayers);
+        SaveDocument after = Fixtures.Load(SaveAnonymiser.Anonymise(Fixtures.Read(Fixtures.ThreePlayers)));
+
+        after.HasChanges.Should().BeFalse();
+        after.Campaign.Units.Where(u => u.InParty).Should().OnlyContain(u => Regex.IsMatch(u.Name!, "^N[0-9]+$"));
+        after.Campaign.Units.Select(u => (u.Uid, u.Kind, u.Level)).Should().Equal(before.Campaign.Units.Select(u => (u.Uid, u.Kind, u.Level)));
+        string text = Encoding.UTF8.GetString(after.File.Body);
+        before.Campaign.Units.Where(u => u.InParty).Should().OnlyContain(u => !Regex.IsMatch(text, $@"\b{Regex.Escape(u.Name!)}\b"));
+    }
+
+    [Fact]
     public void Anonymise_DropsTheOlderSavesTheGameKeepsInside()
     {
-        SaveFile clean = Fixtures.Read(Fixtures.ThreePlayers);
+        SaveFile clean = SaveAnonymiser.Anonymise(Fixtures.Read(Fixtures.ThreePlayers));
         FieldSpan backups = new ObjectWalker().Walk(clean.Body, new HashSet<string> { "st.GameState" })
             .Objects.Single(o => o.Class == "st.GameState" && o.Fields is not null).Fields!["backupData"];
         EditPlan plan = new();
@@ -42,10 +56,10 @@ public class SaveAnonymiserTests
     public void Anonymise_RefusesASaveThatStillHoldsAnother()
     {
         SaveFile save = Fixtures.Read(Fixtures.ThreePlayers);
-        FieldSpan troop = new ObjectWalker().Walk(save.Body, new HashSet<string> { "st.GameState" })
-            .Objects.Single(o => o.Class == "st.GameState" && o.Fields is not null).Fields!["troopName"];
+        FieldSpan version = new ObjectWalker().Walk(save.Body, new HashSet<string> { "st.GameState" })
+            .Objects.Single(o => o.Class == "st.GameState" && o.Fields is not null).Fields!["originalGameVersion"];
         EditPlan plan = new();
-        plan.Add(new Splice(troop.Start, troop.End - troop.Start, EditPlan.WStr("WTA5")));
+        plan.Add(new Splice(version.Start, version.End - version.Start, EditPlan.WStr("WTA5")));
         save.Body = plan.Apply(save.Body);
 
         Action act = () => SaveAnonymiser.Anonymise(save);
@@ -71,6 +85,7 @@ public class SaveAnonymiserTests
         return new IdentityRewriter(clean, new ObjectWalker()).Replace(
             new Dictionary<string, string> { ["S00000001"] = "S0a1b2c3d", ["S00000002"] = "S4e5f6a7b", ["S00000003"] = "S8c9d0e1f" },
             new Dictionary<string, string> { ["Player1"] = "Al", ["Player2"] = "Bérénice", ["Player3"] = "Christopher" },
-            "My campaign");
+            "My campaign",
+            "The Old Guard");
     }
 }

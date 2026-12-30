@@ -10,7 +10,7 @@ using Wortoles.Format.Hxbit;
 namespace Wortoles.Infrastructure.Persistence;
 
 /// <summary>
-/// Who played a save: account ids, player names and the save name, in the header and wherever the body writes them.
+/// Who played a save: account ids, player names, the save name and the troop's, in the header and wherever the body writes them.
 /// Not part of the campaign: it rewrites strings across the whole body.
 /// </summary>
 public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
@@ -49,13 +49,18 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
     public IReadOnlyList<string> SaveNames =>
         [.. new[] { ReadHeader().GetValueOrDefault("gameName") as string, State(save).Get<string>("gameName") }.OfType<string>()];
 
-    /// <summary>The save with ids, player names and the save name replaced everywhere, and the game's embedded backup of an older save dropped.</summary>
-    public SaveFile Replace(IReadOnlyDictionary<string, string> ids, IReadOnlyDictionary<string, string> names, string gameName)
+    /// <summary>The save with ids, player names, the save name and the troop's replaced everywhere, and the game's embedded backup of an older save dropped.</summary>
+    public SaveFile Replace(IReadOnlyDictionary<string, string> ids, IReadOnlyDictionary<string, string> names, string gameName, string troopName)
     {
         Dictionary<string, object?> header = ReadHeader();
         if (header.ContainsKey("gameName"))
         {
             header["gameName"] = gameName;
+        }
+
+        if (header.ContainsKey("troopName"))
+        {
+            header["troopName"] = troopName;
         }
 
         Swap(header, "playerId", ids);
@@ -65,7 +70,7 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
             Swap(player, "name", names);
         }
 
-        EditPlan plan = Plan(ids, names, gameName);
+        EditPlan plan = Plan(ids, names, gameName, troopName);
         byte[] body = plan.Apply(file.Body);
         SaveContext written = new(body, walker);
         ObjectCheck.Verify(save.Graph.Walk, written.Graph.Walk, plan, []);
@@ -108,7 +113,7 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
         }
     }
 
-    private EditPlan Plan(IReadOnlyDictionary<string, string> ids, IReadOnlyDictionary<string, string> names, string gameName)
+    private EditPlan Plan(IReadOnlyDictionary<string, string> ids, IReadOnlyDictionary<string, string> names, string gameName, string troopName)
     {
         EditPlan plan = new();
         byte[] body = file.Body;
@@ -124,6 +129,11 @@ public sealed class IdentityRewriter(SaveFile file, IObjectWalker walker)
         if (state.Field("gameName") is { Value: string } own)
         {
             Rewrite(own, EditPlan.WStr(gameName));
+        }
+
+        if (state.Field("troopName") is { Value: string } troop)
+        {
+            Rewrite(troop, EditPlan.WStr(troopName));
         }
 
         // Its backups are whole compressed saves that nothing here can see into: empty the map.
