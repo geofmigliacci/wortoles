@@ -241,10 +241,8 @@ internal sealed class UnitMapper : ISaveMapper
             WriteInt(plan, save.Graph[trait.Uid].Field("xp"), trait.Xp);
         }
 
-        FieldSpan? owner = old.FirstOrDefault()?.Field("persist");
-        byte[] persist = owner is null ? OwnedBy(unit) : save.Body[owner.Start..owner.End];
         List<UnitTrait> fresh = [.. unit.Traits.Where(t => !save.Graph.Contains(t.Uid))];
-        UnitRecords.EditList(save, plan, field, item => item is Ref r && dropped.Any(d => d.Uid == r.Uid), [.. fresh.Select(t => TraitBytes(t, persist))]);
+        UnitRecords.EditList(save, plan, field, item => item is Ref r && dropped.Any(d => d.Uid == r.Uid), [.. fresh.Select(t => TraitBytes(t, OwnedBy(unit)))]);
         added.AddRange(fresh.Select(t => (t.Uid, TraitClass)));
         gone.AddRange(dropped.Select(t => t.Range)); // a job field pointing at one is rewritten by the JobMapper
     }
