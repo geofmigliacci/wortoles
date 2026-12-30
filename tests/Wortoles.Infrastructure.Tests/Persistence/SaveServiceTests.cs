@@ -39,15 +39,15 @@ public class SaveServiceTests
     [Fact]
     public async Task Save_RefusesAnOriginalWithABadSignature_AndTouchesNothing()
     {
-        (SaveService svc, MemoryStore store, MemoryBackup backup, byte[] original) = InMemory();
+        (SaveService svc, _, _, byte[] original) = InMemory();
         SaveDocument doc = await svc.OpenAsync("save.dat");
-        byte[] tampered = [.. original];
-        tampered[^1] ^= 0xFF;
-        SaveService bad = new(new SaveContainer(), new ObjectWalker(), new MemoryStore(tampered), backup, TestGame.Files);
+        MemoryStore store = new(WithBadSignature(original));
+        MemoryBackup backup = new(store);
+        SaveService bad = new(new SaveContainer(), new ObjectWalker(), store, backup, TestGame.Files);
 
         Action save = () => bad.Save("save.dat", doc);
 
-        save.Should().Throw<InvalidDataException>();
+        save.Should().Throw<InvalidDataException>().WithMessage("*signature invalid*");
         backup.Copies.Should().BeEmpty();
         store.Log.Should().BeEmpty();
     }
@@ -90,14 +90,13 @@ public class SaveServiceTests
     {
         using TempSave save = new(Fixtures.ThreePlayers);
         byte[] original = File.ReadAllBytes(save.Path);
-        byte[] tampered = [.. original];
-        tampered[^1] ^= 0xFF;
+        byte[] tampered = WithBadSignature(original);
         string bad = Path.Combine(save.Dir, "bad.bak");
         File.WriteAllBytes(bad, tampered);
 
         Action restore = () => Fixtures.Service().Restore(save.Path, new SaveBackup(bad, DateTime.Now, tampered.Length));
 
-        restore.Should().Throw<InvalidDataException>();
+        restore.Should().Throw<InvalidDataException>().WithMessage("*signature is invalid*");
         File.ReadAllBytes(save.Path).Should().Equal(original);
         Directory.Exists(Path.Combine(save.Dir, "backups")).Should().BeFalse();
     }
@@ -130,6 +129,15 @@ public class SaveServiceTests
         MemoryStore store = new(original) { LandWrites = landWrites };
         MemoryBackup backup = new(store);
         return (new SaveService(new SaveContainer(), new ObjectWalker(), store, backup, TestGame.Files), store, backup, original);
+    }
+
+    /// <summary>A copy that still reads as a save: only its signature is wrong.</summary>
+    private static byte[] WithBadSignature(byte[] save)
+    {
+        byte[] bad = [.. save];
+        int header = BitConverter.ToInt32(bad, 4); // "WTA5", then each section after its length: header, signature, body
+        bad[4 + 4 + header + 4] ^= 0xFF;
+        return bad;
     }
 
     /// <summary>A disk in memory that remembers what happened to it.</summary>
