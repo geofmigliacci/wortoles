@@ -1,4 +1,27 @@
 # Changelog
+<a name="0.4.0"></a>
+## [0.4.0](https://www.github.com/geofmigliacci/wortoles/releases/tag/v0.4.0) (2027-01-01)
+
+### Features
+
+* **inventory:** add the wands and mage books of the QoLLU mod ([fb42789](https://www.github.com/geofmigliacci/wortoles/commit/fb42789046044c5f167da8f11f70ed8d758ed671))
+
+### Bug Fixes
+
+* read the English texts of mods with a bare & in them ([af8ae43](https://www.github.com/geofmigliacci/wortoles/commit/af8ae43f26d3c1bef82bafd91bdb6a9253a80bcd))
+* show an unknown entity in the English texts as the game does ([5c3506b](https://www.github.com/geofmigliacci/wortoles/commit/5c3506b657c34c647361f512ea7308f7f11f752f))
+* warn and log when the game's English texts cannot be read ([dbf9cff](https://www.github.com/geofmigliacci/wortoles/commit/dbf9cffbf0a07fc149d60924d3ffca85ed391205))
+* **party:** add fighters to a save that never held a lycanthrope ([9daaf88](https://www.github.com/geofmigliacci/wortoles/commit/9daaf88aef2f0e6b64ee39e521c87dd352f58956))
+
+### Performance
+
+* read the game's pictures outside the lock ([8056d22](https://www.github.com/geofmigliacci/wortoles/commit/8056d2211359f08f3196b922c96238152c8fd295))
+
+### Refactoring
+
+* split the game data loading into typed classes ([afecf02](https://www.github.com/geofmigliacci/wortoles/commit/afecf02929cd5e3a8153e9f07fc7f2b57d824247))
+* **party:** split the traits, lycanthropy and creation out of Unit ([ca6f40c](https://www.github.com/geofmigliacci/wortoles/commit/ca6f40c6881f9a2ca6088a66426a1bcf04b1cbad))
+
 <a name="0.3.1"></a>
 ## [0.3.1](https://www.github.com/geofmigliacci/wortoles/releases/tag/v0.3.1) (2026-12-30)
 
