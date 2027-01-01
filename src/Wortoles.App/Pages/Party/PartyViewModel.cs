@@ -84,7 +84,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
             foreach (Unit unit in campaign.Units)
             {
                 UnitRow row = Row(unit, catalog, gold);
-                row.TakeHead(heads);
+                row.Head?.Take(heads);
                 Units.Add(row);
             }
         }
@@ -130,7 +130,7 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
         Units.Add(row);
         UnitsChanged();
         SelectedUnit = row;
-        _ = row.DrawHeadAsync();
+        _ = row.Head?.DrawAsync();
         EditsChanged?.Invoke();
     }
 
@@ -183,7 +183,10 @@ public partial class PartyViewModel(IItemIconProvider icons, IDialogService dial
     {
         foreach (UnitRow row in rows.TakeWhile(r => Units.Contains(r))) // until another save is opened
         {
-            await row.DrawHeadAsync();
+            if (row.Head is { } head)
+            {
+                await head.DrawAsync();
+            }
         }
     }
 

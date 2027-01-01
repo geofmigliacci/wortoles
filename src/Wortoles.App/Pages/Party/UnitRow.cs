@@ -25,10 +25,8 @@ public partial class UnitRow : ObservableObject
     private readonly IItemIconProvider? icons;
     private readonly IDialogService dialogs;
     private readonly Action<string> report;
-    private UnitLook? drawnLook;
     [ObservableProperty] private string xpText = string.Empty;
     [ObservableProperty] private double xpPercent;
-    [ObservableProperty] private string? traitMessage;
 
     public UnitRow(Unit unit, IReadOnlyCollection<Trait> traits, IItemIconProvider? icons, IDialogService dialogs, Action<string> report)
     {
@@ -36,9 +34,7 @@ public partial class UnitRow : ObservableObject
         this.icons = icons;
         this.dialogs = dialogs;
         this.report = report;
-        TraitChoices = [.. traits.Where(t => !t.IsJob && unit.Traits.Suits(t)).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
-        JobChoices = [.. traits.Where(t => t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
-        LoadTraitsAndJobs();
+        Traits = new UnitTraitsSheet(unit, traits, dialogs, TraitsEdited, TraitRemoved);
 
         if (unit.Skills is { } tree)
         {
@@ -50,7 +46,11 @@ public partial class UnitRow : ObservableObject
         Lycanthropy = LycanthropySheet.Create(unit, icons, Try, LycanthropyChanged);
 
         Appearance = AppearanceSheet.Create(unit, icons, Try);
-        Appearance?.PropertyChanged += (_, _) => _ = DrawHeadAsync();
+        if (Appearance is not null)
+        {
+            Head = new UnitHead(Appearance, icons);
+            Head.Drawn += () => OnPropertyChanged(nameof(ListPicture));
+        }
 
         LoadAttributes();
         UpdateXpText();
@@ -73,10 +73,10 @@ public partial class UnitRow : ObservableObject
     public IImage? Emblem => Skills?.CurrentSpec?.Icon;
 
     /// <summary>What the list of fighters shows: the unit's head once it is drawn, or the class of a unit without a look to draw (a bear).</summary>
-    public IImage? ListPicture => Appearance is null ? ClassIcon : Head?.Picture;
+    public IImage? ListPicture => Head is null ? ClassIcon : Head.Picture;
 
-    /// <summary>The last head drawn, with the look it shows; null until the first one is.</summary>
-    public (UnitLook Look, IImage? Picture)? Head { get; private set; }
+    /// <summary>Null for a unit without a look to draw.</summary>
+    public UnitHead? Head { get; }
 
     /// <summary>The class beside its name in the list; null for a horse, whose head says it, and for a unit whose picture it already is.</summary>
     public IImage? ListClassIcon => Appearance is FighterAppearance ? ClassIcon : null;
@@ -138,11 +138,8 @@ public partial class UnitRow : ObservableObject
     public IImage? GoldIcon { get; init; }
 
     public int MaxLevel { get; } = Unit.MaxLevel;
-    public IReadOnlyList<Trait> TraitChoices { get; }
     public ObservableCollection<AttributeRow> Attributes { get; } = [];
-    public ObservableCollection<TraitRow> Traits { get; } = [];
-    public ObservableCollection<JobRow> Jobs { get; } = [];
-    public IReadOnlyList<Trait> JobChoices { get; }
+    public UnitTraitsSheet Traits { get; }
     public UnitSkills? Skills { get; }
     public CavalierSkills? Cavalier { get; }
 
@@ -153,45 +150,10 @@ public partial class UnitRow : ObservableObject
     public AppearanceSheet? Appearance { get; }
 
     public bool HasAttributes => Attributes.Count > 0;
-    public bool HasTraitChoices => TraitChoices.Count > 0;
-    public bool HasJobChoices => JobChoices.Count > 0;
-
-    /// <summary>A fighter whose save keeps professions; an animal only shows one it already has.</summary>
-    public bool HasJobs => Unit.Traits.CanHaveJobs && (Unit.Traits.Jobs.Count > 0 || Unit.Skills is not null);
-
-    public string JobText => Unit.Traits.Job is { } job ? $"Current: {job.Name}" : "No profession.";
-    public string JobButton => Unit.Traits.Job is null ? "Give profession" : "Change profession";
     public bool HasSkills => Skills is not null;
     public bool HasCavalier => Cavalier is not null;
 
     private IImage? ClassIcon => icons?.GetIcon(Unit.ClassIcon);
-
-    /// <summary>Draws the unit's head for the list, unless it is drawn as it looks now. A changed look draws it again.</summary>
-    public async Task DrawHeadAsync()
-    {
-        if (icons is null || Appearance?.Look is not { } look || look == drawnLook)
-        {
-            return;
-        }
-
-        drawnLook = look;
-        IImage? drawn = await icons.DrawHeadAsync(look);
-        if (look == drawnLook) // else it changed meanwhile, and that one is on its way
-        {
-            Head = (look, drawn);
-            OnPropertyChanged(nameof(ListPicture));
-        }
-    }
-
-    /// <summary>Shows a head already drawn, if there is one of the unit's look: saving reads every unit again, and drawing them again would make the list flicker.</summary>
-    public void TakeHead(IReadOnlyDictionary<UnitLook, IImage> drawn)
-    {
-        if (Appearance?.Look is { } look && drawn.TryGetValue(look, out IImage? picture))
-        {
-            drawnLook = look;
-            Head = (look, picture);
-        }
-    }
 
     [RelayCommand]
     private async Task RenameAsync()
@@ -202,105 +164,33 @@ public partial class UnitRow : ObservableObject
         }
     }
 
-    [RelayCommand]
-    private async Task AddTraitAsync()
+    /// <summary>A trait can lower the wage (Volunteer).</summary>
+    private void TraitsEdited()
     {
-        if (await dialogs.PickTraitAsync(new AddTraitViewModel(TraitChoices)) is not { } def)
-        {
-            return;
-        }
-
-        TraitMessage = Unit.Traits.WhyNotAdd(def);
-        if (TraitMessage is not null)
-        {
-            return;
-        }
-
-        try
-        {
-            Traits.Add(Row(Unit.Traits.Add(def.Id)));
-            OnPropertyChanged(nameof(PaidSalaryText)); // Volunteer lowers the wage
-            Edited?.Invoke();
-        }
-        catch (NotSupportedException e)
-        {
-            TraitMessage = e.Message;
-        }
-    }
-
-    [RelayCommand]
-    private async Task ChangeJobAsync()
-    {
-        if (await dialogs.PickTraitAsync(new AddTraitViewModel(JobChoices) { Title = JobButton }) is not { } def)
-        {
-            return;
-        }
-
-        try
-        {
-            Unit.Traits.SetJob(def.Id);
-        }
-        catch (NotSupportedException e)
-        {
-            TraitMessage = e.Message;
-            return;
-        }
-
-        TraitMessage = null;
-        LoadTraitsAndJobs();
-        OnPropertyChanged(nameof(JobText));
-        OnPropertyChanged(nameof(JobButton));
+        OnPropertyChanged(nameof(PaidSalaryText));
         Edited?.Invoke();
     }
 
-    /// <summary>The current profession is one of the traits; it is edited with the others, under Professions.</summary>
-    private void LoadTraitsAndJobs()
+    /// <summary>The lycanthropy goes with its trait.</summary>
+    private void TraitRemoved()
     {
-        Traits.Clear();
-        foreach (UnitTrait trait in Unit.Traits.Where(t => t != Unit.Traits.Job))
-        {
-            Traits.Add(Row(trait));
-        }
-
-        Jobs.Clear();
-        foreach (UnitJob job in Unit.Traits.Jobs.OrderByDescending(j => j.IsCurrent))
-        {
-            Jobs.Add(new JobRow(job, job.IsCurrent ? Unit.Traits.Job : null, () => Edited?.Invoke()));
-        }
-    }
-
-    private TraitRow Row(UnitTrait trait) => new(trait, RemoveTrait, () => Edited?.Invoke());
-
-    private void RemoveTrait(TraitRow row)
-    {
-        try
-        {
-            Unit.Traits.Remove(row.Trait);
-        }
-        catch (NotSupportedException e)
-        {
-            TraitMessage = e.Message;
-            return;
-        }
-
-        TraitMessage = null;
-        _ = Traits.Remove(row);
-        OnPropertyChanged(nameof(PaidSalaryText));
         if (Lycanthropy is { } sheet)
         {
-            sheet.Refresh(); // the lycanthropy goes with its trait
-            Skills?.Improvements.Refresh();
-            OnPropertyChanged(nameof(LycanthropeMark));
-            OnPropertyChanged(nameof(Scenery));
+            sheet.Refresh();
+            ShowLycanthropy();
         }
-
-        Edited?.Invoke();
     }
 
-    /// <summary>Lycanthropy comes with a trait, and a mutation is a skill that can have an improved version.</summary>
+    /// <summary>Lycanthropy comes with a trait.</summary>
     private void LycanthropyChanged()
     {
-        LoadTraitsAndJobs();
+        Traits.Refresh();
+        ShowLycanthropy();
+    }
+
+    /// <summary>A mutation is a skill that can have an improved version; the list and the picture show a lycanthrope.</summary>
+    private void ShowLycanthropy()
+    {
         Skills?.Improvements.Refresh();
         OnPropertyChanged(nameof(LycanthropeMark));
         OnPropertyChanged(nameof(Scenery));

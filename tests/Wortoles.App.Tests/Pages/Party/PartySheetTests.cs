@@ -32,18 +32,18 @@ public sealed class PartySheetTests : MainViewModelTestBase
     public async Task Professions_TheCurrentComesFirst_NotAmongTheTraits_AndEditingThemSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
-        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Jobs.Count >= 2);
-        JobRow current = unit.Jobs[0];
+        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Traits.Jobs.Count >= 2);
+        JobRow current = unit.Traits.Jobs[0];
         current.IsCurrent.Should().BeTrue();
-        unit.Jobs.Skip(1).Should().OnlyContain(j => !j.IsCurrent);
-        unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job, "it is edited under Professions");
+        unit.Traits.Jobs.Skip(1).Should().OnlyContain(j => !j.IsCurrent);
+        unit.Traits.Rows.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job, "it is edited under Professions");
 
         current.Level = 99;
         current.Xp = 42;
-        unit.Jobs[1].Xp = 5;
+        unit.Traits.Jobs[1].Xp = 5;
 
         current.Level.Should().Be(5, "the level stops at the game's highest");
-        unit.Jobs[1].Xp.Should().Be(0, "only the current profession keeps XP");
+        unit.Traits.Jobs[1].Xp.Should().Be(0, "only the current profession keeps XP");
         vm.Editor.IsDirty.Should().BeTrue();
         await vm.Editor.SaveCommand.ExecuteAsync(null);
         Unit back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit;
@@ -54,17 +54,17 @@ public sealed class PartySheetTests : MainViewModelTestBase
     public async Task Professions_AreNotOfferedAsTraits_AndChangingOneSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
-        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Jobs.Count >= 2);
-        unit.TraitChoices.Should().NotContain(t => t.IsJob);
-        unit.JobChoices.Should().OnlyContain(t => t.IsJob).And.NotBeEmpty();
-        string next = unit.Jobs[1].Name;
-        Dialogs.PickTraitAsync(Arg.Any<AddTraitViewModel>()).Returns(unit.JobChoices.First(t => t.Name == next));
+        UnitRow unit = vm.Party.Units.First(u => u.InParty && u.Traits.Jobs.Count >= 2);
+        unit.Traits.Choices.Should().NotContain(t => t.IsJob);
+        unit.Traits.JobChoices.Should().OnlyContain(t => t.IsJob).And.NotBeEmpty();
+        string next = unit.Traits.Jobs[1].Name;
+        Dialogs.PickTraitAsync(Arg.Any<AddTraitViewModel>()).Returns(unit.Traits.JobChoices.First(t => t.Name == next));
 
-        await unit.ChangeJobCommand.ExecuteAsync(null);
+        await unit.Traits.ChangeJobCommand.ExecuteAsync(null);
 
-        unit.Jobs[0].Name.Should().Be(next);
-        unit.JobText.Should().Be($"Current: {next}");
-        unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job);
+        unit.Traits.Jobs[0].Name.Should().Be(next);
+        unit.Traits.JobText.Should().Be($"Current: {next}");
+        unit.Traits.Rows.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job);
         await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Traits.Job!.Name.Should().Be(next);
     }
@@ -80,8 +80,8 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
         other.Lycanthropy.Forms.Single(f => f.Name == "Bear").ChooseCommand.Execute(null);
         other.Lycanthropy.IsInfected.Should().BeTrue();
-        other.Traits.Should().ContainSingle(t => t.Kind == "Werewolf");
-        wolf.Traits.Single(t => t.Kind == "Werewolf").RemoveCommand.Execute(null);
+        other.Traits.Rows.Should().ContainSingle(t => t.Kind == "Werewolf");
+        wolf.Traits.Rows.Single(t => t.Kind == "Werewolf").RemoveCommand.Execute(null);
         wolf.Lycanthropy.Forms.Single(f => f.IsSelected).Name.Should().Be("Not infected");
 
         await vm.Editor.SaveCommand.ExecuteAsync(null);
@@ -298,29 +298,29 @@ public sealed class PartySheetTests : MainViewModelTestBase
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
         UnitRow unit = Party(vm);
-        TraitRow first = unit.Traits[0];
-        int count = unit.Traits.Count;
+        TraitRow first = unit.Traits.Rows[0];
+        int count = unit.Traits.Rows.Count;
         PickTrait(unit, null);
-        unit.AddTraitCommand.Execute(null);
-        unit.Traits.Should().HaveCount(count, "the picker was cancelled");
+        unit.Traits.AddCommand.Execute(null);
+        unit.Traits.Rows.Should().HaveCount(count, "the picker was cancelled");
         vm.Editor.IsDirty.Should().BeFalse();
 
         first.RemoveCommand.Execute(null);
         PickTrait(unit, "Strong");
-        unit.AddTraitCommand.Execute(null);
+        unit.Traits.AddCommand.Execute(null);
         PickTrait(unit, "Sickly");
-        unit.AddTraitCommand.Execute(null);
+        unit.Traits.AddCommand.Execute(null);
 
-        unit.Traits[^1].Kind.Should().Be("Strong");
-        unit.TraitMessage.Should().NotBeNull();
-        unit.Traits.Count.Should().Be(count);
+        unit.Traits.Rows[^1].Kind.Should().Be("Strong");
+        unit.Traits.Message.Should().NotBeNull();
+        unit.Traits.Rows.Count.Should().Be(count);
         vm.Editor.IsDirty.Should().BeTrue();
 
         await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         UnitRow after = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid);
-        after.Traits.Should().Contain(t => t.Kind == "Strong" && t.Name == "Strong");
-        after.Traits.Should().NotContain(t => t.Kind == first.Kind);
+        after.Traits.Rows.Should().Contain(t => t.Kind == "Strong" && t.Name == "Strong");
+        after.Traits.Rows.Should().NotContain(t => t.Kind == first.Kind);
         vm.Editor.IsDirty.Should().BeFalse();
     }
 
@@ -329,7 +329,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
         UnitRow unit = Party(vm);
-        TraitRow trait = unit.Traits[0];
+        TraitRow trait = unit.Traits.Rows[0];
 
         trait.Level = trait.Level;
         trait.Xp = trait.Xp;
@@ -341,7 +341,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         vm.Editor.IsDirty.Should().BeTrue();
         await vm.Editor.SaveCommand.ExecuteAsync(null);
 
-        TraitRow back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Traits.Single(t => t.Kind == trait.Kind);
+        TraitRow back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Traits.Rows.Single(t => t.Kind == trait.Kind);
         (back.Level, back.Xp).Should().Be((20, 42));
     }
 
@@ -349,8 +349,8 @@ public sealed class PartySheetTests : MainViewModelTestBase
     public async Task WarHorseTrait_LevelsFrom1To4_AndSaves()
     {
         MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
-        UnitRow horse = vm.Party.Units.First(u => u.Traits.Any(t => t.Kind == "HorseCharismatic"));
-        TraitRow trait = horse.Traits.Single(t => t.Kind == "HorseCharismatic");
+        UnitRow horse = vm.Party.Units.First(u => u.Traits.Rows.Any(t => t.Kind == "HorseCharismatic"));
+        TraitRow trait = horse.Traits.Rows.Single(t => t.Kind == "HorseCharismatic");
         (trait.HasLevel, trait.HasXp, trait.MinLevel, trait.MaxLevel, trait.Level).Should().Be((true, false, 1, 4, 1));
 
         trait.Level = 99;
@@ -359,44 +359,44 @@ public sealed class PartySheetTests : MainViewModelTestBase
         trait.Description.Should().Contain("20%");
         trait.Trait.Invoking(t => t.Level = 4).Should().Throw<ArgumentOutOfRangeException>();
         await vm.Editor.SaveCommand.ExecuteAsync(null);
-        vm.Party.Units.First(u => u.Unit.Uid == horse.Unit.Uid).Traits.Single(t => t.Kind == trait.Kind).Trait.Level.Should().Be(3);
+        vm.Party.Units.First(u => u.Unit.Uid == horse.Unit.Uid).Traits.Rows.Single(t => t.Kind == trait.Kind).Trait.Level.Should().Be(3);
     }
 
     [Fact]
     public async Task AddTrait_OffersHorseTraitsToWarHorsesOnly_AndKeepsTheSavedOnes()
     {
         MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
-        UnitRow horse = vm.Party.Units.First(u => u.Traits.Any(t => t.Kind == "ToughLeather"));
-        UnitRow pony = vm.Party.Units.First(u => u.Unit.ClassId == "Pony" && u.Traits.Any(t => t.Kind == "Legendary"));
+        UnitRow horse = vm.Party.Units.First(u => u.Traits.Rows.Any(t => t.Kind == "ToughLeather"));
+        UnitRow pony = vm.Party.Units.First(u => u.Unit.ClassId == "Pony" && u.Traits.Rows.Any(t => t.Kind == "Legendary"));
         UnitRow fighter = vm.Party.Units.First(u => u.Unit.InParty && u.Unit.Skills is not null && !u.Unit.IsMount && u != pony);
 
-        horse.TraitChoices.Should().HaveCount(38).And.OnlyContain(t => t.HorseOnly);
-        pony.TraitChoices.Should().Contain(t => t.Id == "Strong").And.NotContain(t => t.HorseOnly);
-        fighter.TraitChoices.Should().Contain(t => t.Id == "Strong").And.NotContain(t => t.HorseOnly);
-        horse.Unit.Traits.WhyNotAdd(fighter.TraitChoices.First(t => t.Id == "Strong")).Should().Contain("war horse");
-        fighter.Unit.Traits.WhyNotAdd(horse.TraitChoices[0]).Should().Contain("war horse");
+        horse.Traits.Choices.Should().HaveCount(38).And.OnlyContain(t => t.HorseOnly);
+        pony.Traits.Choices.Should().Contain(t => t.Id == "Strong").And.NotContain(t => t.HorseOnly);
+        fighter.Traits.Choices.Should().Contain(t => t.Id == "Strong").And.NotContain(t => t.HorseOnly);
+        horse.Unit.Traits.WhyNotAdd(fighter.Traits.Choices.First(t => t.Id == "Strong")).Should().Contain("war horse");
+        fighter.Unit.Traits.WhyNotAdd(horse.Traits.Choices[0]).Should().Contain("war horse");
 
-        pony.Traits.Single(t => t.Kind == "Legendary").Level = 4;
+        pony.Traits.Rows.Single(t => t.Kind == "Legendary").Level = 4;
         await vm.Editor.SaveCommand.ExecuteAsync(null);
-        vm.Party.Units.First(u => u.Unit.Uid == pony.Unit.Uid).Traits.Single(t => t.Kind == "Legendary").Level.Should().Be(4);
+        vm.Party.Units.First(u => u.Unit.Uid == pony.Unit.Uid).Traits.Rows.Single(t => t.Kind == "Legendary").Level.Should().Be(4);
     }
 
     [Fact]
     public async Task Trait_TheRestOfTheSaveNeeds_Stays_AndTheSheetSaysWhy()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
-        UnitRow unit = vm.Party.Units.First(u => u.Traits.Any(t => t.Trait.IsPinned));
-        TraitRow pinned = unit.Traits.First(t => t.Trait.IsPinned);
+        UnitRow unit = vm.Party.Units.First(u => u.Traits.Rows.Any(t => t.Trait.IsPinned));
+        TraitRow pinned = unit.Traits.Rows.First(t => t.Trait.IsPinned);
 
         pinned.RemoveCommand.Execute(null);
 
-        unit.TraitMessage.Should().Contain("cannot be removed");
-        unit.Traits.Should().Contain(pinned);
+        unit.Traits.Message.Should().Contain("cannot be removed");
+        unit.Traits.Rows.Should().Contain(pinned);
         vm.Editor.IsDirty.Should().BeFalse();
     }
 
     private void PickTrait(UnitRow unit, string? id) =>
-        Dialogs.PickTraitAsync(Arg.Any<AddTraitViewModel>()).Returns(id is null ? null : unit.TraitChoices.First(t => t.Id == id));
+        Dialogs.PickTraitAsync(Arg.Any<AddTraitViewModel>()).Returns(id is null ? null : unit.Traits.Choices.First(t => t.Id == id));
 
     [Fact]
     public async Task Wage_AndAptitudePoints_AreEditedFromTheSheet_AndSave()

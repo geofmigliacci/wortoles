@@ -252,8 +252,8 @@
                 </StackPanel>
               </Border>
 
-              <ui:FAInfoBar IsOpen="True" IsClosable="False" Severity="Warning" Message="{Binding TraitMessage}"
-                            IsVisible="{Binding TraitMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <ui:FAInfoBar IsOpen="True" IsClosable="False" Severity="Warning" Message="{Binding Traits.Message}"
+                            IsVisible="{Binding Traits.Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
               <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
                 <ui:FASettingsExpander Classes="attributes" Header="Attributes" Description="Estimate: traits and equipment are not counted." IsExpanded="True"
@@ -271,11 +271,11 @@
                 </ui:FASettingsExpander>
 
                 <ui:FASettingsExpander Classes="traits" Classes.alone="{Binding !HasAttributes}" Header="Traits" IsExpanded="True" VerticalAlignment="Top"
-                                       ItemsSource="{Binding Traits}">
+                                       ItemsSource="{Binding Traits.Rows}">
                   <ui:FASettingsExpander.Footer>
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                      <TextBlock Text="No trait." Classes="secondary" IsVisible="{Binding !Traits.Count}" VerticalAlignment="Center" />
-                      <Button Content="Add trait" Command="{Binding AddTraitCommand}" IsEnabled="{Binding HasTraitChoices}" />
+                      <TextBlock Text="No trait." Classes="secondary" IsVisible="{Binding !Traits.Rows.Count}" VerticalAlignment="Center" />
+                      <Button Content="Add trait" Command="{Binding Traits.AddCommand}" IsEnabled="{Binding Traits.HasChoices}" />
                     </StackPanel>
                   </ui:FASettingsExpander.Footer>
                   <ui:FASettingsExpander.ItemTemplate>
@@ -301,9 +301,9 @@
               </Grid>
 
               <!-- The current profession first; the game keeps the others' levels for when the unit takes them up again -->
-              <ui:FASettingsExpander Header="Professions" Description="{Binding JobText}" IsExpanded="True" IsVisible="{Binding HasJobs}" ItemsSource="{Binding Jobs}">
+              <ui:FASettingsExpander Header="Professions" Description="{Binding Traits.JobText}" IsExpanded="True" IsVisible="{Binding Traits.HasJobs}" ItemsSource="{Binding Traits.Jobs}">
                 <ui:FASettingsExpander.Footer>
-                  <Button Content="{Binding JobButton}" Command="{Binding ChangeJobCommand}" IsEnabled="{Binding HasJobChoices}" />
+                  <Button Content="{Binding Traits.JobButton}" Command="{Binding Traits.ChangeJobCommand}" IsEnabled="{Binding Traits.HasJobChoices}" />
                 </ui:FASettingsExpander.Footer>
                 <ui:FASettingsExpander.ItemTemplate>
                   <DataTemplate x:DataType="party:JobRow">
