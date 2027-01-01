@@ -13,8 +13,8 @@ public sealed class AddTraitViewModel(IReadOnlyList<Trait> choices) : PickerView
         ? choices
         : [.. choices.Where(t => t.Name.Contains(Search.Trim(), StringComparison.CurrentCultureIgnoreCase))];
 
-    /// <summary>What the selected trait does at level 1, the level a new trait starts at.</summary>
-    public override string? Description => Selected is { } t ? t.DescriptionAt(1) : null;
+    /// <summary>What the selected trait does at its first level, where a new trait starts.</summary>
+    public override string? Description => Selected is { } t ? t.DescriptionAt(t.FirstLevel) : null;
 
     protected override void OnSearchChanged() => OnPropertyChanged(nameof(Results));
 }

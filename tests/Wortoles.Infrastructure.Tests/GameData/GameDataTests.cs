@@ -292,6 +292,21 @@ public sealed class GameDataTests : IDisposable
     }
 
     [Fact]
+    public async Task Snapshot_WarHorseTraits_HaveFourLevels_CountedFrom0()
+    {
+        GameCatalog data = await TestGame.LoadAsync();
+
+        data.Traits.Where(t => t.FirstLevel == 0).Should().HaveCount(37).And.OnlyContain(t => t.MaxLevel == 3 && !t.IsJob);
+        data.Traits.Where(t => t.HorseOnly).Should().HaveCount(38, "Twin has no levels");
+        data.Traits.Where(t => t.FirstLevel == 0).Should().OnlyContain(t => t.HorseOnly);
+        Trait charismatic = data.FindTrait("HorseCharismatic")!;
+        charismatic.DescriptionAt(0).Should().Contain("5%");
+        charismatic.DescriptionAt(3).Should().Contain("20%");
+        data.FindTrait("Strong")!.MaxLevel.Should().Be(0);
+        data.FindTrait("FormerIncompetent")!.MaxLevel.Should().Be(0, "it has a single level");
+    }
+
+    [Fact]
     public async Task Snapshot_PonySkills_AreLevelPicksWithPrerequisites()
     {
         GameCatalog data = await TestGame.LoadAsync();

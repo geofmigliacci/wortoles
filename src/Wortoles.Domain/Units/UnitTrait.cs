@@ -29,13 +29,21 @@ public sealed class UnitTrait
     /// <summary>0 for a trait that does not level up.</summary>
     public int MaxLevel => Trait?.MaxLevel ?? 0;
 
+    /// <summary>The level the game shows as the first: 0 for a war horse's trait, else 1.</summary>
+    public int FirstLevel => Trait?.FirstLevel ?? 1;
+
     /// <summary>It holds data the rest of the save uses (a relationship holds the other character), so it cannot be removed.</summary>
     public bool IsPinned { get; internal set; }
 
+    /// <summary>As the save counts it. The game looks a war horse's trait up by its level, so one past <see cref="MaxLevel"/> is refused.</summary>
     public int Level
     {
         get => level;
-        set => level = value is >= 0 and <= 20 ? value : throw new ArgumentOutOfRangeException(nameof(value), "0..20");
+        set
+        {
+            int highest = FirstLevel == 0 ? MaxLevel : 20;
+            level = value >= 0 && value <= highest ? value : throw new ArgumentOutOfRangeException(nameof(value), $"0..{highest}");
+        }
     }
 
     public int Xp

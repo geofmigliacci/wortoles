@@ -10,6 +10,9 @@ namespace Wortoles.Infrastructure.GameData.Sheets;
 /// <summary>Reads the traits, in the game's French.</summary>
 internal static class TraitSheet
 {
+    /// <summary>The bit of a trait's <c>gen</c> that keeps it for war horses.</summary>
+    private const int HorseOnly = 1 << 7;
+
     public static Dictionary<string, Trait> Read(JsonDocument doc)
     {
         Dictionary<string, Trait> result = new(StringComparer.Ordinal);
@@ -37,6 +40,7 @@ internal static class TraitSheet
             string? desc = line.TryGetProperty("desc", out JsonElement d) ? GameMarkup.Clean(d.GetString()) : null;
             Dictionary<string, double> vars = [];
             List<Dictionary<string, double>> byLevel = [];
+            int firstLevel = 1;
             if (props.ValueKind == JsonValueKind.Object)
             {
                 if (props.TryGetProperty("vars", out JsonElement pv) && pv.ValueKind == JsonValueKind.Object)
@@ -102,9 +106,16 @@ internal static class TraitSheet
 
                     byLevel.Add(one);
                 }
+
+                // A war horse's trait has levels without hasLevel, and counts them from 0.
+                if (!leveled && count > 1)
+                {
+                    firstLevel = 0;
+                    levels = count - 1;
+                }
             }
 
-            result[traitId] = new Trait(traitId, name, desc, levels, removable, conflicts, vars.Count > 0 ? vars : null, byLevel.Any(l => l.Count > 0) ? byLevel : null, job);
+            result[traitId] = new Trait(traitId, name, desc, levels, removable, conflicts, vars.Count > 0 ? vars : null, byLevel.Any(l => l.Count > 0) ? byLevel : null, job, firstLevel, (Int(line, "gen", 0) & HorseOnly) != 0);
         }
 
         return result;

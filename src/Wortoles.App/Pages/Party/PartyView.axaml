@@ -287,8 +287,8 @@
                             <TextBlock FontStyle="Italic" TextWrapping="Wrap" Text="{Binding Description}" IsVisible="{Binding HasDescription}" />
                           </StackPanel>
                           <WrapPanel ItemSpacing="12" LineSpacing="12" IsVisible="{Binding HasLevel}">
-                            <ui:FANumberBox Header="Level" Minimum="0" Maximum="{Binding MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
-                            <ui:FANumberBox Header="XP" Minimum="0" Maximum="100000" Value="{Binding Xp, Mode=TwoWay}" />
+                            <ui:FANumberBox Header="{Binding MaxLevel, StringFormat='Level (1-{0})'}" Minimum="{Binding MinLevel}" Maximum="{Binding MaxLevel}" Value="{Binding Level, Mode=TwoWay}" />
+                            <ui:FANumberBox Header="XP" Minimum="0" Maximum="100000" Value="{Binding Xp, Mode=TwoWay}" IsVisible="{Binding HasXp}" />
                           </WrapPanel>
                         </StackPanel>
                         <ui:FASettingsExpanderItem.Footer>

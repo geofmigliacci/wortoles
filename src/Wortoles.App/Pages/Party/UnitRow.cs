@@ -36,7 +36,7 @@ public partial class UnitRow : ObservableObject
         this.icons = icons;
         this.dialogs = dialogs;
         this.report = report;
-        TraitChoices = [.. traits.Where(t => !t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
+        TraitChoices = [.. traits.Where(t => !t.IsJob && unit.Traits.Suits(t)).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
         JobChoices = [.. traits.Where(t => t.IsJob).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase)];
         LoadTraitsAndJobs();
 

@@ -346,6 +346,42 @@ public sealed class PartySheetTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task WarHorseTrait_LevelsFrom1To4_AndSaves()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Lycanthrope);
+        UnitRow horse = vm.Party.Units.First(u => u.Traits.Any(t => t.Kind == "HorseCharismatic"));
+        TraitRow trait = horse.Traits.Single(t => t.Kind == "HorseCharismatic");
+        (trait.HasLevel, trait.HasXp, trait.MinLevel, trait.MaxLevel, trait.Level).Should().Be((true, false, 1, 4, 1));
+
+        trait.Level = 99;
+
+        (trait.Level, trait.Trait.Level).Should().Be((4, 3));
+        trait.Description.Should().Contain("20%");
+        trait.Trait.Invoking(t => t.Level = 4).Should().Throw<ArgumentOutOfRangeException>();
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Party.Units.First(u => u.Unit.Uid == horse.Unit.Uid).Traits.Single(t => t.Kind == trait.Kind).Trait.Level.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task AddTrait_OffersHorseTraitsToWarHorsesOnly_AndKeepsTheSavedOnes()
+    {
+        MainViewModel vm = await OpenAsync(Fixtures.Cavalier);
+        UnitRow horse = vm.Party.Units.First(u => u.Traits.Any(t => t.Kind == "ToughLeather"));
+        UnitRow pony = vm.Party.Units.First(u => u.Unit.ClassId == "Pony" && u.Traits.Any(t => t.Kind == "Legendary"));
+        UnitRow fighter = vm.Party.Units.First(u => u.Unit.InParty && u.Unit.Skills is not null && !u.Unit.IsMount && u != pony);
+
+        horse.TraitChoices.Should().HaveCount(38).And.OnlyContain(t => t.HorseOnly);
+        pony.TraitChoices.Should().Contain(t => t.Id == "Strong").And.NotContain(t => t.HorseOnly);
+        fighter.TraitChoices.Should().Contain(t => t.Id == "Strong").And.NotContain(t => t.HorseOnly);
+        horse.Unit.Traits.WhyNotAdd(fighter.TraitChoices.First(t => t.Id == "Strong")).Should().Contain("war horse");
+        fighter.Unit.Traits.WhyNotAdd(horse.TraitChoices[0]).Should().Contain("war horse");
+
+        pony.Traits.Single(t => t.Kind == "Legendary").Level = 4;
+        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Party.Units.First(u => u.Unit.Uid == pony.Unit.Uid).Traits.Single(t => t.Kind == "Legendary").Level.Should().Be(4);
+    }
+
+    [Fact]
     public async Task Trait_TheRestOfTheSaveNeeds_Stays_AndTheSheetSaysWhy()
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);

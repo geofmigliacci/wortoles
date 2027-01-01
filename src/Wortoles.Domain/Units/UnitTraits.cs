@@ -119,6 +119,9 @@ public sealed class UnitTraits : IReadOnlyList<UnitTrait>
         Job = trait;
     }
 
+    /// <summary>Whether the game gives <paramref name="trait"/> to this kind of unit: a war horse gets the horse traits and no other.</summary>
+    public bool Suits(Trait trait) => trait.HorseOnly == unit.IsMount;
+
     /// <summary>Why <paramref name="trait"/> cannot go on this unit, or null when it can.</summary>
     public string? WhyNotAdd(Trait trait)
     {
@@ -130,6 +133,11 @@ public sealed class UnitTraits : IReadOnlyList<UnitTrait>
         if (trait.Id == Lycanthropy.TraitId)
         {
             return "Lycanthropy is chosen on its own tab, not added as a trait.";
+        }
+
+        if (!Suits(trait))
+        {
+            return trait.HorseOnly ? $"Only a war horse can have {trait.Name}." : $"A war horse cannot have {trait.Name}.";
         }
 
         return UnitRules.TraitProblem(trait, [.. traits.Select(t => t.Kind)], campaign.Catalog.FindTrait);

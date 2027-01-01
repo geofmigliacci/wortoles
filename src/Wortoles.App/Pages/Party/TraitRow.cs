@@ -21,18 +21,24 @@ public sealed partial class TraitRow : ObservableObject
     public UnitTrait Trait { get; }
     public string Kind => Trait.Kind;
     public string Name => Trait.Name;
-    public int MaxLevel => Trait.MaxLevel;
+    public int MinLevel => Shown(0);
+    public int MaxLevel => Shown(Trait.MaxLevel);
     public string? Description => Trait.Description;
 
-    public bool HasLevel => MaxLevel > 0;
+    public bool HasLevel => Trait.MaxLevel > 0;
+
+    /// <summary>A war horse's trait has levels but gains no xp.</summary>
+    public bool HasXp => HasLevel && Trait.FirstLevel > 0;
+
     public bool HasDescription => !string.IsNullOrEmpty(Description);
 
+    /// <summary>The level the game shows, in stars for a war horse's trait: the first is 1, also where the save counts from 0.</summary>
     public int Level
     {
-        get => Trait.Level;
+        get => Shown(Trait.Level);
         set
         {
-            int wanted = Math.Clamp(value, 0, 20);
+            int wanted = Math.Clamp(value, MinLevel, HasLevel ? MaxLevel : 20) - Shown(0);
             if (wanted == Trait.Level)
             {
                 return;
@@ -61,6 +67,8 @@ public sealed partial class TraitRow : ObservableObject
             edited();
         }
     }
+
+    private int Shown(int level) => level - Trait.FirstLevel + 1;
 
     [RelayCommand]
     private void Remove() => remove(this);
