@@ -36,7 +36,7 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string? currentPath;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CloseCommand), nameof(RestoreBackupCommand))] private bool isBusy;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CurrentPage))] private int pageIndex;
-    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CloseCommand), nameof(RestoreBackupCommand)), NotifyPropertyChangedFor(nameof(IsLauncher), nameof(WindowTitle), nameof(ShowGameWarning))] private bool isLoaded;
+    [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(CloseCommand), nameof(RestoreBackupCommand)), NotifyPropertyChangedFor(nameof(IsLauncher), nameof(WindowTitle), nameof(ShowGameWarning), nameof(ShowFrenchWarning))] private bool isLoaded;
     [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand), nameof(RestoreBackupCommand)), NotifyPropertyChangedFor(nameof(ShowGameWarning))] private bool isGameRunning;
     [ObservableProperty] private string about = string.Empty;
 
@@ -126,6 +126,9 @@ public partial class MainViewModel : ObservableObject
     /// <summary>Warns, in the editor, that Wartales runs and nothing can be saved.</summary>
     public bool ShowGameWarning => IsLoaded && IsGameRunning;
 
+    /// <summary>Warns, in the editor, that the game's texts are in French because its English ones could not be read.</summary>
+    public bool ShowFrenchWarning => IsLoaded && doc?.Catalog.HasLanguage("en") == false;
+
     /// <summary>For the bindings, worked out once per edit: <see cref="SaveDocument.HasChanges"/> plans the whole write.</summary>
     public bool IsDirty { get; private set; }
 
@@ -188,6 +191,11 @@ public partial class MainViewModel : ObservableObject
         {
             // Opening loads the game's catalog and builds the campaign; then the icon sheets, so every tab is complete when the editor appears.
             LoadedSave read = await session.OpenAsync(path);
+            if (read.Doc.Catalog.LanguageProblem is { } problem)
+            {
+                logger.LogWarning("The game's English texts: {Problem}", problem);
+            }
+
             await icons.PreloadAsync(read.Doc.Catalog, read.Doc.Campaign.Units.Where(u => u.InParty).Select(FighterScene.Of));
             await Fill(read);
             Finish(path);

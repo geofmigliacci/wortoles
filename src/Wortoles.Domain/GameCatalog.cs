@@ -71,6 +71,12 @@ public sealed class GameCatalog
     /// <summary>The xp a unit needs to leave each level, by the level the game shows; index 0 is unused.</summary>
     public IReadOnlyList<int> LevelXp { get; init; } = [];
 
+    /// <summary>The language of the names and descriptions, as a two-letter ISO 639-1 code: <c>fr</c>, the game's own, when no translation could be read.</summary>
+    public string Language { get; init; } = "en";
+
+    /// <summary>For the log: why the usual copy of the translation was not used, and which one was instead, if any; null when all went well.</summary>
+    public string? LanguageProblem { get; init; }
+
     /// <summary>
     /// The classes that can join the party: the weapon classes and their specializations, the animals the player can capture and the war horses.
     /// Bosses, story characters, foes' horses and plague carriers are left out, and so is a story copy of an animal (it has the same name).
@@ -82,6 +88,9 @@ public sealed class GameCatalog
             && ((c.IsTameable && (c.Flags & 1) != 0 && (c.Flags & 32768) == 0) || (c.IsMount && (c.IsSpecialization || (c.Family is null && c.Tier == 0)))))
             .DistinctBy(c => c.Name),
     ];
+
+    /// <summary>Whether the names and descriptions are in this language, a two-letter ISO 639-1 code such as <c>en</c>.</summary>
+    public bool HasLanguage(string code) => Language.Equals(code, StringComparison.OrdinalIgnoreCase);
 
     public Item? Find(string kind) => items.GetValueOrDefault(kind);
 

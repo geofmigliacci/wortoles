@@ -121,6 +121,45 @@ public sealed class GameDataTests : IDisposable
         data.Items.Count.Should().Be(4);
     }
 
+    [Theory]
+    [InlineData("res1.pak")]
+    [InlineData("lang/export_en.xml")]
+    [InlineData("res/lang/export_en.xml")]
+    [InlineData("export_en.xml")]
+    public async Task Load_FindsTheEnglishTextsElsewhere_WhenResPakHasABrokenCopy(string place)
+    {
+        byte[] texts = "<cdb><sheet name=\"item\"><Longsword><name>English sword</name></Longsword></sheet></cdb>"u8.ToArray();
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)), ("lang/export_en.xml", "<cdb><sheet"u8.ToArray()));
+        File.WriteAllText(Path.Combine(dir, "other.pak"), "not an archive");
+        string path = Path.Combine(dir, place);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (place.EndsWith(".pak", StringComparison.Ordinal))
+        {
+            TestPak.Write(path, ("lang/export_en.xml", texts));
+        }
+        else
+        {
+            File.WriteAllBytes(path, texts);
+        }
+
+        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+
+        data.Find("Longsword")!.Name.Should().Be("English sword");
+        data.HasLanguage("en").Should().BeTrue();
+        data.LanguageProblem.Should().StartWith("res.pak: XmlException").And.EndWith($"{place}: used");
+    }
+
+    [Fact]
+    public async Task Load_SaysThatTheEnglishTextsHoldNothing()
+    {
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)), ("lang/export_en.xml", "<cdb><sheet name=\"item\"/></cdb>"u8.ToArray()));
+
+        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+
+        data.HasLanguage("en").Should().BeFalse();
+        data.LanguageProblem.Should().StartWith("res.pak: holds no text");
+    }
+
     [Fact]
     public async Task ReadAtlas_ReturnsPngFromResPak()
     {
@@ -135,6 +174,7 @@ public sealed class GameDataTests : IDisposable
     {
         GameCatalog data = await TestGame.LoadAsync();
 
+        (data.Language, data.LanguageProblem).Should().Be(("en", null));
         data.Items.Count.Should().BeGreaterThan(1000);
         data.Find("MediumArmorCommonInquisition")!.Rows.Should().Be(2);
         (data.Find("DaggerCommonOutlaws")!.Rarity, data.Find("HeavyArmorLegendaryG3Champion")!.Rarity).Should().Be((0, 3));
@@ -244,6 +284,8 @@ public sealed class GameDataTests : IDisposable
             data.Items.Count.Should().BeGreaterThan(1000);
             data.FindClass("Pony").Should().NotBeNull();
             data.FindTrait("Camaraderie").Should().NotBeNull();
+            data.HasLanguage("en").Should().BeFalse();
+            data.LanguageProblem.Should().Contain("res.pak: XmlException").And.Contain("base/export_en.xml: missing");
         }
         finally
         {

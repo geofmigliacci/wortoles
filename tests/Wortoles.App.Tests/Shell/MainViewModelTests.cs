@@ -317,6 +317,22 @@ public sealed class MainViewModelTests : MainViewModelTestBase
     }
 
     [Fact]
+    public async Task FrenchTexts_WarnInTheEditor_OnlyWhenTheEnglishOnesAreMissing()
+    {
+        Use(Fixtures.ThreePlayers);
+        MainViewModel french = Create(new GameCatalog { Language = "fr" });
+        french.ShowFrenchWarning.Should().BeFalse("the warning is for the editor, not the launcher");
+
+        await french.OpenAsync(SavePath);
+
+        french.ShowFrenchWarning.Should().BeTrue();
+
+        MainViewModel english = Create();
+        await english.OpenAsync(SavePath);
+        english.ShowFrenchWarning.Should().BeFalse();
+    }
+
+    [Fact]
     public void About_NamesTheInstalledGame_AndOnlyTheAppOtherwise()
     {
         Use(Fixtures.ThreePlayers);

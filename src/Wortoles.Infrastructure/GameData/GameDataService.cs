@@ -791,23 +791,56 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         }
     }
 
-    /// <summary>The game's English text: the newest copy is <c>lang/export_en.xml</c> inside <c>res.pak</c> (<c>base/export_en.xml</c> is an older install and misses newer traits); null when neither can be read.</summary>
-    private static XDocument? LoadEnglish(PakArchive pak, string dir)
+    /// <summary>
+    /// The game's English text, from the first place that has a readable copy, and what was wrong with the places before it (null when <c>res.pak</c> had it).
+    /// The text is null when no place has one.
+    /// </summary>
+    private static (XDocument? Texts, string? Problem) LoadEnglish(PakArchive res, string dir)
     {
-        try
+        List<string> problems = [];
+        foreach ((string place, Func<byte[]?> read) in EnglishPlaces(res, dir))
         {
-            if (pak.Contains("lang/export_en.xml"))
+            try
             {
-                using MemoryStream ms = new(pak.Read("lang/export_en.xml"));
-                return XDocument.Load(ms);
-            }
+                if (read() is not { } bytes)
+                {
+                    problems.Add($"{place}: missing");
+                    continue;
+                }
 
-            string old = Path.Combine(dir, "base", "export_en.xml");
-            return File.Exists(old) ? XDocument.Load(old) : null;
+                using MemoryStream ms = new(bytes);
+                XDocument texts = XDocument.Load(ms);
+                if (texts.Descendants("sheet").Any(s => s.HasElements))
+                {
+                    return (texts, problems.Count == 0 ? null : string.Join("; ", [.. problems, $"{place}: used"]));
+                }
+
+                problems.Add($"{place}: holds no text");
+            }
+            catch (Exception e)
+            {
+                // Only names and descriptions are at stake: whatever is wrong with one copy, the next one is tried.
+                problems.Add($"{place}: {e.GetType().Name}, {e.Message}");
+            }
         }
-        catch (Exception e) when (e is XmlException or IOException)
+
+        return (null, string.Join("; ", problems));
+    }
+
+    /// <summary>Where a copy of the English text can be: the game reads the one in <c>res.pak</c>; the others are for an install whose <c>res.pak</c> was changed.</summary>
+    private static IEnumerable<(string Place, Func<byte[]?> Read)> EnglishPlaces(PakArchive res, string dir)
+    {
+        const string Name = "lang/export_en.xml";
+        yield return ("res.pak", () => res.Contains(Name) ? res.Read(Name) : null);
+        foreach (string path in Directory.GetFiles(dir, "*.pak").Where(p => !Path.GetFileName(p).Equals("res.pak", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal))
         {
-            return null;
+            yield return (Path.GetFileName(path), () => new PakArchive(path) is var pak && pak.Contains(Name) ? pak.Read(Name) : null);
+        }
+
+        foreach (string file in new[] { Name, "res/" + Name, "export_en.xml", "base/export_en.xml" })
+        {
+            string path = Path.Combine(dir, file);
+            yield return (file, () => File.Exists(path) ? File.ReadAllBytes(path) : null);
         }
     }
 
@@ -998,7 +1031,7 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
         string assetsPath = Path.Combine(dir!, "assets.pak");
         PakArchive? assetsPak = File.Exists(assetsPath) ? new PakArchive(assetsPath) : null;
         using JsonDocument cdb = JsonDocument.Parse(resPak.Read("data.cdb"));
-        XDocument? english = LoadEnglish(resPak, dir!);
+        (XDocument? english, string? englishProblem) = LoadEnglish(resPak, dir!);
         Dictionary<string, Item> items = ParseItems(cdb);
         ApplyEnglish(items, english);
         NameRecipes(items, cdb);
@@ -1029,6 +1062,8 @@ public sealed class GameDataService(ISaveLocator locator) : IGameData
             Tools = ParseTools(recipes, items),
             Groups = groups,
             LevelXp = ParseLevelXp(cdb),
+            Language = english is null ? "fr" : "en",
+            LanguageProblem = englishProblem,
         };
     }
 }

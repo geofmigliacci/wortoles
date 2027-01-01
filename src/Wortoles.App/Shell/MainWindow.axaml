@@ -98,14 +98,17 @@
     </ui:FAInfoBar>
 
     <!-- Wartales rewrites its save on exit, so the editor cannot write while it runs; checked every few seconds -->
-    <ui:FAInfoBar Grid.Row="2" IsOpen="True" IsClosable="False" Severity="Warning" Margin="16,0" IsVisible="{Binding ShowGameWarning}"
-                  Title="Wartales is running" Message="Close it to save or restore a backup: the game rewrites its save on exit.">
-      <!-- Only the icon and text carry the warning; a tinted card would stand out from the window -->
-      <ui:FAInfoBar.Resources>
+    <StackPanel Grid.Row="2" Margin="16,0">
+      <!-- Only the icon and text carry the warnings; a tinted card would stand out from the window -->
+      <StackPanel.Resources>
         <SolidColorBrush x:Key="InfoBarWarningSeverityBackgroundBrush" Color="Transparent" />
         <SolidColorBrush x:Key="InfoBarBorderBrush" Color="Transparent" />
-      </ui:FAInfoBar.Resources>
-    </ui:FAInfoBar>
+      </StackPanel.Resources>
+      <ui:FAInfoBar IsOpen="True" IsClosable="False" Severity="Warning" IsVisible="{Binding ShowGameWarning}"
+                    Title="Wartales is running" Message="Close it to save or restore a backup: the game rewrites its save on exit." />
+      <ui:FAInfoBar IsOpen="True" Severity="Warning" IsVisible="{Binding ShowFrenchWarning}"
+                    Title="Game texts are in French" Message="The game's English texts could not be read. Editing and saving still work. Check the game's files in its store, then restart Wortoles." />
+    </StackPanel>
 
     <!-- Footer: what the app is doing; in the editor, the fighter count on the left and the unsaved cue with the Save action on the right -->
     <Border Grid.Row="3" BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}" BorderThickness="0,1,0,0" Height="44" Padding="16,0">
