@@ -169,6 +169,38 @@ public sealed class GameDataTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadAtlas_TakesAssetsPakFirst_AlsoWhenPicturesAreReadAtTheSameTime()
+    {
+        byte[] fromAssets = [.. Png, 4];
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(Cdb)), ("ui/atlas.png", Png), ("ui/res.png", Png));
+        TestPak.Write(Path.Combine(dir, "assets.pak"), ("ui/atlas.png", fromAssets));
+        GameDataService data = TestGame.Loader(new FakeGame(dir));
+        data.ReadAtlas("ui/atlas.png").Should().BeNull("the game is not loaded yet");
+        await data.LoadAsync();
+
+        byte[]?[] read = new byte[]?[200];
+        Parallel.For(0, read.Length, i => read[i] = data.ReadAtlas(i % 2 == 0 ? "ui/atlas.png" : "ui/res.png"));
+
+        read.Where((_, i) => i % 2 == 0).Should().OnlyContain(b => b!.SequenceEqual(fromAssets));
+        read.Where((_, i) => i % 2 == 1).Should().OnlyContain(b => b!.SequenceEqual(Png));
+    }
+
+    [Fact]
+    public async Task Load_TriesAgain_OnceTheGameIsFound()
+    {
+        ISaveLocator locator = Substitute.For<ISaveLocator>();
+        locator.FindGameDir().Returns(null, Path.Combine(dir, "without-res-pak"), dir);
+        GameDataService data = TestGame.Loader(locator);
+
+        (await data.LoadAsync()).Should().BeNull();
+        (await data.LoadAsync()).Should().BeNull();
+        GameCatalog found = (await data.LoadAsync())!;
+
+        found.Items.Should().HaveCount(3);
+        (await data.LoadAsync()).Should().BeSameAs(found, "the game is read once");
+    }
+
+    [Fact]
     public async Task Snapshot_LoadsTheWholeCatalog()
     {
         GameCatalog data = await TestGame.LoadAsync();

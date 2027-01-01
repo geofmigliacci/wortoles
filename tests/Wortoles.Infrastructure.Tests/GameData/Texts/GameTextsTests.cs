@@ -26,6 +26,13 @@ public class GameTextsTests
     }
 
     [Fact]
+    public void Find_KeepsTheTextOfInnerElements_NotComments()
+    {
+        GameTexts texts = new("en", XDocument.Parse("<cdb><sheet name=\"item\"><Oil><name>A <b>thick</b><!-- note --> oil</name></Oil></sheet></cdb>"));
+        texts.Find("item", "Oil")!.Name.Should().Be("A thick oil");
+    }
+
+    [Fact]
     public void Names_FillsNamesBuiltOnOthers_AndTheFirstSheetWins() =>
         Texts.Names.Should().BeEquivalentTo(new Dictionary<string, string> { ["Fury"] = "Fury", ["Oil"] = "Fury Oil", ["Vigilance"] = "Vigilance" });
 
