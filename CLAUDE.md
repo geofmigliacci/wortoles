@@ -41,7 +41,8 @@ SaveService.Save(path, doc)         writes what differs
 - A `GameCatalog` only exists once loaded, so it is passed along, never injected. `Campaign` keeps it `internal`.
 - A mapper (one `internal` per feature) reads the save into the model and writes only where the two differ; `Build` runs the writers again on the result to check it.
 - View models never see `IGameData`. Something in the save (chest item, trait, way) exposes its own name, description and icon; a choice not in the save yet (picker entry, skill, recipe) comes from the `GameCatalog` handed to `ISaveSection.LoadAsync`.
-- Each editable part of a save is an `ISaveSection`; its view models edit the campaign directly and hold only presentation. `MainViewModel` loops over them.
+- Each editable part of a save is an `ISaveSection`; its view models edit the campaign directly and hold only presentation. `EditorViewModel` loops over them.
+- `MainViewModel` is the window's shell (pages, title, toasts). `LauncherViewModel` lists the saves and finds the game; `EditorViewModel` opens, saves, restores and closes one. The launcher knows the editor, never the reverse. View models are singletons, so all three share the same pages.
 - Navigation is view-model first: `MainViewModel.Pages` + `PageIndex` drive an `FANavigationView` (all pages stay alive); implicit `DataTemplate`s in `MainWindow.axaml` map each view model to its view. A new page = a view model implementing `IPage`, a view, one template, one DI line.
 
 ## Code conventions

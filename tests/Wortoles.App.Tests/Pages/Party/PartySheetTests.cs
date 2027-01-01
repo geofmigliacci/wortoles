@@ -18,13 +18,13 @@ public sealed class PartySheetTests : MainViewModelTestBase
         UnitRow unit = Fighter(vm, "Ricry");
         Dialogs.RenameFighterAsync("Ricry").Returns((string?)null);
         await unit.RenameCommand.ExecuteAsync(null);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         Dialogs.RenameFighterAsync("Ricry").Returns("Robin");
         await unit.RenameCommand.ExecuteAsync(null);
 
-        (unit.CanRename, unit.Display, vm.IsDirty).Should().Be((true, "Robin", true));
-        await vm.SaveCommand.ExecuteAsync(null);
+        (unit.CanRename, unit.Display, vm.Editor.IsDirty).Should().Be((true, "Robin", true));
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Fighter(vm, "Robin").Unit.Uid.Should().Be(unit.Unit.Uid);
     }
 
@@ -44,8 +44,8 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
         current.Level.Should().Be(5, "the level stops at the game's highest");
         unit.Jobs[1].Xp.Should().Be(0, "only the current profession keeps XP");
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Unit back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit;
         (back.Traits.Job!.Level, back.Traits.Job.Xp).Should().Be((5, 42));
     }
@@ -65,7 +65,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         unit.Jobs[0].Name.Should().Be(next);
         unit.JobText.Should().Be($"Current: {next}");
         unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Traits.Job!.Name.Should().Be(next);
     }
 
@@ -84,7 +84,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         wolf.Traits.Single(t => t.Kind == "Werewolf").RemoveCommand.Execute(null);
         wolf.Lycanthropy.Forms.Single(f => f.IsSelected).Name.Should().Be("Not infected");
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.Where(u => u.Unit.Lycanthropy.Form is not null).Should().ContainSingle().Which.Display.Should().Be(other.Display);
     }
 
@@ -153,7 +153,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         IImage?[] before = [.. vm.Party.VisibleUnits.Select(u => u.ListPicture)];
         Icons.ClearReceivedCalls();
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         vm.Party.VisibleUnits.Should().NotContain(changed, "the save was read again");
         vm.Party.VisibleUnits.Select(u => u.ListPicture).Should().Equal(before);
@@ -182,9 +182,9 @@ public sealed class PartySheetTests : MainViewModelTestBase
         sheet.CanHaveBeard.Should().BeFalse();
         sheet.Look.Should().Be(unit.Unit.Look, "the preview shows it");
 
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         Look chosen = unit.Unit.Look!;
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Look.Should().Be(chosen);
     }
 
@@ -207,8 +207,8 @@ public sealed class PartySheetTests : MainViewModelTestBase
         (sheet.FaceMark, sheet.LegMark) = (4, 0);
         sheet.Coats.Should().ContainSingle(c => c.IsSelected).Which.Should().Be(sheet.Coats[2]);
 
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Appearance!.Look.Should().Be(new HorseLook(false, 3, 8, 5, 4, 0));
     }
 
@@ -226,7 +226,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         sheet.Mutations.Single(m => m.Id == "PackValor").ChooseCommand.Execute(null);
         sheet.Mutations.Single(m => m.Id == "ChillingHowl").ChooseCommand.Execute(null);
         sheet.Mutations.Single(m => m.Id == "ChillingHowl").ChooseCommand.Execute(null);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         sheet = Fighter(vm, "Thierthert").Lycanthropy!;
         sheet.Injections.Concat(sheet.Mutations).Where(i => i.IsSelected).Select(i => i.Id).Should().Equal("WerewolfMetabolic", "PackValor");
@@ -246,7 +246,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         party.SelectedTab.Should().Be(party.LycanthropyTab);
 
         party.SelectedUnit.Xp++;
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         party.SelectedTab.Should().Be(party.LycanthropyTab);
 
         party.SelectedUnit = party.VisibleUnits.First(u => u.Lycanthropy is null);
@@ -280,17 +280,17 @@ public sealed class PartySheetTests : MainViewModelTestBase
         int before = strength.Total;
         before.Should().Be(5 + unit.Unit.Upgrades.Where(u => u.Attribute == "Strength").Sum(u => u.Value));
         unit.XpText.Should().Contain("XP to level");
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         strength.Total = before + 3;
         unit.Xp = 77;
 
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Unit back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit;
         (5 + back.Upgrades.Where(u => u.Attribute == "Strength").Sum(u => u.Value)).Should().Be(before + 3);
         back.Xp.Should().Be(77);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -303,7 +303,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         PickTrait(unit, null);
         unit.AddTraitCommand.Execute(null);
         unit.Traits.Should().HaveCount(count, "the picker was cancelled");
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         first.RemoveCommand.Execute(null);
         PickTrait(unit, "Strong");
@@ -314,14 +314,14 @@ public sealed class PartySheetTests : MainViewModelTestBase
         unit.Traits[^1].Kind.Should().Be("Strong");
         unit.TraitMessage.Should().NotBeNull();
         unit.Traits.Count.Should().Be(count);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         UnitRow after = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid);
         after.Traits.Should().Contain(t => t.Kind == "Strong" && t.Name == "Strong");
         after.Traits.Should().NotContain(t => t.Kind == first.Kind);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -333,13 +333,13 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
         trait.Level = trait.Level;
         trait.Xp = trait.Xp;
-        vm.IsDirty.Should().BeFalse("nothing changed");
+        vm.Editor.IsDirty.Should().BeFalse("nothing changed");
         trait.Level = 99;
         trait.Xp = -5;
         (trait.Level, trait.Xp).Should().Be((20, 0));
         trait.Xp = 42;
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         TraitRow back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Traits.Single(t => t.Kind == trait.Kind);
         (back.Level, back.Xp).Should().Be((20, 42));
@@ -358,7 +358,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         (trait.Level, trait.Trait.Level).Should().Be((4, 3));
         trait.Description.Should().Contain("20%");
         trait.Trait.Invoking(t => t.Level = 4).Should().Throw<ArgumentOutOfRangeException>();
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == horse.Unit.Uid).Traits.Single(t => t.Kind == trait.Kind).Trait.Level.Should().Be(3);
     }
 
@@ -377,7 +377,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         fighter.Unit.Traits.WhyNotAdd(horse.TraitChoices[0]).Should().Contain("war horse");
 
         pony.Traits.Single(t => t.Kind == "Legendary").Level = 4;
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == pony.Unit.Uid).Traits.Single(t => t.Kind == "Legendary").Level.Should().Be(4);
     }
 
@@ -392,7 +392,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
         unit.TraitMessage.Should().Contain("cannot be removed");
         unit.Traits.Should().Contain(pinned);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     private void PickTrait(UnitRow unit, string? id) =>
@@ -414,7 +414,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         unit.Points.Should().Be(0);
         unit.Points = 3;
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Unit back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit;
         (back.Salary, back.AptitudePoints).Should().Be((2, 3));
     }

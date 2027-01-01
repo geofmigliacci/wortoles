@@ -16,19 +16,19 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
     {
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers);
         vm.Chest.Tiles.Should().NotBeEmpty();
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         ChestTileRow tile = vm.Chest.Tiles[0];
         tile.Count += 5;
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         tile.Count -= 5;
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         int before = vm.Chest.Tiles.Count;
         vm.Chest.SelectedTile = tile;
         vm.Chest.DeleteSelectedCommand.Execute(null);
         vm.Chest.Tiles.Count.Should().Be(before - 1);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
 
         List<string> failures = [];
         vm.Chest.Failed += failures.Add;
@@ -54,7 +54,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         first.IsDimmed.Should().BeFalse();
         first.TileOpacity.Should().Be(1);
         vm.Chest.Tiles.Where(t => !t.Name.Contains(first.Name, StringComparison.OrdinalIgnoreCase)).Should().NotBeEmpty().And.OnlyContain(t => t.IsDimmed && t.TileOpacity < 1);
-        vm.IsDirty.Should().BeFalse("searching is not an edit");
+        vm.Editor.IsDirty.Should().BeFalse("searching is not an edit");
 
         vm.Chest.Search = "  ";
         vm.Chest.Tiles.Should().OnlyContain(t => !t.IsDimmed);
@@ -118,12 +118,12 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         chest.SelectedPlayer = other;
         chest.Tiles.First(t => t.Item.ItemUid == tile.Item.ItemUid).Count.Should().Be(count + 3);
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         SaveDocument re = Saved();
         re.Campaign.Host.Chest!.Items.Single(i => i.ItemUid == hostUids[0]).Count.Should().Be(hostCount + 2);
         re.Campaign.Players.Single(c => c.PlayerUid == other.PlayerUid).Chest!.Items.Single(i => i.ItemUid == tile.Item.ItemUid).Count.Should().Be(count + 3);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -146,11 +146,11 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         weapon.OilIds.Should().Equal("OilDexterityProc1", "OilStrengthProcWeak");
         weapon.Oils.Should().OnlyContain(o => o.Effect!.StartsWith("Every time a skill deals damage"), "each oil says what it does");
         weapon.CanAddOil.Should().BeFalse($"a weapon takes {ChestItem.MaxOils} oils at most");
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         weapon.Oils[0].Command.Execute(null);
         weapon.OilIds.Should().Equal("OilStrengthProcWeak");
         weapon.Oils[0].Command.Execute(null);
-        vm.IsDirty.Should().BeFalse(); // back to the original (none)
+        vm.Editor.IsDirty.Should().BeFalse(); // back to the original (none)
 
         int stars = (weapon.Item.Quality + 1) % 4;
         IImage picture = Substitute.For<IImage>();
@@ -163,7 +163,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         weapon.Stars.Should().BeSameAs(picture, "the tile shows its stars");
         weapon.Details.Facts.Where(f => !f.IsStat).Select(f => f.Name).Should().Equal("Required level", "Weight", "Base price");
         weapon.SetOils(["OilStrengthProcWeak"]);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
         saved.Quality.Should().Be(stars);
@@ -188,7 +188,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         armor.Layers.Should().HaveCount(ChestItem.MaxLayers);
         armor.Attachments.Should().HaveCount(ChestItem.MaxLayers, "each reinforcement shows on the tile");
         armor.Layers[0].Command.Execute(null);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
         saved.Layers.Select(l => l.Kind).Should().Equal(expected);
@@ -232,7 +232,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         chest.DragTile.Should().BeNull();
         (tile.Column, tile.Row).Should().Be((col, row));
         (tile.X, tile.Y).Should().Be((col * ChestTileRow.Cell, row * ChestTileRow.Cell));
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
 
         chest.BeginDrag(tile);
         chest.HoverDrop(other.Column, other.Row);
@@ -247,7 +247,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         (tile.Column, tile.Row).Should().Be((col, row));
 
         chest.TryMove(tile, startColumn, startRow).Should().BeTrue(); // back where it started
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -268,10 +268,10 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         chest.Tiles.Count.Should().Be(tiles + 2);
         chest.Tiles.Count(t => t.IsNew).Should().Be(2);
         chest.Tiles.Single(t => t.Item.Kind == "TestArmor").Rows.Should().Be(2);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         raised.Should().BeGreaterThan(0);
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         List<ChestItem> saved = [.. Saved().Campaign.Host.Chest!.Items];
         saved.Count.Should().Be(tiles + 2);
@@ -290,7 +290,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         vm.Chest.SelectedTile = vm.Chest.Tiles.Single(t => t.IsNew);
         vm.Chest.DeleteSelectedCommand.Execute(null);
         vm.Chest.Tiles.Count.Should().Be(tiles);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         Pick("Bread");
         await vm.Chest.AddCommand.ExecuteAsync(null);
@@ -305,7 +305,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
 
         (col, row) = FreeSpot(vm.Chest, kept);
         vm.Chest.TryMove(kept, col, row).Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Saved().Campaign.Host.Chest!.Items.Single(i => i.Column == col && i.Row == row).Kind.Should().Be("TestArmor");
     }
 
@@ -317,7 +317,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         ChestTileRow old = vm.Chest.Tiles[1];
         vm.Chest.SelectedTile = old;
         AddGold(vm);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Chest.SelectedTile!.Item.ItemUid.Should().Be(old.Item.ItemUid);
         vm.Chest.Tiles.Should().Contain(vm.Chest.SelectedTile).And.NotContain(old, "the save was re-read");
 
@@ -325,7 +325,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         await vm.Chest.AddCommand.ExecuteAsync(null);
         ChestTileRow added = vm.Chest.Tiles.Single(t => t.IsNew);
         vm.Chest.SelectedTile = added;
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Chest.SelectedTile!.Item.ItemUid.Should().Be(added.Item.ItemUid);
         vm.Chest.SelectedTile.Item.Kind.Should().Be("TestArmor");
     }
@@ -345,7 +345,7 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
 
         failure.Should().Contain("wider than the chest");
         vm.Chest.Tiles.Should().NotContain(t => t.IsNew);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     private static (int Col, int Row) FreeSpot(ChestViewModel chest, ChestTileRow tile) =>
@@ -387,11 +387,11 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
 
         gear.Usage = uses + 3;
         gear.Usage.Should().Be(uses);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
         gear.Level = level;
 
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid).Level.Should().Be(level);
     }
 
@@ -404,13 +404,13 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         vm.Chest.SelectedTile = Armor();
         PickAttachment("LayerCommonArmor");
         await vm.Chest.AddLayerCommand.ExecuteAsync(null);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         int first = Armor().Item.Layers.Single().Uid; // the save now holds it
 
         vm.Chest.SelectedTile = Armor();
         PickAttachment("LayerCommonGuard");
         await vm.Chest.AddLayerCommand.ExecuteAsync(null);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         ChestItem saved = Saved().Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
         saved.Layers.Select(l => l.Kind).Should().Equal("LayerCommonArmor", "LayerCommonGuard");

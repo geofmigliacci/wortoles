@@ -15,13 +15,13 @@ public class AddFighterTests : MainViewModelTestBase
 
         await vm.Party.AddFighterCommand.ExecuteAsync(null);
 
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         vm.Party.FighterCount.Should().Be(before + 1);
         vm.Party.VisibleUnits.Last().Should().Be(vm.Party.SelectedUnit);
         (vm.Party.SelectedUnit!.Display, vm.Party.SelectedUnit.ClassName, vm.Party.SelectedUnit.Level).Should().Be(("Robin", "Hunter", 1));
         vm.Party.SelectedUnit.Level = 4;
-        await vm.SaveCommand.ExecuteAsync(null);
-        vm.IsDirty.Should().BeFalse();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeFalse();
         UnitRow back = vm.Party.VisibleUnits.Single(u => u.Display == "Robin");
         (back.ClassName, back.Level).Should().Be(("Hunter", 4));
     }
@@ -46,7 +46,7 @@ public class AddFighterTests : MainViewModelTestBase
         await vm.Party.AddFighterCommand.ExecuteAsync(null);
 
         vm.Party.UnitCount.Should().Be(before);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -57,15 +57,15 @@ public class AddFighterTests : MainViewModelTestBase
         vm.Party.SelectedUnit = vm.Party.VisibleUnits.ElementAt(1);
 
         await vm.Party.RemoveFighterCommand.ExecuteAsync(null); // the dialog answers no
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         Dialogs.ConfirmRemoveFighterAsync(names[1]).Returns(true);
         await vm.Party.RemoveFighterCommand.ExecuteAsync(null);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         vm.Party.SelectedUnit!.Display.Should().Be(names[2]);
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
         vm.Party.VisibleUnits.Select(u => u.Display).Should().Equal(names.Where((_, i) => i != 1));
     }
 
@@ -81,7 +81,7 @@ public class AddFighterTests : MainViewModelTestBase
 
         failure.Should().Contain("rides");
         await Dialogs.DidNotReceive().ConfirmRemoveFighterAsync(Arg.Any<string>());
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]

@@ -77,7 +77,7 @@ public class PartyViewTests : MainViewModelTestBase
             vm.Party.FighterTab.PropertyChanged += (_, e) => tabs.Add(e.PropertyName!);
             vm.Party.AppearanceTab.PropertyChanged += (_, e) => tabs.Add(e.PropertyName!);
 
-            await vm.SaveCommand.ExecuteAsync(null);
+            await vm.Editor.SaveCommand.ExecuteAsync(null);
             Dispatcher.UIThread.RunJobs();
 
             vm.Party.SelectedUnit.Should().NotBe(selected, "the save was read again");
@@ -86,7 +86,7 @@ public class PartyViewTests : MainViewModelTestBase
             tabs.Should().BeEmpty("the line under the tabs would slide away and back");
             vm.Party.SelectedTab.Should().Be(vm.Party.AppearanceTab);
 
-            await vm.OpenAsync(SavePath);
+            await vm.Launcher.OpenAsync(SavePath);
             vm.Party.SelectedUnit.Should().Be(vm.Party.VisibleUnits.First());
             vm.Party.SelectedTab.Should().Be(vm.Party.FighterTab, "a save just opened starts at the beginning");
             window.Close();

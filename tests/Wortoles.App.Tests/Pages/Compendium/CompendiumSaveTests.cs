@@ -17,17 +17,17 @@ public sealed class CompendiumSaveTests : MainViewModelTestBase
         ResourceRow points = vm.Wallet.Resources.Single(r => r.Kind == "Knowledge");
         points.IsNew.Should().BeTrue("the save has no Knowledge entry yet");
         points.Count.Should().Be(0);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         points.Count = 25;
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         Saved().Campaign.Wallet.Resources.Single(r => r.Kind == "Knowledge").Count.Should().Be(25);
         points = vm.Wallet.Resources.Single(r => r.Kind == "Knowledge");
         points.IsNew.Should().BeFalse("it is a real entry after the re-read");
         points.Count.Should().Be(25);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -39,18 +39,18 @@ public sealed class CompendiumSaveTests : MainViewModelTestBase
         vm.Compendium.SelectedPlayer.Tabs.Single(t => t.Tool.Id == "Knowledge").CanDiscover.Should().BeFalse("the game always shows Knowledge");
 
         workshop.IsDiscovered = false;
-        vm.IsDirty.Should().BeTrue();
-        await vm.SaveCommand.ExecuteAsync(null);
+        vm.Editor.IsDirty.Should().BeTrue();
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         Saved().Campaign.Host.Compendium!.UnlockedTools.Should().NotContain("Workshop");
         workshop = vm.Compendium.SelectedPlayer!.Tabs.Single(t => t.Tool.Id == "Workshop");
         workshop.IsDiscovered.Should().BeFalse();
         workshop.IsHidden.Should().BeTrue();
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         workshop.UnlockAllCommand.Execute(null);
         workshop.IsDiscovered.Should().BeTrue("recipes in a tab the game hides are no use");
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         Saved().Campaign.Host.Compendium!.UnlockedTools.Should().Contain("Workshop");
     }
 
@@ -83,6 +83,6 @@ public sealed class CompendiumSaveTests : MainViewModelTestBase
         vm.Compendium.DiscoverAllCommand.Execute(null);
 
         tabs.Should().OnlyContain(t => t.IsDiscovered);
-        vm.IsDirty.Should().BeFalse("every tab is back as the save had it");
+        vm.Editor.IsDirty.Should().BeFalse("every tab is back as the save had it");
     }
 }

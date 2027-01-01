@@ -38,14 +38,14 @@ public sealed class WaysViewModelTests : MainViewModelTestBase
         might.Level.Should().Be(3);
         might.Xp = 999;
         might.Xp.Should().Be(14);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         WayRow after = vm.Ways.Players.Should().ContainSingle().Which.Ways.Should().ContainSingle().Which;
         (after.Level, after.Xp).Should().Be((3, 14));
         after.Knowledge.Should().OnlyContain(k => k.IsLearned);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class WaysViewModelTests : MainViewModelTestBase
         smith.Current.Should().Be(0);
         (might.Level, might.Xp).Should().Be((4, 0));
         smith.Note.Should().Contain("Completed 1x");
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class WaysViewModelTests : MainViewModelTestBase
         might.Completed.Should().BeTrue();
         might.CompletedTip.Should().StartWith("As if");
         (might.XpText, might.XpPercent).Should().Be(("7 XP (max level)", 100));
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         vm.Ways.Players[0].Ways[0].Completed.Should().BeTrue();
     }
@@ -116,7 +116,7 @@ public sealed class WaysViewModelTests : MainViewModelTestBase
         beta.ToggleCommand.Execute(null);
 
         (beta.IsLocked, beta.IsLearned, beta.ActionText).Should().Be((true, false, "Learn"));
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]

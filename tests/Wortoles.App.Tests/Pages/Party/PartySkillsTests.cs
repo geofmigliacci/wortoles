@@ -12,7 +12,7 @@ public sealed class PartySkillsTests : MainViewModelTestBase
         MainViewModel vm = await OpenAsync(Fixtures.ThreePlayers, TestDoubles.FakeGame());
         UnitRow unit = Fighter(vm, "Astingry");
         UnitSkills skills = unit.Skills.Should().BeOfType<UnitSkills>().Which;
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
         unit.Unit.LearntSkills.Should().Equal("Taunt", "BraveDuel", "ArmorBreaker");
         skills.Specs.Count.Should().Be(2);
 
@@ -27,15 +27,15 @@ public sealed class PartySkillsTests : MainViewModelTestBase
         skills.CurrentSpec = smasher;
         unit.ClassName.Should().Be(smasher.Name, "the sheet names the class the unit has now");
         unit.Unit.UsedUpgrades.Should().Be(3, "switching specialization does not spend another point");
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         UnitRow after = Fighter(vm, "Astingry");
         after.Unit.Kind.Should().Be("Smasher");
         after.Unit.LearntSkills.Should().Equal("Taunt", "BraveDuel", "FirstAid", "Cruelty");
         after.Unit.UsedUpgrades.Should().Be(3);
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
     }
 
     [Fact]
@@ -45,17 +45,17 @@ public sealed class PartySkillsTests : MainViewModelTestBase
         UnitRow unit = Fighter(vm, "Astingry");
         SkillTile improve = unit.Skills!.Improvements.Groups.Should().ContainSingle().Which.Tiles.Should().ContainSingle(t => t.Skill.Id == "Taunt").Which;
         improve.IsSelected.Should().BeFalse();
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
         int upgrades = unit.Unit.UsedUpgrades;
 
         improve.ToggleCommand.Execute(null);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         unit.Unit.SkillLevels.Should().Contain("Taunt", 2);
         improve.ToggleCommand.Execute(null);
-        vm.IsDirty.Should().BeFalse("an improvement can be taken back before saving");
+        vm.Editor.IsDirty.Should().BeFalse("an improvement can be taken back before saving");
         improve.ToggleCommand.Execute(null);
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         UnitRow saved = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid);
         saved.Unit.SkillLevels.Should().Contain("Taunt", 2);
         saved.Unit.UsedUpgrades.Should().Be(upgrades, "an improvement is not a skill pick");
@@ -64,7 +64,7 @@ public sealed class PartySkillsTests : MainViewModelTestBase
         saved.Skills.Groups.SelectMany(g => g.Tiles).Single(t => t.Skill.Id == "Taunt").ToggleCommand.Execute(null);
         saved.Skills.Improvements.Groups.Should().BeEmpty("a skill that is not learned has no improvement");
         saved.Unit.SkillLevels.Should().NotContainKey("Taunt");
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
         vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.SkillLevels.Should().NotContainKey("Taunt");
     }
 
@@ -81,24 +81,24 @@ public sealed class PartySkillsTests : MainViewModelTestBase
         vm.Party.Units.Where(u => u.Unit.Cavalier is null).Should().OnlyContain(u => u.Cavalier == null);
         vm.Party.SelectedUnit = vm.Party.VisibleUnits.First(u => u.Cavalier is null);
         vm.Party.CavalierTab.IsShown.Should().BeFalse();
-        vm.IsDirty.Should().BeFalse();
+        vm.Editor.IsDirty.Should().BeFalse();
 
         SkillTile tile = cavalier.Groups.SelectMany(g => g.Tiles).Single(t => t.Skill.Id == "SteelBulwark");
         tile.IsSelected.Should().BeFalse();
         tile.ToggleCommand.Execute(null);
-        vm.IsDirty.Should().BeTrue();
+        vm.Editor.IsDirty.Should().BeTrue();
         tile.ToggleCommand.Execute(null);
-        vm.IsDirty.Should().BeFalse("a pick can be taken back before saving");
+        vm.Editor.IsDirty.Should().BeFalse("a pick can be taken back before saving");
         tile.ToggleCommand.Execute(null);
 
-        await vm.SaveCommand.ExecuteAsync(null);
+        await vm.Editor.SaveCommand.ExecuteAsync(null);
 
         UnitRow after = vm.Party.Units.First(u => u.Unit.Uid == rider.Unit.Uid);
         after.Unit.Cavalier!.Unlocked.Should().Equal("CrucialPrep", "StrategicStrike", "SteelBulwark");
         after.Unit.Cavalier.Objective!.Id.Should().Be("HorsemanSkilltree13_upgrade");
         after.Cavalier!.Groups.SelectMany(g => g.Tiles).Single(t => t.Skill.Id == "SteelBulwark").IsSelected.Should().BeTrue();
         after.Cavalier.Groups.SelectMany(g => g.Tiles).Single(t => t.Skill.Id == "SteelBulwark").ToggleCommand.Execute(null);
-        vm.IsDirty.Should().BeFalse("an unlocked skill stays unlocked");
+        vm.Editor.IsDirty.Should().BeFalse("an unlocked skill stays unlocked");
     }
 
     [Fact]

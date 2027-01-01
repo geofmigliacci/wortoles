@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Wortoles.App.Pages.Compendium;
 using Wortoles.App.Pages.Inventory;
 using Wortoles.App.Pages.Party;
+using Wortoles.App.Pages.Saves;
 using Wortoles.App.Pages.Ways;
 using Wortoles.App.Services;
 using Wortoles.App.Shell;
@@ -70,17 +71,15 @@ public abstract class MainViewModelTestBase : IDisposable
     {
         Guard.IsGameRunning.Returns(gameRunning);
         SaveSummaryReader summaries = new(new HaxeSerializer());
-        return new(
-            new SaveSession(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), Installed, summaries, Guard, Settings),
-            Icons,
-            Dialogs,
-            NullLogger<MainViewModel>.Instance,
-            new NotificationViewModel(),
-            new PartyViewModel(Icons, Dialogs),
-            new WalletViewModel(Icons),
-            new ChestViewModel(Icons, new ItemEffectText(), Dialogs),
-            new WaysViewModel(Icons),
-            new CompendiumViewModel(Icons));
+        SaveSession session = new(saves ?? Fixtures.Service(game is null ? null : TestGame.With(game)), locator ?? TestDoubles.NoGame(), Installed, summaries, Guard, Settings);
+        NotificationViewModel notifications = new();
+        PartyViewModel party = new(Icons, Dialogs);
+        InventoryViewModel inventory = new(new WalletViewModel(Icons), new ChestViewModel(Icons, new ItemEffectText(), Dialogs));
+        WaysViewModel ways = new(Icons);
+        CompendiumViewModel compendium = new(Icons);
+        EditorViewModel editor = new(session, Icons, Dialogs, NullLogger<EditorViewModel>.Instance, notifications, party, inventory.Wallet, inventory.Chest, ways, compendium);
+        LauncherViewModel launcher = new(session, Dialogs, NullLogger<LauncherViewModel>.Instance, notifications, editor);
+        return new(Dialogs, NullLogger<MainViewModel>.Instance, notifications, launcher, editor, party, inventory, ways, compendium);
     }
 
     /// <summary>A view model with a scratch copy of the fixture already open.</summary>
@@ -88,7 +87,7 @@ public abstract class MainViewModelTestBase : IDisposable
     {
         Use(fixture);
         MainViewModel vm = Create(game);
-        await vm.OpenAsync(SavePath);
+        await vm.Launcher.OpenAsync(SavePath);
         return vm;
     }
 

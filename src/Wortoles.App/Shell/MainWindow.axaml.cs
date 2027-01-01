@@ -28,7 +28,7 @@ public partial class MainWindow : FAAppWindow
 
         // Wartales can be started or closed at any time; ask every few seconds so the warning follows it.
         DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(3) };
-        timer.Tick += (_, _) => vm.CheckGame();
+        timer.Tick += (_, _) => vm.Editor.CheckGame();
         timer.Start();
     }
 
@@ -43,7 +43,7 @@ public partial class MainWindow : FAAppWindow
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Handled || e.KeyModifiers != KeyModifiers.Control || DataContext is not MainViewModel { IsLoaded: true, IsBusy: false } vm
+        if (e.Handled || e.KeyModifiers != KeyModifiers.Control || DataContext is not MainViewModel { Editor: { IsLoaded: true, IsBusy: false } } vm
             || this.GetVisualDescendants().OfType<FAContentDialog>().Any())
         {
             return;
@@ -72,7 +72,7 @@ public partial class MainWindow : FAAppWindow
         }
 
         e.Cancel = true;
-        if (await vm.CanLeaveAsync())
+        if (await vm.Editor.CanLeaveAsync())
         {
             CloseWithoutSaving();
         }
