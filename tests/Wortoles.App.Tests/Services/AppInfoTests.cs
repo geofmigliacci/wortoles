@@ -1,6 +1,5 @@
 using Wortoles.App.Services;
-using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Stores;
+using Wortoles.Infrastructure.Install;
 
 namespace Wortoles.App.Tests.Services;
 

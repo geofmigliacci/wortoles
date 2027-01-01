@@ -1,4 +1,4 @@
-namespace Wortoles.Infrastructure.Stores;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>Where an install of the game comes from.</summary>
 public enum GameStore

@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 
 using Microsoft.Win32;
 
-namespace Wortoles.Infrastructure.Stores;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>Steam: <c>libraryfolders.vdf</c> lists the libraries, and the <c>appmanifest</c> of the game in its library holds the build id.</summary>
 internal sealed partial class SteamStore(Func<string?> steamPath) : IGameStore

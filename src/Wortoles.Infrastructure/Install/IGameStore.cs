@@ -1,4 +1,4 @@
-namespace Wortoles.Infrastructure.Stores;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>A shop that installs games on this computer and keeps a record of where.</summary>
 internal interface IGameStore

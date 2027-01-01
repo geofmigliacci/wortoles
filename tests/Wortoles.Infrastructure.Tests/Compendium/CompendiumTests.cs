@@ -7,7 +7,8 @@ using Wortoles.Domain.Players;
 using Wortoles.Format.Container;
 using Wortoles.Format.Edits;
 using Wortoles.Format.Hxbit;
-using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.GameData.Sheets;
+using Wortoles.Infrastructure.GameData.Texts;
 using Wortoles.Infrastructure.Persistence;
 
 namespace Wortoles.Infrastructure.Tests.Compendium;
@@ -38,9 +39,9 @@ public class CompendiumTests
     {
         using JsonDocument doc = JsonDocument.Parse(Cdb);
 
-        List<Recipe> recipes = GameDataService.ParseRecipes(doc);
-        List<Tool> tools = GameDataService.ParseTools(recipes, Items);
-        Dictionary<string, string> groups = GameDataService.ParseGroups(doc);
+        List<Recipe> recipes = CraftSheet.ReadRecipes(doc);
+        List<Tool> tools = CraftSheet.ReadTools(recipes, Items);
+        Dictionary<string, string> groups = CraftSheet.ReadGroups(doc);
 
         recipes.Should().HaveCount(5);
         Recipe piton = recipes.Single(r => r.Item == "Piton");
@@ -52,7 +53,7 @@ public class CompendiumTests
         tools.Select(t => t.Id).Should().Equal(["Knowledge", "Workshop", "Anvil"], "Knowledge comes first and the Ways' knowledge is left out");
         (tools[1].Name, tools[2].Name).Should().Be(("Workshop", "Anvil"), "a tool without an item row keeps its id");
 
-        GameDataService.ApplyEnglishGroups(groups, XDocument.Parse("<r><sheet name=\"icon\"><TinkererVarious><text>Miscellaneous</text></TinkererVarious></sheet></r>"));
+        new GameTranslator().TranslateGroups(groups, new GameTexts("en", XDocument.Parse("<r><sheet name=\"icon\"><TinkererVarious><text>Miscellaneous</text></TinkererVarious></sheet></r>")));
         (groups["TinkererVarious"], groups["Other"]).Should().Be(("Miscellaneous", "Autre"), "a title stays French until English has one");
     }
 

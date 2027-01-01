@@ -2,7 +2,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
-namespace Wortoles.Infrastructure.Stores;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>
 /// The Xbox app and Game Pass: <c>.GamingRoot</c>, at the root of a drive, names the folders that hold its games (<c>XboxGames</c> by default).

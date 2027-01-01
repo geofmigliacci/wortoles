@@ -1,9 +1,8 @@
 using System.Security;
 
 using Wortoles.Infrastructure.Settings;
-using Wortoles.Infrastructure.Stores;
 
-namespace Wortoles.Infrastructure.Persistence.Storage;
+namespace Wortoles.Infrastructure.Install;
 
 public sealed class SaveLocator : ISaveLocator
 {

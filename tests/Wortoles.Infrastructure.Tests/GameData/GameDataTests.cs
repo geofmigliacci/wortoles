@@ -4,8 +4,7 @@ using System.Text.RegularExpressions;
 using Wortoles.Domain;
 using Wortoles.Domain.GameData;
 using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Persistence.Storage;
-using Wortoles.Infrastructure.Stores;
+using Wortoles.Infrastructure.Install;
 
 namespace Wortoles.Infrastructure.Tests.GameData;
 
@@ -46,7 +45,7 @@ public sealed class GameDataTests : IDisposable
     [Fact]
     public async Task Load_ReadsItemsWithNamesIconsAndSizes()
     {
-        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
 
         data.Items.Count.Should().Be(3);
 
@@ -66,7 +65,7 @@ public sealed class GameDataTests : IDisposable
     public async Task Load_StatsComeFromTheItemOrTheTypeDefault()
     {
         TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)));
-        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
 
         data.Find("Longsword")!.Stats.Should().Equal(new ItemStat("Strength", 3, 57)); // inherited through Sword2H -> Sword
         data.Find("Dagger")!.Stats.Should().Equal(new ItemStat("Strength", 3, 57), new ItemStat("Dexterity", 2.5, 0)); // what the type adds, then its own list
@@ -95,7 +94,7 @@ public sealed class GameDataTests : IDisposable
             """;
         TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(RepeatedCdb)), ("lang/export_en.xml", Encoding.UTF8.GetBytes(RepeatedTexts)));
 
-        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
 
         Item armor = data.Items.Should().ContainSingle().Subject;
         (armor.Kind, armor.TypeName, armor.Description).Should().Be(("HeavyArmorUncoCompanions", "Heavy", "2"));
@@ -113,7 +112,7 @@ public sealed class GameDataTests : IDisposable
               <Unknown><name>Ghost</name></Unknown>
             </sheet></cdb>
             """);
-        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
 
         Item sword = data.Find("Longsword")!;
         (sword.Name, sword.Description).Should().Be(("Longsword", "A long blade."));
@@ -142,7 +141,7 @@ public sealed class GameDataTests : IDisposable
             File.WriteAllBytes(path, texts);
         }
 
-        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
 
         data.Find("Longsword")!.Name.Should().Be("English sword");
         data.HasLanguage("en").Should().BeTrue();
@@ -154,7 +153,7 @@ public sealed class GameDataTests : IDisposable
     {
         TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)), ("lang/export_en.xml", "<cdb><sheet name=\"item\"/></cdb>"u8.ToArray()));
 
-        GameCatalog data = (await new GameDataService(new FakeGame(dir)).LoadAsync())!;
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
 
         data.HasLanguage("en").Should().BeFalse();
         data.LanguageProblem.Should().StartWith("res.pak: holds no text");
@@ -163,7 +162,7 @@ public sealed class GameDataTests : IDisposable
     [Fact]
     public async Task ReadAtlas_ReturnsPngFromResPak()
     {
-        GameDataService data = new(new FakeGame(dir));
+        GameDataService data = TestGame.Loader(new FakeGame(dir));
         await data.LoadAsync();
         data.ReadAtlas("ui/atlas.png").Should().Equal(Png);
         data.ReadAtlas("ui/missing.png").Should().BeNull();
@@ -279,7 +278,7 @@ public sealed class GameDataTests : IDisposable
                 Path.Combine(broken, "res.pak"),
                 ("data.cdb", await File.ReadAllBytesAsync(Path.Combine(game, "data.cdb"))),
                 ("lang/export_en.xml", "<export><sheet name=\"item\">"u8.ToArray()));
-            GameCatalog data = (await new GameDataService(new FakeGame(broken)).LoadAsync())!;
+            GameCatalog data = (await TestGame.Loader(new FakeGame(broken)).LoadAsync())!;
 
             data.Items.Count.Should().BeGreaterThan(1000);
             data.FindClass("Pony").Should().NotBeNull();

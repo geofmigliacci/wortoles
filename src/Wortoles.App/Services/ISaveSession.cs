@@ -1,4 +1,4 @@
-using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.Install;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 

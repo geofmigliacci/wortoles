@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 
 using Wortoles.Format.HashLink;
 
-namespace Wortoles.Infrastructure.GameData;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>
 /// Reads the version out of the game's compiled code, <c>hlboot.dat</c> (HashLink bytecode): no other file has it, and the exe carries none.

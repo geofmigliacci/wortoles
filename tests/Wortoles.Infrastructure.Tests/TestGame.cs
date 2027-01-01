@@ -1,8 +1,8 @@
 using Wortoles.Domain;
 using Wortoles.Domain.GameData;
 using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Persistence.Storage;
-using Wortoles.Infrastructure.Stores;
+using Wortoles.Infrastructure.GameData.Texts;
+using Wortoles.Infrastructure.Install;
 
 namespace Wortoles.Infrastructure.Tests;
 
@@ -22,6 +22,9 @@ internal static class TestGame
 
     public static Task<GameCatalog> LoadAsync() => Task.FromResult(Data);
 
+    /// <summary>A loader for the game that <paramref name="locator"/> finds.</summary>
+    public static GameDataService Loader(ISaveLocator locator) => new(locator, new GameTextsReader(), new GameCatalogReader(new GameTranslator()));
+
     /// <summary>A game whose files give <paramref name="catalog"/>.</summary>
     public static IGameData With(GameCatalog catalog)
     {
@@ -39,7 +42,7 @@ internal static class TestGame
             Path.Combine(dir, "res.pak"),
             ("data.cdb", await File.ReadAllBytesAsync(Path.Combine(game, "data.cdb"))),
             ("lang/export_en.xml", await File.ReadAllBytesAsync(Path.Combine(game, "export_en.xml"))));
-        GameDataService data = new(new Locator(dir));
+        GameDataService data = Loader(new Locator(dir));
         GameCatalog catalog = (await data.LoadAsync())!;
         catalog.Should().NotBeNull();
         return (data, catalog);

@@ -1,6 +1,4 @@
-using Wortoles.Infrastructure.Stores;
-
-namespace Wortoles.Infrastructure.Persistence.Storage;
+namespace Wortoles.Infrastructure.Install;
 
 public interface ISaveLocator
 {

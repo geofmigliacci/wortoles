@@ -7,8 +7,8 @@ Integers are little endian unless stated otherwise. "Not known" means nobody has
 | File | What it is | Code |
 | --- | --- | --- |
 | `save/*.dat` | One save (`news.dat` is not one) | `src/Wortoles.Format`, `src/Wortoles.Infrastructure/Persistence` |
-| `res.pak`, `assets.pak` | Items, skills, texts, pictures | `src/Wortoles.Infrastructure/Pak`, `GameData/GameDataService.cs` |
-| `hlboot.dat` | The game's code, as HashLink bytecode | `src/Wortoles.Format/HashLink`, `GameData/GameVersionReader.cs` |
+| `res.pak`, `assets.pak` | Items, skills, texts, pictures | `src/Wortoles.Infrastructure/Pak`, `GameData/Sheets`, `GameData/Texts` |
+| `hlboot.dat` | The game's code, as HashLink bytecode | `src/Wortoles.Format/HashLink`, `Install/GameVersionReader.cs` |
 
 ## Save container
 
@@ -236,7 +236,7 @@ Code: `Models/`. The `.fbx` files of `assets.pak` are HMD, the model format of t
 
 ## Game code: `hlboot.dat`
 
-Code: `HashLink/HashLinkReader.cs`, `GameData/GameVersionReader.cs`. [HashLink](https://hashlink.haxe.org) bytecode, some 20 MB. The editor only looks for the game's version (such as `1.0.49997`), which no other file holds.
+Code: `HashLink/HashLinkReader.cs`, `Install/GameVersionReader.cs`. [HashLink](https://hashlink.haxe.org) bytecode, some 20 MB. The editor only looks for the game's version (such as `1.0.49997`), which no other file holds.
 
 1. `HLB` and a version byte.
 2. **Only in Wartales:** the file size (u32) and a 16-byte hash. The standard format does not have these 20 bytes.

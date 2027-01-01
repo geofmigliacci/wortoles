@@ -1,4 +1,3 @@
-
 using Microsoft.Extensions.Logging.Abstractions;
 
 using Wortoles.App.Pages.Compendium;
@@ -12,7 +11,7 @@ using Wortoles.Domain.GameData;
 using Wortoles.Format.Container;
 using Wortoles.Format.Haxe;
 using Wortoles.Format.Hxbit;
-using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.Install;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;

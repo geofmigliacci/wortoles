@@ -1,6 +1,6 @@
 using Microsoft.Win32;
 
-namespace Wortoles.Infrastructure.Stores;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>GOG, with or without Galaxy: a registry key per game, named after its product id.</summary>
 internal sealed class GogStore(Func<string, string?> value) : IGameStore

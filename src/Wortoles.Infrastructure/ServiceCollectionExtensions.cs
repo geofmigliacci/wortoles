@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Wortoles.Format;
 using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.GameData.Texts;
+using Wortoles.Infrastructure.Install;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;
@@ -21,5 +23,8 @@ public static class ServiceCollectionExtensions
         .AddSingleton<ISaveService, SaveService>()
         .AddSingleton<IGameVersionReader, GameVersionReader>()
         .AddSingleton<IInstalledGameService, InstalledGameService>()
+        .AddSingleton<IGameTextsReader, GameTextsReader>()
+        .AddSingleton<IGameTranslator, GameTranslator>()
+        .AddSingleton<IGameCatalogReader, GameCatalogReader>()
         .AddSingleton<IGameData, GameDataService>();
 }

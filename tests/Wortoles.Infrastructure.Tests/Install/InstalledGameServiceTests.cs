@@ -1,8 +1,6 @@
-using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Persistence.Storage;
-using Wortoles.Infrastructure.Stores;
+using Wortoles.Infrastructure.Install;
 
-namespace Wortoles.Infrastructure.Tests.GameData;
+namespace Wortoles.Infrastructure.Tests.Install;
 
 public class InstalledGameServiceTests
 {

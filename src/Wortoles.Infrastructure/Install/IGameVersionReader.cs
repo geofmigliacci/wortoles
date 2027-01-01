@@ -1,4 +1,4 @@
-namespace Wortoles.Infrastructure.GameData;
+namespace Wortoles.Infrastructure.Install;
 
 public interface IGameVersionReader
 {

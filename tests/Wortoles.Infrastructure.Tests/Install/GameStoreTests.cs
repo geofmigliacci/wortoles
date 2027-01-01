@@ -1,8 +1,8 @@
 using System.Text;
 
-using Wortoles.Infrastructure.Stores;
+using Wortoles.Infrastructure.Install;
 
-namespace Wortoles.Infrastructure.Tests.Stores;
+namespace Wortoles.Infrastructure.Tests.Install;
 
 /// <summary>Each store, over records laid out the way that store writes them.</summary>
 public sealed class GameStoreTests : IDisposable

@@ -1,8 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 
-using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Stores;
+using Wortoles.Infrastructure.Install;
 
 namespace Wortoles.App.Services;
 

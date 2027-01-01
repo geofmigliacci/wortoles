@@ -8,11 +8,10 @@ using Wortoles.App.Shell;
 using Wortoles.Domain;
 using Wortoles.Domain.Players;
 using Wortoles.Format.Haxe;
-using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.Install;
 using Wortoles.Infrastructure.Persistence;
 using Wortoles.Infrastructure.Persistence.Storage;
 using Wortoles.Infrastructure.Settings;
-using Wortoles.Infrastructure.Stores;
 using Wortoles.Infrastructure.Tests;
 
 namespace Wortoles.App.Tests.Shell;
@@ -52,7 +51,7 @@ public sealed class MainViewModelTests : MainViewModelTestBase
     public async Task Open_WithoutTheGame_SaysSo_AndStaysOnTheLauncher()
     {
         Use(Fixtures.ThreePlayers);
-        MainViewModel vm = Create(saves: Fixtures.Service(new GameDataService(TestDoubles.NoGame())));
+        MainViewModel vm = Create(saves: Fixtures.Service(TestGame.Loader(TestDoubles.NoGame())));
 
         await vm.OpenAsync(SavePath);
 

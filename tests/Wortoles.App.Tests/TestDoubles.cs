@@ -1,6 +1,6 @@
 using Wortoles.Domain;
 using Wortoles.Domain.GameData;
-using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Install;
 
 namespace Wortoles.App.Tests;
 

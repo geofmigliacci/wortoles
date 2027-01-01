@@ -5,8 +5,7 @@ using Avalonia.Platform.Storage;
 using FluentAvalonia.UI.Windowing;
 
 using Wortoles.App.Services;
-using Wortoles.Infrastructure.GameData;
-using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Install;
 using Wortoles.Infrastructure.Settings;
 
 namespace Wortoles.App.Shell;

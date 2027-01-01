@@ -1,8 +1,8 @@
 using System.Text;
 
-using Wortoles.Infrastructure.GameData;
+using Wortoles.Infrastructure.Install;
 
-namespace Wortoles.Infrastructure.Tests.GameData;
+namespace Wortoles.Infrastructure.Tests.Install;
 
 /// <summary>Over tiny bytecode files with the tables and the instructions that the game's own <c>hlboot.dat</c> has.</summary>
 public sealed class GameVersionReaderTests : IDisposable

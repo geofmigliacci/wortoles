@@ -1,8 +1,7 @@
-using Wortoles.Infrastructure.Persistence.Storage;
+using Wortoles.Infrastructure.Install;
 using Wortoles.Infrastructure.Settings;
-using Wortoles.Infrastructure.Stores;
 
-namespace Wortoles.Infrastructure.Tests.Persistence;
+namespace Wortoles.Infrastructure.Tests.Install;
 
 public sealed class SaveLocatorTests : IDisposable
 {

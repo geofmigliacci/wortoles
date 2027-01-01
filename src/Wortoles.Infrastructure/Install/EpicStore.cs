@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Wortoles.Infrastructure.Stores;
+namespace Wortoles.Infrastructure.Install;
 
 /// <summary>Epic Games: a JSON <c>.item</c> file per installed game or DLC, all in one folder.</summary>
 internal sealed class EpicStore(string manifests) : IGameStore
