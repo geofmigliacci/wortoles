@@ -40,11 +40,11 @@ public sealed partial class GameTextsReader : IGameTextsReader
         return GameTexts.None(string.Join("; ", problems));
     }
 
-    /// <summary>Reads entities as the game (Haxe's parser) does: in any case, and a <c>&amp;</c> that starts none as it is. .NET refuses the whole file, and mods rely on it.</summary>
+    /// <summary>Reads entities as the game (Haxe's parser) does: in any case, an unknown one as lowercase text, and a <c>&amp;</c> that starts none as it is. .NET refuses the whole file, and mods rely on it.</summary>
     private static XDocument Parse(byte[] xml)
     {
         using StreamReader reader = new(new MemoryStream(xml), Encoding.UTF8);
-        return XDocument.Parse(Ampersand().Replace(reader.ReadToEnd(), m => m.Groups["entity"].Success ? m.Value.ToLowerInvariant() : "&amp;"));
+        return XDocument.Parse(Ampersand().Replace(reader.ReadToEnd(), m => (m.Groups["entity"].Success ? "&" : "&amp;") + m.Value[1..].ToLowerInvariant()));
     }
 
     /// <summary>Where a copy of the texts can be: the game reads the one in <c>res.pak</c>; the others are for an install whose <c>res.pak</c> was changed.</summary>
@@ -64,6 +64,6 @@ public sealed partial class GameTextsReader : IGameTextsReader
         }
     }
 
-    [GeneratedRegex("&(?<entity>(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-f]+);)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex("&(?:(?<entity>(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-f]+);)|[a-z0-9:._#-]+;)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex Ampersand();
 }
