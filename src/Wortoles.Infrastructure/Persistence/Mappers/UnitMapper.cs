@@ -87,14 +87,14 @@ internal sealed class UnitMapper : ISaveMapper
         }
 
         campaign.Units = units;
-        campaign.WhyNotChangeParty = UnitRecords.Refusal(save);
+        campaign.WhyNotChangeParty = UnitWriter.Refusal(save);
         campaign.KeepsLycanthropy = knownLycanthropy;
     }
 
     public ObjectDelta Write(SaveContext save, Campaign campaign, EditPlan plan)
     {
         List<ByteRange> gone = [];
-        List<(int Uid, string Class)> added = [.. UnitRecords.Write(save, campaign, plan)];
+        List<(int Uid, string Class)> added = [.. UnitWriter.Write(save, campaign, plan)];
         foreach (Unit unit in campaign.Units.Where(u => save.Graph.Contains(u.Uid)))
         {
             ObjectRecord o = save.Graph[unit.Uid];
@@ -243,7 +243,7 @@ internal sealed class UnitMapper : ISaveMapper
         }
 
         List<UnitTrait> fresh = [.. unit.Traits.Where(t => !save.Graph.Contains(t.Uid))];
-        UnitRecords.EditList(save, plan, field, item => item is Ref r && dropped.Any(d => d.Uid == r.Uid), [.. fresh.Select(t => TraitBytes(t, OwnedBy(unit)))]);
+        ArrayEdits.EditList(save, plan, field, item => item is Ref r && dropped.Any(d => d.Uid == r.Uid), [.. fresh.Select(t => TraitBytes(t, OwnedBy(unit)))]);
         added.AddRange(fresh.Select(t => (t.Uid, TraitClass)));
         gone.AddRange(dropped.Select(t => t.Range)); // a job field pointing at one is rewritten by the JobMapper
     }

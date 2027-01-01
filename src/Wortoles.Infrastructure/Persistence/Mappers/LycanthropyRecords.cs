@@ -77,7 +77,7 @@ internal static class LycanthropyRecords
             throw new NotSupportedException("The rest of the save uses this fighter's lycanthropy or injection, so it cannot be removed.");
         }
 
-        UnitRecords.EditList(save, plan, o.Field("status")!, s => s is Ref r && cut.Any(c => c.Uid == r.Uid), [.. items]);
+        ArrayEdits.EditList(save, plan, o.Field("status")!, s => s is Ref r && cut.Any(c => c.Uid == r.Uid), [.. items]);
         gone.AddRange(ranges);
         if (sameForm)
         {
@@ -132,7 +132,7 @@ internal static class LycanthropyRecords
     /// <summary>The class a lycanthrope turns into.</summary>
     internal static byte[] FormBytes(SaveContext save, Unit unit, List<(int Uid, string Class)> added) =>
     [
-        .. UnitRecords.Head(save, added, unit.Lycanthropy.Uids.Form, SaveClasses.LycanthropeData),
+        .. ObjectHead.Bytes(save, added, unit.Lycanthropy.Uids.Form, SaveClasses.LycanthropeData),
         .. EditPlan.WInt(unit.Uid),
         .. EditPlan.WStr(unit.Lycanthropy.Form!),
     ];
@@ -140,7 +140,7 @@ internal static class LycanthropyRecords
     /// <summary>A gene or an injection, as the game creates both.</summary>
     private static byte[] StatusBytes(SaveContext save, Unit unit, int uid, string kind, List<(int Uid, string Class)> added) =>
     [
-        .. UnitRecords.Head(save, added, uid, SaveClasses.Status),
+        .. ObjectHead.Bytes(save, added, uid, SaveClasses.Status),
         .. EditPlan.WInt(unit.Uid),
         .. EditPlan.WStr(kind),
         1, 0, 1, 1, // count = 1, tempCount = 0, no sources, cancelCount = 1

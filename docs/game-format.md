@@ -178,7 +178,7 @@ A war horse's `skinData` has `coatColor` (1 to 13) and may have `coatPattern` wi
 
 A trait has a `level`. It is 0 for most traits, 1 to 5 for a profession, and 0 to 3 for the traits only a war horse can have (`HorseOnly` in `gen`): the game shows those as 1 to 4 stars, and gives a war horse no other trait. They have `levels` or per-level `attributes` in `data.cdb` but no `hasLevel`, gain no `xp`, and are looked up by `level`, so a higher one is out of range.
 
-A party member is named in four places: `allUnits`, `uiPrefs.orderedUnits` (the order shown, when present), `st.GameState.persistStates` and the `entries` of `st.player.Camp`. Adding or removing one must update them all (`UnitRecords`).
+A party member is named in four places: `allUnits`, `uiPrefs.orderedUnits` (the order shown, when present), `st.GameState.persistStates` and the `entries` of `st.player.Camp`. Adding or removing one must update them all (`PartyRecord` finds them, `UnitWriter` and `UnitRemover` write them).
 
 ### Items
 
