@@ -7,7 +7,7 @@ namespace Wortoles.Infrastructure.GameData;
 
 public sealed class GameDataService(ISaveLocator locator, IGameTextsReader textsReader, IGameCatalogReader catalogReader) : IGameData
 {
-    private readonly object gate = new();
+    private readonly Lock gate = new();
     private PakArchive? res;
     private PakArchive? assets;
     private Task<GameCatalog?>? load;
@@ -25,15 +25,21 @@ public sealed class GameDataService(ISaveLocator locator, IGameTextsReader texts
 
     public byte[]? ReadAtlas(string file)
     {
+        PakArchive? assetsPak;
+        PakArchive? resPak;
         lock (gate)
         {
-            if (assets?.Contains(file) == true)
-            {
-                return assets.Read(file);
-            }
-
-            return res?.Contains(file) == true ? res.Read(file) : null;
+            assetsPak = assets;
+            resPak = res;
         }
+
+        // Outside the lock: each read opens the file for itself, so pictures can be read at the same time.
+        if (assetsPak?.Contains(file) == true)
+        {
+            return assetsPak.Read(file);
+        }
+
+        return resPak?.Contains(file) == true ? resPak.Read(file) : null;
     }
 
     private GameCatalog? Load()
