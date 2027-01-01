@@ -119,16 +119,16 @@
                 </ListBox.ItemTemplate>
               </ListBox>
               <Canvas IsHitTestVisible="False">
-                <Border Classes="drop" Classes.invalid="{Binding !Chest.DropValid}" Canvas.Left="{Binding Chest.DropX}" Canvas.Top="{Binding Chest.DropY}" Width="{Binding Chest.DropWidth}" Height="{Binding Chest.DropHeight}"
-                        IsVisible="{Binding Chest.DropVisible}" />
-                <Border Canvas.Left="{Binding Chest.GhostX}" Canvas.Top="{Binding Chest.GhostY}" Width="{Binding Chest.DragTile.Width}" Height="{Binding Chest.DragTile.Height}"
-                        IsVisible="{Binding Chest.DragTile, Converter={x:Static ObjectConverters.IsNotNull}}" Opacity="0.8" Margin="2" IsHitTestVisible="False">
+                <Border Classes="drop" Classes.invalid="{Binding !Chest.Drag.DropValid}" Canvas.Left="{Binding Chest.Drag.DropX}" Canvas.Top="{Binding Chest.Drag.DropY}" Width="{Binding Chest.Drag.DropWidth}" Height="{Binding Chest.Drag.DropHeight}"
+                        IsVisible="{Binding Chest.Drag.DropVisible}" />
+                <Border Canvas.Left="{Binding Chest.Drag.GhostX}" Canvas.Top="{Binding Chest.Drag.GhostY}" Width="{Binding Chest.Drag.Tile.Width}" Height="{Binding Chest.Drag.Tile.Height}"
+                        IsVisible="{Binding Chest.Drag.Tile, Converter={x:Static ObjectConverters.IsNotNull}}" Opacity="0.8" Margin="2" IsHitTestVisible="False">
                   <Grid>
-                    <Image Source="{Binding Chest.DragTile.RarityBackground}" Stretch="Fill" />
+                    <Image Source="{Binding Chest.Drag.Tile.RarityBackground}" Stretch="Fill" />
                     <Grid Margin="4">
-                      <Image Source="{Binding Chest.DragTile.Icon}" Stretch="Uniform" />
-                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Chest.DragTile.Name}"
-                                 IsVisible="{Binding Chest.DragTile.Icon, Converter={x:Static ObjectConverters.IsNull}}" />
+                      <Image Source="{Binding Chest.Drag.Tile.Icon}" Stretch="Uniform" />
+                      <TextBlock Theme="{StaticResource CaptionTextBlockStyle}" Classes="tileName" Text="{Binding Chest.Drag.Tile.Name}"
+                                 IsVisible="{Binding Chest.Drag.Tile.Icon, Converter={x:Static ObjectConverters.IsNull}}" />
                     </Grid>
                   </Grid>
                 </Border>

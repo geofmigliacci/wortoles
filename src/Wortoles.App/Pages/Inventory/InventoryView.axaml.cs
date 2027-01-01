@@ -99,13 +99,13 @@ public partial class InventoryView : UserControl
             dragging = true;
             grabOffset = new Point(pressedAt.X - tile.X, pressedAt.Y - tile.Y);
             e.Pointer.Capture(ChestGrid);
-            chest.BeginDrag(tile);
+            chest.Drag.Begin(tile);
         }
 
         int col = (int)Math.Round((p.X - grabOffset.X) / ChestTileRow.Cell);
         int row = (int)Math.Round((p.Y - grabOffset.Y) / ChestTileRow.Cell);
-        chest.HoverDrop(col, row);
-        chest.MoveGhost(p.X - grabOffset.X, p.Y - grabOffset.Y);
+        chest.Drag.Hover(col, row);
+        chest.Drag.MoveGhost(p.X - grabOffset.X, p.Y - grabOffset.Y);
     }
 
     private void ChestGrid_PointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -122,7 +122,7 @@ public partial class InventoryView : UserControl
     {
         if (dragging)
         {
-            Chest?.Drop(commit);
+            Chest?.Drag.End(commit);
         }
 
         pressedTile = null;

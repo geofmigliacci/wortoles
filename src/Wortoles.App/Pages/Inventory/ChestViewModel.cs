@@ -15,32 +15,31 @@ using Wortoles.Domain.Players;
 namespace Wortoles.App.Pages.Inventory;
 
 /// <summary>The party chest as a game-style grid, one player's at a time. Every change goes straight to the <see cref="Chest"/>.</summary>
-public partial class ChestViewModel(IItemIconProvider icons, IItemEffectText effects, IDialogService dialogs) : PlayerScopedViewModel<Player>, ISaveSection
+public partial class ChestViewModel : PlayerScopedViewModel<Player>, ISaveSection
 {
+    private readonly IItemIconProvider icons;
+    private readonly IItemEffectText effects;
+    private readonly IDialogService dialogs;
     private GameCatalog? catalog;
     private Player? shown;
-    private ChestTileRow? dragging;
     private IReadOnlyList<Item> oils = [];
     private IReadOnlyList<Item> layers = [];
 
-    [ObservableProperty] private bool dropValid;
-    [ObservableProperty] private bool dropVisible;
-    [ObservableProperty] private double dropX;
-    [ObservableProperty] private double dropY;
-    [ObservableProperty] private double dropWidth;
-    [ObservableProperty] private double dropHeight;
     [ObservableProperty] private ChestTileRow? selectedTile;
-
-    /// <summary>The tile being dragged, shown as a ghost image at (<see cref="GhostX"/>, <see cref="GhostY"/>); null when no drag is going on.</summary>
-    [ObservableProperty] private ChestTileRow? dragTile;
-    [ObservableProperty] private double ghostX;
-    [ObservableProperty] private double ghostY;
     [ObservableProperty] private bool canAdd;
 
     /// <summary>Items whose name does not contain this are faded; empty shows them all.</summary>
     [ObservableProperty] private string search = string.Empty;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(WidthPx), nameof(HeightPx))] private int columns;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HeightPx))] private int gridRows;
+
+    public ChestViewModel(IItemIconProvider icons, IItemEffectText effects, IDialogService dialogs)
+    {
+        this.icons = icons;
+        this.effects = effects;
+        this.dialogs = dialogs;
+        Drag = new ChestDrag(this, message => Failed?.Invoke(message));
+    }
 
     /// <summary>Raised when an edit is made, so the owner can refresh its dirty state.</summary>
     public event Action? EditsChanged;
@@ -49,6 +48,9 @@ public partial class ChestViewModel(IItemIconProvider icons, IItemEffectText eff
     public event Action<string>? Failed;
 
     public ObservableCollection<ChestTileRow> Tiles { get; } = [];
+
+    /// <summary>The tile being moved with the mouse.</summary>
+    public ChestDrag Drag { get; }
 
     /// <summary>Says that the search matches no item of this chest; null when it does, or when there is no search.</summary>
     public EmptyNotice? Notice => Search.Trim() is { Length: > 0 } text && Tiles.All(t => t.IsDimmed)
@@ -106,70 +108,6 @@ public partial class ChestViewModel(IItemIconProvider icons, IItemEffectText eff
         Columns > 0 && col >= 0 && row >= 0 && col + tile.Cols <= Columns && row + tile.Rows <= GridRows
         && Current!.CanPlace((row * Columns) + col, tile.Cols, tile.Rows, tile.Item);
 
-    public void BeginDrag(ChestTileRow tile)
-    {
-        dragging = tile;
-        DragTile = tile;
-        tile.IsDragging = true;
-    }
-
-    /// <summary>Puts the ghost image's top-left corner at (<paramref name="x"/>, <paramref name="y"/>) in grid pixels, held inside the grid.</summary>
-    public void MoveGhost(double x, double y)
-    {
-        GhostX = Math.Clamp(x, 0, Math.Max(0, WidthPx - (dragging?.Width ?? 0)));
-        GhostY = Math.Clamp(y, 0, Math.Max(0, HeightPx - (dragging?.Height ?? 0)));
-    }
-
-    /// <summary>Shows the outline for the cell under the pointer, held inside the grid: gold when the tile fits there, red when it does not.</summary>
-    public void HoverDrop(int col, int row)
-    {
-        if (dragging is not { } tile)
-        {
-            return;
-        }
-
-        col = Math.Clamp(col, 0, Math.Max(0, Columns - tile.Cols));
-        row = Math.Clamp(row, 0, Math.Max(0, GridRows - tile.Rows));
-        DropX = col * ChestTileRow.Cell;
-        DropY = row * ChestTileRow.Cell;
-        DropWidth = tile.Width;
-        DropHeight = tile.Height;
-        DropValid = CanDrop(tile, col, row);
-        DropVisible = true;
-    }
-
-    /// <summary>Ends the drag. When <paramref name="commit"/> is set the tile moves if the outline was valid.</summary>
-    public void Drop(bool commit)
-    {
-        ChestTileRow? tile = dragging;
-        bool shown = DropVisible;
-        bool valid = DropValid;
-        int col = (int)Math.Round(DropX / ChestTileRow.Cell);
-        int row = (int)Math.Round(DropY / ChestTileRow.Cell);
-        dragging = null;
-        DragTile = null;
-        DropVisible = false;
-        if (tile is null)
-        {
-            return;
-        }
-
-        tile.IsDragging = false;
-        if (!commit || !shown)
-        {
-            return;
-        }
-
-        if (valid)
-        {
-            _ = TryMove(tile, col, row);
-        }
-        else if (col != tile.Column || row != tile.Row)
-        {
-            Failed?.Invoke("The item does not fit there.");
-        }
-    }
-
     /// <summary>Moves <paramref name="tile"/> so its top-left cell is (<paramref name="col"/>, <paramref name="row"/>). Returns false when it does not fit.</summary>
     public bool TryMove(ChestTileRow tile, int col, int row)
     {
@@ -210,7 +148,7 @@ public partial class ChestViewModel(IItemIconProvider icons, IItemEffectText eff
     /// <summary>Switches the grid to another player's chest.</summary>
     private void Show(Player player)
     {
-        Drop(commit: false);
+        Drag.End(commit: false);
         SelectedTile = null;
         shown = player;
         Tiles.Clear();

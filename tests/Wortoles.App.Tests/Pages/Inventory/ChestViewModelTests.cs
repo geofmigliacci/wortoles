@@ -207,43 +207,43 @@ public sealed class ChestViewModelTests : MainViewModelTestBase
         chest.Failed += m => failure = m;
         chest.CanDrop(tile, chest.Columns, 0).Should().BeFalse(); // off the right edge
         chest.TryMove(tile, other.Column, other.Row).Should().BeFalse(); // taken
-        chest.HoverDrop(0, 0);
-        chest.DropVisible.Should().BeFalse("nothing is being dragged");
+        chest.Drag.Hover(0, 0);
+        chest.Drag.DropVisible.Should().BeFalse("nothing is being dragged");
 
-        chest.BeginDrag(tile);
+        chest.Drag.Begin(tile);
         tile.IsDragging.Should().BeTrue();
-        chest.DragTile.Should().BeSameAs(tile);
-        chest.MoveGhost(10.5, 20.5);
-        (chest.GhostX, chest.GhostY).Should().Be((10.5, 20.5));
-        chest.HoverDrop(-5, -5);
-        chest.MoveGhost(-500, -500);
-        (chest.DropX, chest.DropY, chest.GhostX, chest.GhostY).Should().Be((0, 0, 0, 0));
-        chest.HoverDrop(500, 500);
-        chest.MoveGhost(50000, 50000);
-        (chest.DropX + chest.DropWidth, chest.DropY + chest.DropHeight).Should().Be((chest.WidthPx, chest.HeightPx));
-        (chest.GhostX + tile.Width, chest.GhostY + tile.Height).Should().Be((chest.WidthPx, chest.HeightPx));
+        chest.Drag.Tile.Should().BeSameAs(tile);
+        chest.Drag.MoveGhost(10.5, 20.5);
+        (chest.Drag.GhostX, chest.Drag.GhostY).Should().Be((10.5, 20.5));
+        chest.Drag.Hover(-5, -5);
+        chest.Drag.MoveGhost(-500, -500);
+        (chest.Drag.DropX, chest.Drag.DropY, chest.Drag.GhostX, chest.Drag.GhostY).Should().Be((0, 0, 0, 0));
+        chest.Drag.Hover(500, 500);
+        chest.Drag.MoveGhost(50000, 50000);
+        (chest.Drag.DropX + chest.Drag.DropWidth, chest.Drag.DropY + chest.Drag.DropHeight).Should().Be((chest.WidthPx, chest.HeightPx));
+        (chest.Drag.GhostX + tile.Width, chest.Drag.GhostY + tile.Height).Should().Be((chest.WidthPx, chest.HeightPx));
 
-        chest.HoverDrop(col, row);
-        chest.DropVisible.Should().BeTrue();
-        chest.DropValid.Should().BeTrue();
-        chest.Drop(commit: true);
-        chest.DropVisible.Should().BeFalse();
+        chest.Drag.Hover(col, row);
+        chest.Drag.DropVisible.Should().BeTrue();
+        chest.Drag.DropValid.Should().BeTrue();
+        chest.Drag.End(commit: true);
+        chest.Drag.DropVisible.Should().BeFalse();
         tile.IsDragging.Should().BeFalse();
-        chest.DragTile.Should().BeNull();
+        chest.Drag.Tile.Should().BeNull();
         (tile.Column, tile.Row).Should().Be((col, row));
         (tile.X, tile.Y).Should().Be((col * ChestTileRow.Cell, row * ChestTileRow.Cell));
         vm.Editor.IsDirty.Should().BeTrue();
 
-        chest.BeginDrag(tile);
-        chest.HoverDrop(other.Column, other.Row);
-        chest.DropValid.Should().BeFalse();
-        chest.Drop(commit: true);
+        chest.Drag.Begin(tile);
+        chest.Drag.Hover(other.Column, other.Row);
+        chest.Drag.DropValid.Should().BeFalse();
+        chest.Drag.End(commit: true);
         (tile.Column, tile.Row).Should().Be((col, row));
         failure.Should().NotBeNull();
 
-        chest.BeginDrag(tile);
-        chest.HoverDrop(0, 0);
-        chest.Drop(commit: false); // Esc
+        chest.Drag.Begin(tile);
+        chest.Drag.Hover(0, 0);
+        chest.Drag.End(commit: false); // Esc
         (tile.Column, tile.Row).Should().Be((col, row));
 
         chest.TryMove(tile, startColumn, startRow).Should().BeTrue(); // back where it started
