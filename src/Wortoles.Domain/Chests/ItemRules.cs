@@ -5,10 +5,11 @@ namespace Wortoles.Domain.Chests;
 /// <summary>Which items the editor may create, and what each one is.</summary>
 public static class ItemRules
 {
-    // The item types the game itself stores in the party chest, by what it creates them as (st.$Item.create).
+    // The item types the game itself stores in the party chest, by what it creates them as (st.$Item.create, which follows a type's parents).
+    // Wand and MageBook come from the QoLLU mod: a kind of Weapon and of LeftHand.
     private static readonly HashSet<string> WeaponTypes =
     [
-        "Axe", "Axe2H", "Bow", "Censer", "Crossbow", "Dagger", "FistWeapon", "Lance", "Mace", "Mace2H", "Polearm", "Sword", "Sword2H",
+        "Axe", "Axe2H", "Bow", "Censer", "Crossbow", "Dagger", "FistWeapon", "Lance", "Mace", "Mace2H", "Polearm", "Sword", "Sword2H", "Wand",
     ];
 
     private static readonly HashSet<string> ArmorTypes =
@@ -23,7 +24,7 @@ public static class ItemRules
     [
         "A2Fuel", "Alcohol", "ArmorLayer", "BackPackAccessory", "BeltAccessory", "BigAntiquity", "Codex", "CollarAccessory", "Component", "Consumable",
         "CookedFish", "CookedMeal", "CookedMeat", "Dessert", "DriedFish", "DriedMeat", "Feast", "Fish", "Flowers", "Food", "FreshwaterFish", "Fruits",
-        "Injection", "LeftHand", "Luxuries", "Map", "Meat", "Miscellaneous", "Oil", "Other", "Plants", "Recipe", "Remedy", "SaddleAccessory", "SeaFish", "SkillManual",
+        "Injection", "LeftHand", "Luxuries", "MageBook", "Map", "Meat", "Miscellaneous", "Oil", "Other", "Plants", "Recipe", "Remedy", "SaddleAccessory", "SeaFish", "SkillManual",
         "SmallAntiquity", "Specialty", "Tisane", "TrackMap", "TradeGoods", "Trinket", "Vegetables",
     ];
 

@@ -80,6 +80,20 @@ public class ChestTests
         back.Should().OnlyContain(i => i.Category == category && (!i.IsGear || (i.Quality == 2 && i.Level == 5)));
     }
 
+    /// <summary>The types of the QoLLU mod, which the test game data does not have: the game creates a wand as a weapon and a mage book as a plain item.</summary>
+    [Theory]
+    [InlineData("Wand", ItemCategory.Weapon, 2, 5)]
+    [InlineData("MageBook", ItemCategory.Plain, 0, 0)]
+    public void Add_AWandOrAMageBook_RoundTrips(string type, ItemCategory category, int quality, int level)
+    {
+        SaveDocument doc = Fixtures.Open(Fixtures.ThreePlayers);
+
+        int uid = doc.Campaign.Host.Chest!.Add(Bread with { Kind = type + "Test", Type = type }, 1, quality, level).ItemUid;
+
+        ChestItem back = Fixtures.RoundTrip(doc).Campaign.Host.Chest!.Items.Single(i => i.ItemUid == uid);
+        (back.Kind, back.Category, back.Quality, back.Level).Should().Be((type + "Test", category, quality, level));
+    }
+
     [Fact]
     public void Move_PastTheEndOfTheArray_GrowsIt()
     {
