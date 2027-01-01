@@ -17,7 +17,7 @@ public class LookTests
     {
         SaveDocument doc = Fixtures.Open(name);
         doc.HasChanges.Should().BeFalse();
-        Unit[] fighters = [.. doc.Campaign.Units.Where(u => u.InParty && u.LycanthropeForms.Count > 0)];
+        Unit[] fighters = [.. doc.Campaign.Units.Where(u => u.InParty && u.Lycanthropy.Forms.Count > 0)];
         fighters.Should().NotBeEmpty().And.OnlyContain(u => u.Look != null);
         doc.Campaign.Units.Where(u => u.InParty).Except(fighters).Should().OnlyContain(u => u.Look == null, "the rest are animals");
         Look[] old = [.. fighters.Select(f => f.Look!)];

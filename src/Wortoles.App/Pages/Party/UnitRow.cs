@@ -157,10 +157,10 @@ public partial class UnitRow : ObservableObject
     public bool HasJobChoices => JobChoices.Count > 0;
 
     /// <summary>A fighter whose save keeps professions; an animal only shows one it already has.</summary>
-    public bool HasJobs => Unit.CanHaveJobs && (Unit.Jobs.Count > 0 || Unit.Skills is not null);
+    public bool HasJobs => Unit.Traits.CanHaveJobs && (Unit.Traits.Jobs.Count > 0 || Unit.Skills is not null);
 
-    public string JobText => Unit.Job is { } job ? $"Current: {job.Name}" : "No profession.";
-    public string JobButton => Unit.Job is null ? "Give profession" : "Change profession";
+    public string JobText => Unit.Traits.Job is { } job ? $"Current: {job.Name}" : "No profession.";
+    public string JobButton => Unit.Traits.Job is null ? "Give profession" : "Change profession";
     public bool HasSkills => Skills is not null;
     public bool HasCavalier => Cavalier is not null;
 
@@ -210,7 +210,7 @@ public partial class UnitRow : ObservableObject
             return;
         }
 
-        TraitMessage = Unit.WhyNotAddTrait(def);
+        TraitMessage = Unit.Traits.WhyNotAdd(def);
         if (TraitMessage is not null)
         {
             return;
@@ -218,7 +218,7 @@ public partial class UnitRow : ObservableObject
 
         try
         {
-            Traits.Add(Row(Unit.AddTrait(def.Id)));
+            Traits.Add(Row(Unit.Traits.Add(def.Id)));
             OnPropertyChanged(nameof(PaidSalaryText)); // Volunteer lowers the wage
             Edited?.Invoke();
         }
@@ -238,7 +238,7 @@ public partial class UnitRow : ObservableObject
 
         try
         {
-            Unit.SetJob(def.Id);
+            Unit.Traits.SetJob(def.Id);
         }
         catch (NotSupportedException e)
         {
@@ -257,15 +257,15 @@ public partial class UnitRow : ObservableObject
     private void LoadTraitsAndJobs()
     {
         Traits.Clear();
-        foreach (UnitTrait trait in Unit.Traits.Where(t => t != Unit.Job))
+        foreach (UnitTrait trait in Unit.Traits.Where(t => t != Unit.Traits.Job))
         {
             Traits.Add(Row(trait));
         }
 
         Jobs.Clear();
-        foreach (UnitJob job in Unit.Jobs.OrderByDescending(j => j.IsCurrent))
+        foreach (UnitJob job in Unit.Traits.Jobs.OrderByDescending(j => j.IsCurrent))
         {
-            Jobs.Add(new JobRow(job, job.IsCurrent ? Unit.Job : null, () => Edited?.Invoke()));
+            Jobs.Add(new JobRow(job, job.IsCurrent ? Unit.Traits.Job : null, () => Edited?.Invoke()));
         }
     }
 
@@ -275,7 +275,7 @@ public partial class UnitRow : ObservableObject
     {
         try
         {
-            Unit.RemoveTrait(row.Trait);
+            Unit.Traits.Remove(row.Trait);
         }
         catch (NotSupportedException e)
         {

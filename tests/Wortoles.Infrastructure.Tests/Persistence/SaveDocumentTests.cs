@@ -58,7 +58,7 @@ public class SaveDocumentTests
         SaveDocument d = Fixtures.Open(Fixtures.ThreePlayers);
         Unit unit = d.Campaign.Units.First(u => u.InParty && u.Traits.All(t => t.Kind != "Strong"));
 
-        unit.AddTrait("Strong");
+        unit.Traits.Add("Strong");
         d.Campaign.Wallet.Add("Knowledge", 1);
         Campaign back = Fixtures.RoundTrip(d).Campaign;
 

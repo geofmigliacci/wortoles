@@ -64,7 +64,7 @@ public sealed class Campaign
             throw new NotSupportedException(WhyNotChangeParty);
         }
 
-        Unit unit = Unit.Create(this, unitClass, name ?? unitClass.Name, woman, Units[0].TraitRefusal);
+        Unit unit = UnitFactory.Create(this, unitClass, name ?? unitClass.Name, woman, Units[0].TraitRefusal);
         Units = [.. Units, unit];
         return unit;
     }

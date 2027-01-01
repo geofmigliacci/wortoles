@@ -36,7 +36,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         JobRow current = unit.Jobs[0];
         current.IsCurrent.Should().BeTrue();
         unit.Jobs.Skip(1).Should().OnlyContain(j => !j.IsCurrent);
-        unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Job, "it is edited under Professions");
+        unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job, "it is edited under Professions");
 
         current.Level = 99;
         current.Xp = 42;
@@ -47,7 +47,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         vm.IsDirty.Should().BeTrue();
         await vm.SaveCommand.ExecuteAsync(null);
         Unit back = vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit;
-        (back.Job!.Level, back.Job.Xp).Should().Be((5, 42));
+        (back.Traits.Job!.Level, back.Traits.Job.Xp).Should().Be((5, 42));
     }
 
     [Fact]
@@ -64,9 +64,9 @@ public sealed class PartySheetTests : MainViewModelTestBase
 
         unit.Jobs[0].Name.Should().Be(next);
         unit.JobText.Should().Be($"Current: {next}");
-        unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Job);
+        unit.Traits.Should().NotContain(t => t.Trait == unit.Unit.Traits.Job);
         await vm.SaveCommand.ExecuteAsync(null);
-        vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Job!.Name.Should().Be(next);
+        vm.Party.Units.First(u => u.Unit.Uid == unit.Unit.Uid).Unit.Traits.Job!.Name.Should().Be(next);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class PartySheetTests : MainViewModelTestBase
         wolf.Lycanthropy.Forms.Single(f => f.IsSelected).Name.Should().Be("Not infected");
 
         await vm.SaveCommand.ExecuteAsync(null);
-        vm.Party.Units.Where(u => u.Unit.LycanthropeForm is not null).Should().ContainSingle().Which.Display.Should().Be(other.Display);
+        vm.Party.Units.Where(u => u.Unit.Lycanthropy.Form is not null).Should().ContainSingle().Which.Display.Should().Be(other.Display);
     }
 
     [Fact]

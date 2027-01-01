@@ -23,7 +23,7 @@ public static class FighterScene
 
     public static Scene Of(Unit unit)
     {
-        if (unit.LycanthropeForm is not null)
+        if (unit.Lycanthropy.Form is not null)
         {
             return Scene.Night;
         }

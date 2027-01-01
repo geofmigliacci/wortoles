@@ -30,7 +30,8 @@ public class AddFighterTests
         {
             Unit read = back.Campaign.Units.Single(u => u.Uid == unit.Uid);
             read.Should().BeEquivalentTo(
-                new { unit.Name, unit.Kind, unit.Level, unit.UsedUpgrades, unit.LearntSkills, unit.Salary, unit.Stored, unit.CanHaveJobs, InParty = true });
+                new { unit.Name, unit.Kind, unit.Level, unit.UsedUpgrades, unit.LearntSkills, unit.Salary, unit.Stored, InParty = true });
+            read.Traits.CanHaveJobs.Should().Be(unit.Traits.CanHaveJobs);
             read.Traits.Select(t => t.Kind).Should().Equal(unit.Traits.Select(t => t.Kind));
         }
     }
@@ -61,15 +62,15 @@ public class AddFighterTests
         unit.AptitudePoints = 3;
         unit.Salary = 20;
         unit.SetUpgrades([new UnitUpgrade("Strength", false, 4)]);
-        unit.AddTrait("Strong");
-        unit.SetJob("Blacksmith");
+        unit.Traits.Add("Strong");
+        unit.Traits.SetJob("Blacksmith");
         unit.Skills!.Toggle("BraveDuel");
 
         Unit read = Fixtures.RoundTrip(doc).Campaign.Units.Single(u => u.Uid == unit.Uid);
 
         read.Should().BeEquivalentTo(new { Level = 7, Xp = 12, AptitudePoints = 3, Salary = 20, unit.Upgrades, unit.LearntSkills, UsedUpgrades = 1 });
         read.Traits.Select(t => t.Kind).Should().Equal("Strong", "Blacksmith");
-        read.Job!.Kind.Should().Be("Blacksmith");
+        read.Traits.Job!.Kind.Should().Be("Blacksmith");
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public class AddFighterTests
     public void NewFighter_CanBeAdded_WhenTheSaveNeverHeldALycanthrope()
     {
         SaveDocument cured = Fixtures.Open(Fixtures.Lycanthrope);
-        cured.Campaign.Units.Single(u => u.LycanthropeForm is not null).SetLycanthropeForm(null);
+        cured.Campaign.Units.Single(u => u.Lycanthropy.Form is not null).Lycanthropy.SetForm(null);
         SaveFile file = cured.Build();
         file.Body[file.Body.AsSpan().IndexOf("st.unit.UnitClassDataWerewolf"u8)] = (byte)'x'; // no object of that class is left
         SaveDocument doc = Fixtures.Load(file);
@@ -101,7 +102,7 @@ public class AddFighterTests
 
         Unit unit = Add(doc, "Swordman");
 
-        unit.LycanthropeForms.Should().BeEmpty();
+        unit.Lycanthropy.Forms.Should().BeEmpty();
         Fixtures.RoundTrip(doc).Campaign.Units.Should().ContainSingle(u => u.Uid == unit.Uid).Which.Kind.Should().Be("Swordman");
     }
 

@@ -56,21 +56,21 @@ public class SaveHealthTests
     [MemberData(nameof(Fixtures.All), MemberType = typeof(Fixtures))]
     public void Fighter_Jobs_CanBeChanged(string fixture) => Check(fixture, c =>
     {
-        Unit u = Fighter(c, f => f.Jobs.Count);
-        Unit jobless = Fighter(c, f => f.CanHaveJobs && f.Job is null && f.Skills is not null ? 1 : 0);
-        List<Edit> give = jobless.Job is null && jobless.CanHaveJobs ? [new($"{Who(jobless)}: give a job", x => U(x, jobless).SetJob("Blacksmith"))] : [];
-        return u.Jobs.Count == 0 ? give :
+        Unit u = Fighter(c, f => f.Traits.Jobs.Count);
+        Unit jobless = Fighter(c, f => f.Traits.CanHaveJobs && f.Traits.Job is null && f.Skills is not null ? 1 : 0);
+        List<Edit> give = jobless.Traits.Job is null && jobless.Traits.CanHaveJobs ? [new($"{Who(jobless)}: give a job", x => U(x, jobless).Traits.SetJob("Blacksmith"))] : [];
+        return u.Traits.Jobs.Count == 0 ? give :
         [
             .. give,
             new($"{Who(u)}: job levels", x =>
             {
-                foreach (UnitJob j in U(x, u).Jobs)
+                foreach (UnitJob j in U(x, u).Traits.Jobs)
                 {
                     j.Level = UnitJob.MaxLevel;
                 }
             }),
-            new($"{Who(u)}: job xp", x => U(x, u).Job!.Xp++),
-            new($"{Who(u)}: change job", x => U(x, u).SetJob(u.Jobs.FirstOrDefault(j => !j.IsCurrent)?.Kind ?? "Blacksmith")),
+            new($"{Who(u)}: job xp", x => U(x, u).Traits.Job!.Xp++),
+            new($"{Who(u)}: change job", x => U(x, u).Traits.SetJob(u.Traits.Jobs.FirstOrDefault(j => !j.IsCurrent)?.Kind ?? "Blacksmith")),
         ];
     });
 
@@ -81,12 +81,12 @@ public class SaveHealthTests
         // A pinned trait cannot be removed, so a fighter without one is preferred.
         Unit u = Fighter(c, f => f.Traits.Any(t => t.IsPinned) ? 0 : f.Traits.Count);
         List<Edit> edits = [.. u.Traits.Where(t => !t.IsPinned).Take(1)
-            .Select(t => new Edit($"{Who(u)}: remove trait {t.Kind}", x => U(x, u).RemoveTrait(U(x, u).Traits.Single(o => o.Uid == t.Uid))))];
+            .Select(t => new Edit($"{Who(u)}: remove trait {t.Kind}", x => U(x, u).Traits.Remove(U(x, u).Traits.Single(o => o.Uid == t.Uid))))];
         edits.Add(new($"{Who(u)}: remove every trait", x =>
         {
             foreach (UnitTrait t in U(x, u).Traits.ToList())
             {
-                U(x, u).RemoveTrait(t);
+                U(x, u).Traits.Remove(t);
             }
         }));
         edits.Add(new($"{Who(u)}: change trait xp", x =>
@@ -96,8 +96,8 @@ public class SaveHealthTests
                 t.Xp++;
             }
         }));
-        Unit taker = Fighter(c, f => f.WhyNotAddTrait(TestGame.Data.FindTrait("Strong")!) is null ? 1 : 0);
-        edits.Add(new($"{Who(taker)}: add a trait", x => U(x, taker).AddTrait("Strong")));
+        Unit taker = Fighter(c, f => f.Traits.WhyNotAdd(TestGame.Data.FindTrait("Strong")!) is null ? 1 : 0);
+        edits.Add(new($"{Who(taker)}: add a trait", x => U(x, taker).Traits.Add("Strong")));
         return edits;
     });
 

@@ -28,9 +28,9 @@ public sealed class LycanthropySheet : ObservableObject
         Forms =
         [
             new(null, "Not infected", "Stays human, without injection or mutations.", null, ChooseForm),
-            .. unit.LycanthropeForms.Select(f => new LycanthropyTile(f.Id, FormName(f.Id), f.Name, icons?.GetIcon(f.Icon), ChooseForm)),
+            .. unit.Lycanthropy.Forms.Select(f => new LycanthropyTile(f.Id, FormName(f.Id), f.Name, icons?.GetIcon(f.Icon), ChooseForm)),
         ];
-        Injections = [.. unit.LycanthropeInjections.Select(i => Tile(i, ChooseInjection))];
+        Injections = [.. unit.Lycanthropy.Injections.Select(i => Tile(i, ChooseInjection))];
         Refresh();
     }
 
@@ -40,30 +40,30 @@ public sealed class LycanthropySheet : ObservableObject
     /// <summary>The mutations for the unit's form.</summary>
     public ObservableCollection<LycanthropyTile> Mutations { get; } = [];
 
-    public bool IsInfected => unit.LycanthropeForm is not null;
+    public bool IsInfected => unit.Lycanthropy.Form is not null;
 
     /// <summary>What to say of the fighter in a word or two; null for one that is not infected.</summary>
-    public string? Summary => IsInfected ? $"Lycanthrope ({FormName(unit.LycanthropeForm!).ToLowerInvariant()})" : null;
+    public string? Summary => IsInfected ? $"Lycanthrope ({FormName(unit.Lycanthropy.Form!).ToLowerInvariant()})" : null;
 
     /// <summary>The head of the wolf or the bear; null for a fighter that is not infected.</summary>
     public IImage? Portrait => Forms.FirstOrDefault(f => f.IsSelected)?.Icon;
 
     /// <summary>Null for a unit that cannot be a lycanthrope.</summary>
     public static LycanthropySheet? Create(Unit unit, IItemIconProvider? icons, Func<Action, bool> attempt, Action changed) =>
-        unit.LycanthropeForms.Count == 0 ? null : new LycanthropySheet(unit, icons, attempt, changed);
+        unit.Lycanthropy.Forms.Count == 0 ? null : new LycanthropySheet(unit, icons, attempt, changed);
 
     /// <summary>Makes the tiles say what the unit holds.</summary>
     public void Refresh()
     {
-        Mutations.Update([.. unit.LycanthropeMutations.Select(m => Mutations.FirstOrDefault(t => t.Id == m.SkillId) ?? Tile(m, ChooseMutation))]);
+        Mutations.Update([.. unit.Lycanthropy.Mutations.Select(m => Mutations.FirstOrDefault(t => t.Id == m.SkillId) ?? Tile(m, ChooseMutation))]);
         foreach (LycanthropyTile tile in Forms)
         {
-            tile.IsSelected = tile.Id == unit.LycanthropeForm;
+            tile.IsSelected = tile.Id == unit.Lycanthropy.Form;
         }
 
         foreach (LycanthropyTile tile in Injections)
         {
-            tile.IsSelected = tile.Id == unit.LycanthropeInjection;
+            tile.IsSelected = tile.Id == unit.Lycanthropy.Injection;
         }
 
         foreach (LycanthropyTile tile in Mutations)
@@ -82,11 +82,11 @@ public sealed class LycanthropySheet : ObservableObject
     private LycanthropyTile Tile(Item item, Action<LycanthropyTile> choose) =>
         new(item.SkillId, item.Skill!.Name, GameText.PlainText(item.Skill.Description), icons?.GetIcon(item), choose);
 
-    private void ChooseForm(LycanthropyTile tile) => Edit(() => unit.SetLycanthropeForm(tile.Id));
+    private void ChooseForm(LycanthropyTile tile) => Edit(() => unit.Lycanthropy.SetForm(tile.Id));
 
-    private void ChooseInjection(LycanthropyTile tile) => Edit(() => unit.SetLycanthropeInjection(tile.IsSelected ? null : tile.Id));
+    private void ChooseInjection(LycanthropyTile tile) => Edit(() => unit.Lycanthropy.SetInjection(tile.IsSelected ? null : tile.Id));
 
-    private void ChooseMutation(LycanthropyTile tile) => Edit(() => unit.SetMutation(tile.Id!, !tile.IsSelected));
+    private void ChooseMutation(LycanthropyTile tile) => Edit(() => unit.Lycanthropy.SetMutation(tile.Id!, !tile.IsSelected));
 
     private void Edit(Action edit)
     {

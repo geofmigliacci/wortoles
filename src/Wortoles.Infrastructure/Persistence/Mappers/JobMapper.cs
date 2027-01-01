@@ -18,7 +18,7 @@ internal sealed class JobMapper : ISaveMapper
         foreach (Unit unit in campaign.Units)
         {
             ObjectRecord o = save.Graph[unit.Uid];
-            unit.LoadJobs(o.Field("job") is { } job ? JobUid(job) : null, o.Field("jobsLevel") is null ? null : Levels(o));
+            unit.Traits.LoadJobs(o.Field("job") is { } job ? JobUid(job) : null, o.Field("jobsLevel") is null ? null : Levels(o));
         }
     }
 
@@ -28,15 +28,15 @@ internal sealed class JobMapper : ISaveMapper
         foreach (Unit unit in campaign.Units.Where(u => save.Graph.Contains(u.Uid))) // a new unit is written whole
         {
             ObjectRecord o = save.Graph[unit.Uid];
-            if (unit.CanHaveJobs && !Levels(o).SequenceEqual(unit.Jobs.Select(j => (j.Kind, j.Level))))
+            if (unit.Traits.CanHaveJobs && !Levels(o).SequenceEqual(unit.Traits.Jobs.Select(j => (j.Kind, j.Level))))
             {
                 plan.Set(o.Field("jobsLevel")!, LevelBytes(unit));
             }
 
-            if (o.Field("job") is { } job && JobUid(job) != unit.Job?.Uid)
+            if (o.Field("job") is { } job && JobUid(job) != unit.Traits.Job?.Uid)
             {
                 ObjectRecord? old = save.Graph.Follow(job.Value);
-                if (unit.Job is null && old is not null && save.Graph.FollowAll(o, "traits").All(t => t.Uid != old.Uid))
+                if (unit.Traits.Job is null && old is not null && save.Graph.FollowAll(o, "traits").All(t => t.Uid != old.Uid))
                 {
                     continue; // not one of its traits, so nobody took it away
                 }
@@ -51,14 +51,14 @@ internal sealed class JobMapper : ISaveMapper
                     gone.Add(old.Range);
                 }
 
-                plan.Set(job, unit.Job is null ? [0] : EditPlan.WInt(unit.Job.Uid));
+                plan.Set(job, unit.Traits.Job is null ? [0] : EditPlan.WInt(unit.Traits.Job.Uid));
             }
         }
 
         return new ObjectDelta(gone, []);
     }
 
-    internal static byte[] LevelBytes(Unit unit) => EditPlan.WList([.. unit.Jobs.Select(j => (byte[])[.. EditPlan.WStr(j.Kind), .. EditPlan.WInt(j.Level)])]);
+    internal static byte[] LevelBytes(Unit unit) => EditPlan.WList([.. unit.Traits.Jobs.Select(j => (byte[])[.. EditPlan.WStr(j.Kind), .. EditPlan.WInt(j.Level)])]);
 
     private static int? JobUid(FieldSpan job) => job.Value is Ref r ? r.Uid : null;
 

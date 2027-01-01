@@ -77,7 +77,7 @@ internal sealed class UnitMapper : ISaveMapper
             if (stored.HasFlag(UnitField.Lycanthropy))
             {
                 string? turnsInto = graph.Follow(form!.Value)?.Get<string>("kind");
-                unit.LoadLycanthropy(turnsInto, turnsInto is null ? null : LycanthropyRecords.Injections(graph, o, campaign.Catalog).FirstOrDefault()?.Get<string>("kind"));
+                unit.Lycanthropy.Load(turnsInto, turnsInto is null ? null : LycanthropyRecords.Injections(graph, o, campaign.Catalog).FirstOrDefault()?.Get<string>("kind"));
             }
 
             unit.LoadLook(LookRecords.Read(save, o));

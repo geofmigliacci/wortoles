@@ -8,12 +8,12 @@ public sealed class UnitJob
     /// <summary>The highest level of a profession (the game's <c>MaxJobLevel</c>).</summary>
     public const int MaxLevel = 5;
 
-    private readonly Unit unit;
+    private readonly UnitTraits traits;
     private int level;
 
-    internal UnitJob(Unit unit, string kind, int level, Trait? def)
+    internal UnitJob(UnitTraits traits, string kind, int level, Trait? def)
     {
-        this.unit = unit;
+        this.traits = traits;
         Kind = kind;
         this.level = level;
         Trait = def;
@@ -28,7 +28,7 @@ public sealed class UnitJob
     public string? Description => Trait?.DescriptionAt(Level);
 
     /// <summary>The profession the unit has now: the game keeps it as one of its traits too.</summary>
-    public bool IsCurrent => unit.Job?.Kind == Kind;
+    public bool IsCurrent => traits.Job?.Kind == Kind;
 
     /// <summary>1..<see cref="MaxLevel"/>; the current profession's trait follows.</summary>
     public int Level
@@ -39,7 +39,7 @@ public sealed class UnitJob
             level = value is >= 1 and <= MaxLevel ? value : throw new ArgumentOutOfRangeException(nameof(value), $"1..{MaxLevel}");
             if (IsCurrent)
             {
-                unit.Job!.Level = value;
+                traits.Job!.Level = value;
             }
         }
     }

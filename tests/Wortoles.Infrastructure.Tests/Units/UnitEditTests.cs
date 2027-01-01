@@ -88,10 +88,10 @@ public class UnitEditTests
         UnitTrait dropped = u.Traits[0];
         UnitTrait kept = u.Traits[1];
 
-        u.RemoveTrait(dropped);
+        u.Traits.Remove(dropped);
         kept.Level = kept.Level == 0 ? 0 : kept.Level + 1;
         kept.Xp = 7;
-        u.AddTrait("Glouton");
+        u.Traits.Add("Glouton");
         SaveDocument back = Fixtures.RoundTrip(d);
 
         Unit after = Find(back, u.Uid);
@@ -107,10 +107,10 @@ public class UnitEditTests
         Unit bare = d.Campaign.Units.First(x => x.Traits.Count == 0 && x.InParty);
         Unit full = WithTraits(d);
 
-        bare.AddTrait("Strong");
+        bare.Traits.Add("Strong");
         foreach (UnitTrait trait in full.Traits.ToList())
         {
-            full.RemoveTrait(trait);
+            full.Traits.Remove(trait);
         }
 
         SaveDocument back = Fixtures.RoundTrip(d);
@@ -128,75 +128,75 @@ public class UnitEditTests
         UnitTrait foreign = d.Campaign.Units.Where(x => x.Uid != auren.Uid).SelectMany(x => x.Traits).First(t => !t.IsPinned);
 
         relationship.IsPinned.Should().BeTrue();
-        auren.Invoking(x => x.RemoveTrait(relationship)).Should().Throw<NotSupportedException>().WithMessage("*only copy*");
-        auren.Invoking(x => x.RemoveTrait(foreign)).Should().Throw<ArgumentException>();
-        auren.Invoking(x => x.AddTrait("Relationship")).Should().Throw<ArgumentException>();
+        auren.Invoking(x => x.Traits.Remove(relationship)).Should().Throw<NotSupportedException>().WithMessage("*only copy*");
+        auren.Invoking(x => x.Traits.Remove(foreign)).Should().Throw<ArgumentException>();
+        auren.Invoking(x => x.Traits.Add("Relationship")).Should().Throw<ArgumentException>();
 
         Unit bare = d.Campaign.Units.First(x => x.InParty && x.Traits.Count == 0);
-        bare.AddTrait("Strong");
-        bare.Invoking(x => x.AddTrait("Sickly")).Should().Throw<NotSupportedException>().WithMessage("*cannot go with*");
+        bare.Traits.Add("Strong");
+        bare.Invoking(x => x.Traits.Add("Sickly")).Should().Throw<NotSupportedException>().WithMessage("*cannot go with*");
     }
 
     [Fact]
     public void Jobs_Levels_RoundTrip_AndTheCurrentOnesTraitFollows()
     {
         SaveDocument d = Open();
-        Unit u = d.Campaign.Units.First(x => x.InParty && x.Jobs.Count >= 2);
-        UnitJob current = u.Jobs.Single(j => j.IsCurrent);
-        UnitJob past = u.Jobs.First(j => !j.IsCurrent);
-        u.Job!.Kind.Should().Be(current.Kind);
-        u.Job.Level.Should().Be(current.Level, "the save keeps the current profession's level twice");
-        Unit other = d.Campaign.Units.First(x => x.InParty && x.Uid != u.Uid && x.Jobs.Count > 0);
+        Unit u = d.Campaign.Units.First(x => x.InParty && x.Traits.Jobs.Count >= 2);
+        UnitJob current = u.Traits.Jobs.Single(j => j.IsCurrent);
+        UnitJob past = u.Traits.Jobs.First(j => !j.IsCurrent);
+        u.Traits.Job!.Kind.Should().Be(current.Kind);
+        u.Traits.Job.Level.Should().Be(current.Level, "the save keeps the current profession's level twice");
+        Unit other = d.Campaign.Units.First(x => x.InParty && x.Uid != u.Uid && x.Traits.Jobs.Count > 0);
 
         current.Level = UnitJob.MaxLevel;
         past.Level = 3;
-        u.Job.Xp = 99;
+        u.Traits.Job.Xp = 99;
         FluentActions.Invoking(() => past.Level = 0).Should().Throw<ArgumentOutOfRangeException>();
         SaveDocument back = Fixtures.RoundTrip(d);
 
         Unit after = Find(back, u.Uid);
-        after.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(u.Jobs.Select(j => (j.Kind, j.Level)));
-        (after.Job!.Kind, after.Job.Level, after.Job.Xp).Should().Be((current.Kind, UnitJob.MaxLevel, 99));
-        Find(back, other.Uid).Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(other.Jobs.Select(j => (j.Kind, j.Level)));
+        after.Traits.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(u.Traits.Jobs.Select(j => (j.Kind, j.Level)));
+        (after.Traits.Job!.Kind, after.Traits.Job.Level, after.Traits.Job.Xp).Should().Be((current.Kind, UnitJob.MaxLevel, 99));
+        Find(back, other.Uid).Traits.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(other.Traits.Jobs.Select(j => (j.Kind, j.Level)));
     }
 
     [Fact]
     public void Jobs_ChangingKeepsEveryLevel_AndOnlyTheNewOneIsATrait()
     {
         SaveDocument d = Open();
-        Unit u = d.Campaign.Units.First(x => x.InParty && x.Jobs.Count >= 2);
-        UnitJob old = u.Jobs.Single(j => j.IsCurrent);
-        UnitJob past = u.Jobs.First(j => !j.IsCurrent);
-        string fresh = TestGame.Data.Traits.First(t => t.IsJob && u.Jobs.All(j => j.Kind != t.Id)).Id;
+        Unit u = d.Campaign.Units.First(x => x.InParty && x.Traits.Jobs.Count >= 2);
+        UnitJob old = u.Traits.Jobs.Single(j => j.IsCurrent);
+        UnitJob past = u.Traits.Jobs.First(j => !j.IsCurrent);
+        string fresh = TestGame.Data.Traits.First(t => t.IsJob && u.Traits.Jobs.All(j => j.Kind != t.Id)).Id;
 
-        u.SetJob(past.Kind);
+        u.Traits.SetJob(past.Kind);
         SaveDocument back = Fixtures.RoundTrip(d);
 
         Unit after = Find(back, u.Uid);
-        (after.Job!.Kind, after.Job.Level).Should().Be((past.Kind, past.Level), "a profession met before comes back at its level");
+        (after.Traits.Job!.Kind, after.Traits.Job.Level).Should().Be((past.Kind, past.Level), "a profession met before comes back at its level");
         after.Traits.Should().NotContain(t => t.Kind == old.Kind, "only the current profession is a trait");
-        after.Jobs.Single(j => j.Kind == old.Kind).Level.Should().Be(old.Level);
+        after.Traits.Jobs.Single(j => j.Kind == old.Kind).Level.Should().Be(old.Level);
 
-        after.SetJob(fresh);
+        after.Traits.SetJob(fresh);
         Unit again = Find(Fixtures.RoundTrip(back), u.Uid);
-        (again.Job!.Kind, again.Job.Level).Should().Be((fresh, 1));
-        again.Jobs.Select(j => j.Kind).Should().Contain([old.Kind, past.Kind, fresh]);
-        FluentActions.Invoking(() => again.SetJob("Strong")).Should().Throw<ArgumentException>();
-        again.WhyNotAddTrait(TestGame.Data.FindTrait(fresh)!).Should().NotBeNull("a profession is not added as a trait");
+        (again.Traits.Job!.Kind, again.Traits.Job.Level).Should().Be((fresh, 1));
+        again.Traits.Jobs.Select(j => j.Kind).Should().Contain([old.Kind, past.Kind, fresh]);
+        FluentActions.Invoking(() => again.Traits.SetJob("Strong")).Should().Throw<ArgumentException>();
+        again.Traits.WhyNotAdd(TestGame.Data.FindTrait(fresh)!).Should().NotBeNull("a profession is not added as a trait");
     }
 
     [Fact]
     public void Jobs_AFighterWithoutOne_GetsOne()
     {
         SaveDocument d = Fixtures.Open(Fixtures.Cavalier);
-        Unit u = d.Campaign.Units.First(x => x.InParty && x.CanHaveJobs && x.Job is null && x.Skills is not null);
+        Unit u = d.Campaign.Units.First(x => x.InParty && x.Traits.CanHaveJobs && x.Traits.Job is null && x.Skills is not null);
         int traits = u.Traits.Count;
 
-        u.SetJob("Blacksmith");
+        u.Traits.SetJob("Blacksmith");
         Unit after = Find(Fixtures.RoundTrip(d), u.Uid);
 
-        (after.Job!.Kind, after.Job.Level).Should().Be(("Blacksmith", 1));
-        after.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(("Blacksmith", 1));
+        (after.Traits.Job!.Kind, after.Traits.Job.Level).Should().Be(("Blacksmith", 1));
+        after.Traits.Jobs.Select(j => (j.Kind, j.Level)).Should().Equal(("Blacksmith", 1));
         after.Traits.Should().HaveCount(traits + 1);
     }
 
@@ -205,7 +205,7 @@ public class UnitEditTests
     public void Jobs_OneThatIsNotAmongTheTraits_StaysUntilAnotherIsGiven()
     {
         SaveDocument d = Fixtures.Open(Fixtures.TwoPlayers2024);
-        Unit u = d.Campaign.Units.Single(x => x.InParty && x.Job is null && x.Jobs.Count > 0);
+        Unit u = d.Campaign.Units.Single(x => x.InParty && x.Traits.Job is null && x.Traits.Jobs.Count > 0);
         d.HasChanges.Should().BeFalse();
 
         u.Level--;
@@ -215,10 +215,10 @@ public class UnitEditTests
         after.Follow(after[u.Uid], "job")!.Get<string>("kind").Should().Be("Alchemist");
         Find(back, u.Uid).Level.Should().Be(u.Level);
 
-        Find(back, u.Uid).SetJob("Blacksmith");
+        Find(back, u.Uid).Traits.SetJob("Blacksmith");
         Unit changed = Find(Fixtures.RoundTrip(back), u.Uid);
-        changed.Job!.Kind.Should().Be("Blacksmith");
-        changed.Jobs.Select(j => (j.Kind, j.Level)).Should().Contain(("Alchemist", 5), "the unit keeps its level in each profession");
+        changed.Traits.Job!.Kind.Should().Be("Blacksmith");
+        changed.Traits.Jobs.Select(j => (j.Kind, j.Level)).Should().Contain(("Alchemist", 5), "the unit keeps its level in each profession");
     }
 
     /// <summary>The first trait of this fighter names another unit as its owner and holds the only full copy of it: a new trait must not repeat that.</summary>
@@ -226,8 +226,8 @@ public class UnitEditTests
     public void Traits_CanBeAdded_WhenTheFirstOneHoldsItsOwnerInFull()
     {
         SaveDocument d = Fixtures.Open(Fixtures.TwoPlayers2024);
-        Unit u = d.Campaign.Units.Single(x => x.InParty && x.Job is null && x.Jobs.Count > 0);
-        u.AddTrait("Brave");
+        Unit u = d.Campaign.Units.Single(x => x.InParty && x.Traits.Job is null && x.Traits.Jobs.Count > 0);
+        u.Traits.Add("Brave");
 
         Find(Fixtures.RoundTrip(d), u.Uid).Traits.Select(t => t.Kind).Should().Equal(u.Traits.Select(t => t.Kind));
     }
@@ -262,11 +262,11 @@ public class UnitEditTests
     public void TraitsOfSeveralUnits_OneHoldingTheOthers_AreAllSaved()
     {
         SaveDocument doc = new(Fixtures.Read(Fixtures.ThreePlayers), new ObjectWalker(), TestGame.Data);
-        Unit[] party = [.. doc.Campaign.Units.Where(u => u.InParty && u.WhyNotAddTrait(TestGame.Data.FindTrait("Strong")!) is null)];
+        Unit[] party = [.. doc.Campaign.Units.Where(u => u.InParty && u.Traits.WhyNotAdd(TestGame.Data.FindTrait("Strong")!) is null)];
         party.Length.Should().BeGreaterThan(5);
         foreach (Unit unit in party)
         {
-            unit.AddTrait("Strong");
+            unit.Traits.Add("Strong");
             unit.Level = 9;
         }
 

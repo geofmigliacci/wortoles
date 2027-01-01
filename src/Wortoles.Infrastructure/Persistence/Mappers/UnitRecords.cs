@@ -64,7 +64,7 @@ internal static class UnitRecords
         ["baseSalary"] = n => EditPlan.WInt(n.Unit.Salary),
         ["dueSalary"] = Zero,
         ["traits"] = Traits,
-        ["job"] = n => EditPlan.WInt(n.Unit.Job?.Uid ?? 0),
+        ["job"] = n => EditPlan.WInt(n.Unit.Traits.Job?.Uid ?? 0),
         ["jobsLevel"] = n => JobMapper.LevelBytes(n.Unit),
         ["crewJob"] = Zero,
         ["playerJoinedTime"] = n => BitConverter.GetBytes(n.Time),
@@ -284,7 +284,7 @@ internal static class UnitRecords
             .. Head(n, classBase, ClassBase), .. unit, .. EditPlan.WStr(n.Unit.Kind!),
             .. Head(n, n.Recruit.Uids[3], ClassProgress), .. EditPlan.WInt(classBase),
             .. EditPlan.WInt(n.Unit.Xp), .. EditPlan.WInt(n.Unit.Level), .. EditPlan.WInt(n.Unit.UsedUpgrades),
-            0, .. n.Unit.LycanthropeForm is null ? [0] : LycanthropyRecords.FormBytes(n.Save, n.Unit, n.Added), 0, // plagued, werewolf, horseman
+            0, .. n.Unit.Lycanthropy.Form is null ? [0] : LycanthropyRecords.FormBytes(n.Save, n.Unit, n.Added), 0, // plagued, werewolf, horseman
         ];
     }
 
