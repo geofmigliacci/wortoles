@@ -88,6 +88,7 @@ internal sealed class UnitMapper : ISaveMapper
 
         campaign.Units = units;
         campaign.WhyNotChangeParty = UnitRecords.Refusal(save);
+        campaign.KeepsLycanthropy = knownLycanthropy;
     }
 
     public ObjectDelta Write(SaveContext save, Campaign campaign, EditPlan plan)

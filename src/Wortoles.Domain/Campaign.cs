@@ -39,6 +39,9 @@ public sealed class Campaign
 
     internal GameCatalog Catalog { get; }
 
+    /// <summary>Whether a fighter of this save can be made a lycanthrope.</summary>
+    internal bool KeepsLycanthropy { get; set; }
+
     /// <summary>
     /// Adds a fighter or an animal to the party: level 1, with the class's first starting skill, its starting gear and the trait the game ties to it.
     /// <paramref name="unitClass"/> is one of <see cref="GameCatalog.Recruits"/>. Without a <paramref name="name"/> the newcomer gets the class's, however long;

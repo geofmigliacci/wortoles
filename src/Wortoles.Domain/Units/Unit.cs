@@ -486,7 +486,7 @@ public sealed class Unit
         {
             Name = name,
             InParty = true,
-            Stored = unitClass.WeaponType is null ? AllFields : AllFields | UnitField.Lycanthropy,
+            Stored = unitClass.WeaponType is not null && campaign.KeepsLycanthropy ? AllFields | UnitField.Lycanthropy : AllFields,
             TraitRefusal = traitRefusal,
             Recruit = new Recruit(woman, unitClass.IsMount, start.IsWeaponClass ? start.Gear : null, [.. Enumerable.Range(0, Recruit.UidCount).Select(_ => campaign.NewUid())]),
         };

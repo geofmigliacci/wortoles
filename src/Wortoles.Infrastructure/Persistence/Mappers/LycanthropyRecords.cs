@@ -21,7 +21,7 @@ internal static class LycanthropyRecords
     private static readonly string[] StatusFields = ["unit", "kind", "count", "tempCount", "sources", "cancelCount"];
     private static readonly string[] FormFields = ["unit", "kind"];
 
-    /// <summary>Whether the objects of a lycanthrope are laid out as this editor writes them.</summary>
+    /// <summary>Whether the objects of a lycanthrope are laid out as this editor writes them. A save that never held a lycanthrope does not describe them at all.</summary>
     public static bool IsKnown(HxbitHeader header) =>
         header.Classes.FirstOrDefault(c => c.Name == SaveClasses.Status)?.Names.SequenceEqual(StatusFields) == true
         && header.Classes.FirstOrDefault(c => c.Name == SaveClasses.LycanthropeData)?.Names.SequenceEqual(FormFields) == true;

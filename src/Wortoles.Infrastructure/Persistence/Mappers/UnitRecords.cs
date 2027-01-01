@@ -94,7 +94,7 @@ internal static class UnitRecords
         bool known = classes.FirstOrDefault(c => c.Name == SaveClasses.Unit) is { } unit
             && unit.Names.Length == FieldWriters.Count && unit.Names.All(n => n is not null && FieldWriters.ContainsKey(n))
             && Layouts.All(l => classes.FirstOrDefault(c => c.Name == l.Key)?.Names.SequenceEqual(l.Value) == true);
-        return known && LycanthropyRecords.IsKnown(save.Graph.Walk.Header) && Party.Find(save) is not null ? null
+        return known && Party.Find(save) is not null ? null
             : "Fighters cannot be added to or removed from this save: it stores its party differently from what this editor writes. If it is an older save, load it in Wartales, save it there and open it again.";
     }
 

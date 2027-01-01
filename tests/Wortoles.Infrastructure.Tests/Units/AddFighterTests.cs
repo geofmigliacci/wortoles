@@ -88,6 +88,23 @@ public class AddFighterTests
         bear.LearntSkills.Should().BeEmpty();
     }
 
+    /// <summary>The game describes the werewolf class only in a save that has held a lycanthrope, so most new games do not have it.</summary>
+    [Fact]
+    public void NewFighter_CanBeAdded_WhenTheSaveNeverHeldALycanthrope()
+    {
+        SaveDocument cured = Fixtures.Open(Fixtures.Lycanthrope);
+        cured.Campaign.Units.Single(u => u.LycanthropeForm is not null).SetLycanthropeForm(null);
+        SaveFile file = cured.Build();
+        file.Body[file.Body.AsSpan().IndexOf("st.unit.UnitClassDataWerewolf"u8)] = (byte)'x'; // no object of that class is left
+        SaveDocument doc = Fixtures.Load(file);
+        doc.Campaign.WhyNotChangeParty.Should().BeNull();
+
+        Unit unit = Add(doc, "Swordman");
+
+        unit.LycanthropeForms.Should().BeEmpty();
+        Fixtures.RoundTrip(doc).Campaign.Units.Should().ContainSingle(u => u.Uid == unit.Uid).Which.Kind.Should().Be("Swordman");
+    }
+
     [Fact]
     public void AddedFighters_AndEditsOfTheOthers_GoInOneSave()
     {
