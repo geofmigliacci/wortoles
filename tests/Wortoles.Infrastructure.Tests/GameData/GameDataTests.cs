@@ -149,6 +149,18 @@ public sealed class GameDataTests : IDisposable
     }
 
     [Fact]
+    public async Task Load_ReadsEntities_AsTheGameDoes()
+    {
+        byte[] texts = "<cdb><sheet name=\"item\"><Longsword><name>Cut & thrust &amp; parry &#38; &lt;b&gt;win&lt;/b&gt; &co; &AMP; &Quot;&#X26;&apos;</name></Longsword></sheet></cdb>"u8.ToArray();
+        TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)), ("lang/export_en.xml", texts));
+
+        GameCatalog data = (await TestGame.Loader(new FakeGame(dir)).LoadAsync())!;
+
+        data.Find("Longsword")!.Name.Should().Be("Cut & thrust & parry & win &co; & \"&'");
+        (data.Language, data.LanguageProblem).Should().Be(("en", null));
+    }
+
+    [Fact]
     public async Task Load_SaysThatTheEnglishTextsHoldNothing()
     {
         TestPak.Write(Path.Combine(dir, "res.pak"), ("data.cdb", Encoding.UTF8.GetBytes(StatsCdb)), ("lang/export_en.xml", "<cdb><sheet name=\"item\"/></cdb>"u8.ToArray()));

@@ -1,10 +1,12 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 using Wortoles.Infrastructure.Pak;
 
 namespace Wortoles.Infrastructure.GameData.Texts;
 
-public sealed class GameTextsReader : IGameTextsReader
+public sealed partial class GameTextsReader : IGameTextsReader
 {
     public IGameTexts Read(IPakArchive res, string gameDir, string language)
     {
@@ -19,9 +21,8 @@ public sealed class GameTextsReader : IGameTextsReader
                     continue;
                 }
 
-                using MemoryStream ms = new(bytes);
                 string? problem = problems.Count == 0 ? null : string.Join("; ", [.. problems, $"{source.Name}: used"]);
-                GameTexts texts = new(language, XDocument.Load(ms), problem);
+                GameTexts texts = new(language, Parse(bytes), problem);
                 if (!texts.IsEmpty)
                 {
                     return texts;
@@ -37,6 +38,13 @@ public sealed class GameTextsReader : IGameTextsReader
         }
 
         return GameTexts.None(string.Join("; ", problems));
+    }
+
+    /// <summary>Reads entities as the game (Haxe's parser) does: in any case, and a <c>&amp;</c> that starts none as it is. .NET refuses the whole file, and mods rely on it.</summary>
+    private static XDocument Parse(byte[] xml)
+    {
+        using StreamReader reader = new(new MemoryStream(xml), Encoding.UTF8);
+        return XDocument.Parse(Ampersand().Replace(reader.ReadToEnd(), m => m.Groups["entity"].Success ? m.Value.ToLowerInvariant() : "&amp;"));
     }
 
     /// <summary>Where a copy of the texts can be: the game reads the one in <c>res.pak</c>; the others are for an install whose <c>res.pak</c> was changed.</summary>
@@ -55,4 +63,7 @@ public sealed class GameTextsReader : IGameTextsReader
             yield return new GameTextsSource(loose, () => File.Exists(path) ? File.ReadAllBytes(path) : null);
         }
     }
+
+    [GeneratedRegex("&(?<entity>(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-f]+);)?", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Ampersand();
 }
